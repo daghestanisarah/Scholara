@@ -15,9 +15,12 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] Build `AppLayout` (sidebar + topbar) as a nested layout
 - [ ] Build the Dashboard page
 - [ ] Replace the default favicon with a Scholara logo
-- [ ] (Recommended) Initialize git and make a first commit
+
 
 ## Done
+
+### 2026-11-20 — Git repository initialized
+- Initialized git on branch `main`; first commit contains the full project setup and docs.
 
 ### 2026-11-20 — Project initialization
 - Installed Node.js 26 LTS via nvm (Node was not present on the machine).
