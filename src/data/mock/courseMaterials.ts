@@ -1,0 +1,228 @@
+import type { CourseMaterial } from '@/types'
+import { daysFromNow, hoursAgo } from './dateHelpers'
+
+/**
+ * Lecture slides, notes, lab sheets and past exams.
+ * Some already have a summary (hand-written mock text; AI-generated later),
+ * others do not yet.
+ */
+export const mockCourseMaterials: CourseMaterial[] = [
+  // ── CS301 ─────────────────────────────────────────────────────────
+  {
+    id: 'mat-cs301-w9-notes',
+    courseId: 'course-cs301',
+    title: 'Graph Algorithms Cheat Sheet',
+    type: 'notes',
+    fileName: 'graph-algorithms-cheatsheet.pdf',
+    fileType: 'pdf',
+    fileSizeKb: 420,
+    week: 9,
+    uploadedAt: daysFromNow(-15, '21:10'),
+    source: 'upload',
+    summary: {
+      generatedAt: daysFromNow(-15, '21:12'),
+      overview: 'Personal notes comparing BFS, DFS, Dijkstra and topological sort, with when to use each.',
+      keyPoints: [
+        'BFS finds shortest paths in unweighted graphs in O(V + E).',
+        'DFS is the basis for cycle detection and topological sorting.',
+        "Dijkstra's algorithm needs non-negative edge weights.",
+      ],
+    },
+  },
+  {
+    id: 'mat-cs301-w10-slides',
+    courseId: 'course-cs301',
+    title: 'Week 10: Heaps and Priority Queues',
+    type: 'slides',
+    fileName: 'CS301-W10-heaps.pptx',
+    fileType: 'pptx',
+    fileSizeKb: 3150,
+    week: 10,
+    uploadedAt: daysFromNow(-8, '09:00'),
+    source: 'moodle',
+    summary: {
+      generatedAt: daysFromNow(-7, '18:05'),
+      overview: 'Introduces the binary heap as an array-backed complete binary tree and its use as a priority queue.',
+      keyPoints: [
+        'A min-heap keeps every parent less than or equal to its children.',
+        'Insert and extract-min run in O(log n) using sift-up and sift-down.',
+        'Building a heap from an array takes O(n), not O(n log n).',
+        'Heapsort sorts in place in O(n log n).',
+      ],
+    },
+  },
+  {
+    id: 'mat-cs301-w11-slides',
+    courseId: 'course-cs301',
+    title: 'Week 11: Dynamic Programming I',
+    type: 'slides',
+    fileName: 'CS301-W11-dynamic-programming.pptx',
+    fileType: 'pptx',
+    fileSizeKb: 2870,
+    week: 11,
+    uploadedAt: hoursAgo(20),
+    source: 'moodle',
+  },
+
+  // ── CS315 ─────────────────────────────────────────────────────────
+  {
+    id: 'mat-cs315-w9-slides',
+    courseId: 'course-cs315',
+    title: 'Week 9: Functional Dependencies',
+    type: 'slides',
+    fileName: 'CS315-W9-functional-dependencies.pdf',
+    fileType: 'pdf',
+    fileSizeKb: 1840,
+    week: 9,
+    uploadedAt: daysFromNow(-16, '08:00'),
+    source: 'moodle',
+    summary: {
+      generatedAt: daysFromNow(-14, '19:30'),
+      overview: 'Defines functional dependencies and how they are used to reason about keys and redundancy.',
+      keyPoints: [
+        'X → Y means equal X values always imply equal Y values.',
+        "Armstrong's axioms (reflexivity, augmentation, transitivity) derive all implied FDs.",
+        'Attribute closure is used to test whether a set of attributes is a superkey.',
+      ],
+    },
+  },
+  {
+    id: 'mat-cs315-w10-slides',
+    courseId: 'course-cs315',
+    title: 'Week 10: Normalization (1NF to BCNF)',
+    type: 'slides',
+    fileName: 'CS315-W10-normalization.pdf',
+    fileType: 'pdf',
+    fileSizeKb: 2210,
+    week: 10,
+    uploadedAt: daysFromNow(-9, '08:00'),
+    source: 'moodle',
+    summary: {
+      generatedAt: daysFromNow(-6, '20:00'),
+      overview: 'Walks through the normal forms and lossless decomposition to remove update anomalies.',
+      keyPoints: [
+        '1NF: atomic values only, no repeating groups.',
+        '2NF: no partial dependency on part of a composite key.',
+        '3NF: no transitive dependency of non-key attributes.',
+        'BCNF: every determinant must be a superkey.',
+      ],
+    },
+  },
+  {
+    id: 'mat-cs315-past-mid',
+    courseId: 'course-cs315',
+    title: 'Practice Midterm with Solutions',
+    type: 'past_exam',
+    fileName: 'CS315-practice-midterm.pdf',
+    fileType: 'pdf',
+    fileSizeKb: 640,
+    week: 10,
+    uploadedAt: daysFromNow(-4, '12:00'),
+    source: 'moodle',
+  },
+
+  // ── CS340 ─────────────────────────────────────────────────────────
+  {
+    id: 'mat-cs340-w8-slides',
+    courseId: 'course-cs340',
+    title: 'Week 8: Requirements Engineering',
+    type: 'slides',
+    fileName: 'CS340-W8-requirements.pdf',
+    fileType: 'pdf',
+    fileSizeKb: 2560,
+    week: 8,
+    uploadedAt: daysFromNow(-23, '12:00'),
+    source: 'moodle',
+  },
+  {
+    id: 'mat-cs340-w10-slides',
+    courseId: 'course-cs340',
+    title: 'Week 10: UML Class and Sequence Diagrams',
+    type: 'slides',
+    fileName: 'CS340-W10-uml.pdf',
+    fileType: 'pdf',
+    fileSizeKb: 3380,
+    week: 10,
+    uploadedAt: daysFromNow(-8, '12:00'),
+    source: 'moodle',
+    summary: {
+      generatedAt: daysFromNow(-4, '17:45'),
+      overview: 'Covers the two most used UML diagrams for modeling structure and behavior.',
+      keyPoints: [
+        'Class diagrams show classes, attributes, operations and relationships.',
+        'Association, aggregation, composition and inheritance have distinct notations.',
+        'Sequence diagrams show object interactions over time using lifelines and messages.',
+      ],
+    },
+  },
+
+  // ── CS360 ─────────────────────────────────────────────────────────
+  {
+    id: 'mat-cs360-w10-slides',
+    courseId: 'course-cs360',
+    title: 'Week 10: Routing Algorithms',
+    type: 'slides',
+    fileName: 'CS360-W10-routing.pdf',
+    fileType: 'pdf',
+    fileSizeKb: 2990,
+    week: 10,
+    uploadedAt: daysFromNow(-9, '10:00'),
+    source: 'moodle',
+    summary: {
+      generatedAt: daysFromNow(-5, '21:00'),
+      overview: 'Compares link-state and distance-vector routing and their real-world protocols.',
+      keyPoints: [
+        'Link-state routers know the full topology and run Dijkstra (e.g. OSPF).',
+        'Distance-vector routers share tables with neighbors and use Bellman-Ford (e.g. RIP).',
+        'Distance-vector can suffer from the count-to-infinity problem.',
+      ],
+    },
+  },
+  {
+    id: 'mat-cs360-w11-lab',
+    courseId: 'course-cs360',
+    title: 'Lab Sheet: Wireshark TCP Analysis',
+    type: 'lab_sheet',
+    fileName: 'CS360-lab-wireshark-tcp.docx',
+    fileType: 'docx',
+    fileSizeKb: 310,
+    week: 11,
+    uploadedAt: daysFromNow(-6, '10:00'),
+    source: 'moodle',
+  },
+
+  // ── MATH250 ───────────────────────────────────────────────────────
+  {
+    id: 'mat-math250-w9-reading',
+    courseId: 'course-math250',
+    title: 'Chapter 4 Reading: Vector Spaces',
+    type: 'reading',
+    fileName: 'MATH250-ch4-vector-spaces.pdf',
+    fileType: 'pdf',
+    fileSizeKb: 5120,
+    week: 9,
+    uploadedAt: daysFromNow(-17, '08:30'),
+    source: 'moodle',
+  },
+  {
+    id: 'mat-math250-w10-slides',
+    courseId: 'course-math250',
+    title: 'Week 10: Eigenvalues and Eigenvectors',
+    type: 'slides',
+    fileName: 'MATH250-W10-eigen.pdf',
+    fileType: 'pdf',
+    fileSizeKb: 1760,
+    week: 10,
+    uploadedAt: daysFromNow(-8, '08:30'),
+    source: 'moodle',
+    summary: {
+      generatedAt: daysFromNow(-3, '19:15'),
+      overview: 'Defines eigenvalues/eigenvectors and shows how to find them and diagonalize a matrix.',
+      keyPoints: [
+        'Av = λv for a non-zero vector v; λ is an eigenvalue of A.',
+        'Eigenvalues are roots of the characteristic polynomial det(A − λI) = 0.',
+        'A is diagonalizable if it has n linearly independent eigenvectors: A = PDP⁻¹.',
+      ],
+    },
+  },
+]

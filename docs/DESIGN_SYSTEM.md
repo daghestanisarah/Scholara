@@ -94,3 +94,4 @@ None yet. When creating reusable components in `src/components/ui/`, list each h
 
 - Dark mode (not planned for v1; record the decision in DECISIONS.md if added).
 - Final logo / favicon (currently the default Vite favicon in `public/favicon.svg`).
+- **Course accent colors:** each course has a `color` key in the data (`indigo | emerald | amber | sky | rose`, type `CourseColor`). Tailwind classes for each key (calendar blocks, badges) are chosen when the first UI uses them. Document the mapping here then.

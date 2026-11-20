@@ -1,0 +1,26 @@
+import type { ID, ISODateString } from './common'
+
+export interface WeeklyStudyHours {
+  /** Monday of that week. */
+  weekStart: ISODateString
+  hours: number
+}
+
+/**
+ * Per-course study progress.
+ * Hours for the CURRENT week are not stored: they are derived from completed
+ * study sessions, so they always match the schedule.
+ */
+export interface StudyProgress {
+  courseId: ID
+  weeklyGoalHours: number
+  /** Self-study hours before the current week. */
+  totalHoursStudied: number
+  topicsCompleted: number
+  totalTopics: number
+  /** Current course grade as a percentage (0–100), as reported by the course. */
+  currentGrade: number
+  lastStudiedAt: ISODateString
+  /** Previous weeks, oldest first (for trend charts). */
+  weeklyHistory: WeeklyStudyHours[]
+}

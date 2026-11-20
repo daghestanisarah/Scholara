@@ -1,0 +1,31 @@
+import type { Student } from '@/types'
+
+/**
+ * FICTIONAL student profile. The person, university, email domain
+ * (reserved example.edu) and student number are all invented.
+ */
+export const mockStudent: Student = {
+  id: 'student-001',
+  firstName: 'Lina',
+  lastName: 'Haddad',
+  email: 'lina.haddad@student.example.edu',
+  studentNumber: 'NBU-2024-04817',
+  university: 'Northbridge University',
+  faculty: 'Faculty of Computing and Information Technology',
+  major: 'Computer Science',
+  academicYear: 3,
+  semester: 'Fall 2026',
+  currentWeek: 11,
+  enrolledCourseIds: [
+    'course-cs301',
+    'course-cs315',
+    'course-cs340',
+    'course-cs360',
+    'course-math250',
+  ],
+  preferences: {
+    dailyStudyHours: 3,
+    preferredStudyTimes: ['morning', 'evening'],
+    maxSessionMinutes: 90,
+  },
+}

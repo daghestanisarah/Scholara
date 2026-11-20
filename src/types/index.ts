@@ -1,0 +1,11 @@
+/** Barrel file: import any model with `import type { Course } from '@/types'`. */
+export type * from './common'
+export type * from './student'
+export type * from './course'
+export type * from './assignment'
+export type * from './project'
+export type * from './exam'
+export type * from './studySession'
+export type * from './notification'
+export type * from './courseMaterial'
+export type * from './studyProgress'

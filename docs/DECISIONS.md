@@ -13,6 +13,21 @@ Template:
 
 ---
 
+## D-010: Notification type named `AppNotification` (2026-11-20)
+**Decision:** The notification model is called `AppNotification`, not `Notification`.
+**Why:** `Notification` is a built-in browser global type. If a file forgot to import ours, TypeScript would silently use the browser's type instead of reporting an error.
+**Alternatives considered:** `Notification` (name clash), `Reminder` (too narrow: also covers grades, new materials, tips).
+
+## D-009: Mock dates relative to "now"; time-dependent statuses derived (2026-11-20)
+**Decision:** Mock files generate dates with `daysFromNow()` / `weekDayAt()` / `hoursAgo()` instead of fixed dates. "Overdue", exam upcoming/finished, project progress and current-week hours are computed, not stored. Study-session status is set from the time when the mock data loads.
+**Why:** The data always looks current in development and in the graduation demo, and stored values can't contradict the dates.
+**Alternatives considered:** Fixed ISO dates (data goes stale, so "upcoming" exams become past). A stored `overdue` status (can contradict `dueDate`).
+
+## D-008: Service layer created now, with simulated latency (2026-11-20)
+**Decision:** One service file per entity in `src/services/`. Each returns `mockResponse(data)`: a deep copy after 200 ms.
+**Why:** It applies D-007 from the start, so the UI is built against async APIs (loading states included) and the backend can replace mocks without UI changes. Deep copies prevent the UI from mutating the shared mock data.
+**Alternatives considered:** Synchronous getters (UI would need rework once the real API is async). A data-fetching library (unnecessary for now, see D-006).
+
 ## D-007: Mock data accessed only through a service layer (2026-11-20)
 **Decision:** Pages/components get data from async functions in `src/services/`, which currently read from `src/data/mock/`.
 **Why:** The backend, AI and Moodle integration come later. With a service layer, swapping mocks for real API calls only changes the services, not the UI.
