@@ -57,11 +57,11 @@ Navy is for **primary buttons, active navigation, links and important brand elem
 | `canvas` | `#F7F8FA` | Main page background (set on `<html>`), subtle fills, disabled inputs, table header rows |
 | `surface` | `#FFFFFF` | Cards, panels, sidebar, inputs, modals |
 | `ink` | `#202938` | Main text (default on `<html>`) |
-| `ink-muted` | `#737D8C` | Secondary text, descriptions, meta, placeholders, inactive icons |
+| `ink-muted` | `#687282` | Secondary text, descriptions, meta, placeholders, inactive icons |
 | `line` | `#E7EAF0` | Card borders, dividers |
 | `line-strong` | `#D3D8E2` | Form-field and secondary-button borders (need slightly more definition) |
 
-> ⚠️ Contrast: `ink-muted` is about 4.2:1 on white and 3.9:1 on `canvas`, slightly **below** WCAG AA (4.5:1) for small text. Use it for secondary or supporting text, never for essential information. Pending decision: darken it to `#687282` (≈ 4.9:1 / 4.6:1). See "Open items".
+Contrast: `ink-muted` is about 4.9:1 on white and 4.6:1 on `canvas`, so it meets WCAG AA (4.5:1) for small text on both. It was darkened from the originally specified `#737D8C` (≈ 4.2:1), see DECISIONS D-014. Don't put it on `primary-50` or other tinted backgrounds for small text without checking contrast.
 
 ### Status (muted)
 
@@ -174,7 +174,6 @@ When adding a component (e.g. `Badge`, `Textarea`, `Select`, `Modal`), build it 
 
 ## Open items
 
-- **`ink-muted` contrast:** keep `#737D8C` as specified, or darken to `#687282` to meet AA everywhere (project owner to decide).
 - **Logo variants:** a transparent-background PNG/SVG, a horizontal version (mark + wordmark side by side) for the sidebar/top bar, and an icon-only mark for the favicon. Also, the logo's navy appears slightly darker than `#263F70`; confirm the official brand hex with the designer.
 - **Favicon:** still the default Vite icon (`public/favicon.svg`). Replace once an icon-only logo file exists. Don't create one.
 - **Course accent colors:** each course has a `color` key (`indigo | emerald | amber | sky | rose`, type `CourseColor`). Choose muted Tailwind classes for each key (calendar blocks, badges) when the first UI needs them, and document the mapping here.

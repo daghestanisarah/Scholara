@@ -11,7 +11,6 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] Agree on the dashboard layout and page list (see PROJECT.md → Likely pages)
 - [ ] Add derived-value helpers in `src/lib/` as the UI needs them (`isOverdue`, `daysUntil`, project progress %, date formatting)
 - [ ] Map `CourseColor` keys to Tailwind classes and document the mapping in DESIGN_SYSTEM.md
-- [ ] Decide on `ink-muted` contrast (keep `#737D8C` or darken to `#687282`), see DESIGN_SYSTEM.md → Open items
 - [ ] Get logo variants from the designer (transparent bg, horizontal, icon-only for the favicon)
 - [ ] Add further UI components as pages need them (`Badge`, `Textarea`, `Select`, …) and document them
 - [ ] Build `AppLayout` (sidebar + topbar) as a nested layout
@@ -20,6 +19,9 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] Replace the default favicon once an icon-only logo file exists
 
 ## Done
+
+### 2026-11-20 — Secondary text contrast
+- Darkened `ink-muted` from `#737D8C` to `#687282` (project owner's decision) so secondary text meets WCAG AA on white and on `canvas`. DESIGN_SYSTEM.md and DECISIONS (D-014) updated.
 
 ### 2026-11-20 — Brand & design foundation
 - Brand tokens in `src/index.css`: navy `primary` scale (brand `#263F70` = `primary-600`, light navy `#EEF2F8` = `primary-50`), neutrals (`canvas`, `surface`, `ink`, `ink-muted`, `line`, `line-strong`), muted `success`/`warning`/`danger` with `-soft` backgrounds.

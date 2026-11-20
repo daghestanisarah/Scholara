@@ -46,7 +46,7 @@
   --color-canvas: #f7f8fa; /* page background, subtle fills */
   --color-surface: #ffffff; /* cards, panels, inputs */
   --color-ink: #202938; /* main text */
-  --color-ink-muted: #737d8c; /* secondary text, placeholders, meta */
+  --color-ink-muted: #687282; /* secondary text, placeholders, meta (AA: 4.9:1 on white, 4.6:1 on canvas) */
   --color-line: #e7eaf0; /* borders, dividers */
   --color-line-strong: #d3d8e2; /* form-field and secondary-button borders */
 

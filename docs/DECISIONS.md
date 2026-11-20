@@ -13,6 +13,11 @@ Template:
 
 ---
 
+## D-014: Secondary text darkened to #687282 (2026-11-20)
+**Decision:** `ink-muted` changed from the originally specified `#737D8C` to `#687282` (project owner approved).
+**Why:** `#737D8C` was about 4.2:1 on white and 3.9:1 on `canvas`, below WCAG AA (4.5:1) for small text. `#687282` is about 4.9:1 / 4.6:1 and looks almost the same.
+**Alternatives considered:** Keeping `#737D8C` and limiting it to large text (too restrictive for captions and meta text).
+
 ## D-013: Logo used as-is; file extension normalized (2026-11-20)
 **Decision:** The provided logo is rendered unmodified via the `Logo` component. The file was renamed from `scholara-logo.PNG` to `scholara-logo.png` (checksum verified identical, image untouched).
 **Why:** The project owner's instructions forbid recreating or altering the logo. Web hosts are case-sensitive, so `.PNG` would break the expected path `/brand/scholara-logo.png` after deployment, even though macOS hides the difference.
