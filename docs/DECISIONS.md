@@ -13,6 +13,11 @@ Template:
 
 ---
 
+## D-015: App shell structure and responsive navigation (2026-11-20)
+**Decision:** A nested `AppLayout` (sidebar + sticky top bar + content) under `RootLayout`. Navigation is defined once in `src/routes/navigation.ts`. Below `lg` (1024px) the sidebar becomes an off-canvas drawer. Shell data (student, unread count) is fetched once in `AppLayout` via small hooks and passed down as props. Search is visual only until the search feature is specified.
+**Why:** One nav config keeps the sidebar, breadcrumb, tab title and page headers consistent. A drawer below `lg` keeps the full nav reachable on tablets and phones without horizontal scrolling. Props instead of Context keep the data flow simple for two consumers.
+**Alternatives considered:** A bottom tab bar on mobile (8 items is too many), a collapsed icon-only rail on tablets (labels matter for a new product), and React Context for shell data (unnecessary at this size).
+
 ## D-014: Secondary text darkened to #687282 (2026-11-20)
 **Decision:** `ink-muted` changed from the originally specified `#737D8C` to `#687282` (project owner approved).
 **Why:** `#737D8C` was about 4.2:1 on white and 3.9:1 on `canvas`, below WCAG AA (4.5:1) for small text. `#687282` is about 4.9:1 / 4.6:1 and looks almost the same.

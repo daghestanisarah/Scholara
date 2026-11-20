@@ -164,13 +164,30 @@ All in `src/components/`. Import with `@/components/ui/Button` etc. Named export
 | `Input` | `ui/Input.tsx` | `label`, `hint`, `error`, `icon` (Lucide, left); all native input props | 40px tall, matching `md` buttons. Wires up `id`/`htmlFor`, `aria-invalid` and `aria-describedby` automatically. |
 | `Card` | `ui/Card.tsx` | `padding`: `none` · `sm` · `md` (default) · `lg`; `interactive` (hover lift) | White surface, `border-line`, `rounded-card`, `shadow-card`. |
 | `CardHeader` | `ui/Card.tsx` | `title`, `description?`, `action?` | Title row inside a Card (`text-h3` title, muted description, right-aligned action). |
-| `Logo` | `layout/Logo.tsx` | `className` (set height only) | Renders the official logo image unmodified. |
+| `Avatar` | `ui/Avatar.tsx` | `name`, `size`: `sm` 32px · `md` 36px (default) · `lg` 48px | Navy circle with white initials. Decorative (`aria-hidden`), so always show or label the name nearby. |
+| `Logo` | `layout/Logo.tsx` | `className` (set height only) | Renders the official logo image unmodified. Sidebar uses `h-24`. |
+| `PageHeader` | `layout/PageHeader.tsx` | `title`, `description?`, `actions?` | **Start every page with it.** `h1` in `text-h1`, muted description (max `max-w-2xl`), actions right-aligned (stacked on mobile). |
+| `PlaceholderPage` | `layout/PlaceholderPage.tsx` | `page` (a `NAV` entry), `plannedFeatures` | Temporary "coming soon" content. Remove when a page is built. |
+| `Sidebar`, `Topbar`, `ProfileMenu` | `layout/` | — | App shell, used only by `AppLayout`. See ARCHITECTURE.md → App shell. |
 
 Helper: `cn()` (`src/lib/cn.ts`) joins conditional class names.
 
 **Button usage guide:** `primary` for the main action (Save, Generate schedule), `secondary` for alternatives (Cancel, Export), `ghost` for low-emphasis actions in toolbars/cards ("View all"), `danger` only for destructive confirmations.
 
 When adding a component (e.g. `Badge`, `Textarea`, `Select`, `Modal`), build it from these tokens, match the existing sizing (40px controls, `rounded-control`), and add it to this table.
+
+## App shell patterns
+
+- **Sidebar:** white (`bg-surface`) with `border-r border-line`, 256px wide. Logo centered in a 112px header. Nav grouped under small muted section labels (Workspace, Learning, Account). Semester info card (`bg-canvas`) pinned at the bottom.
+- **Nav item:** 40px tall, `rounded-control`, `text-sm font-medium`, `size-5` icon, `gap-3`.
+  - **Active:** `bg-primary-50` + `text-primary-600` text/icon + a 4px navy bar on the left edge.
+  - **Inactive:** `text-ink-muted`; hover `bg-canvas text-ink`.
+  - **Count badge:** navy pill (`bg-primary-600 text-white text-xs`), e.g. unread notifications.
+- **Top bar:** 64px, white, `border-b border-line`, sticky. Breadcrumb in `text-sm` (parent muted, current `font-medium text-ink`).
+- **Notification indicator:** 8px `bg-danger` dot with a white ring on the bell icon.
+- **Popovers/menus:** `rounded-overlay border border-line bg-surface shadow-overlay p-1.5`. Items are 36px tall, `rounded-control`, hover `bg-canvas`.
+- **Mobile drawer backdrop:** `bg-ink/30`. Drawer slides in over 200ms (the only motion in the shell).
+- **Loading placeholders:** static `bg-line` blocks in the shape of the content (no shimmer animation).
 
 ## Open items
 

@@ -1,19 +1,18 @@
-import { Card } from '@/components/ui/Card'
-import { Logo } from '@/components/layout/Logo'
+import { PlaceholderPage } from '@/components/layout/PlaceholderPage'
+import { NAV } from '@/routes/navigation'
 
-/**
- * Temporary placeholder confirming the stack and brand foundation work
- * (tokens, Card, logo, routing). Replace when the dashboard is built.
- */
+/** Overview (temporary placeholder until the dashboard is built). */
 export default function HomePage() {
   return (
-    <main className="flex min-h-screen items-center justify-center p-4 sm:p-6">
-      <Card padding="lg" className="w-full max-w-md text-center">
-        <Logo className="mx-auto h-40" />
-        <p className="mt-2 text-sm text-ink-muted">
-          AI-powered student assistant. Design foundation is ready.
-        </p>
-      </Card>
-    </main>
+    <PlaceholderPage
+      page={NAV.overview}
+      plannedFeatures={[
+        'Today’s study sessions and classes at a glance',
+        'Upcoming deadlines, ordered by urgency and complexity',
+        'Countdown to your next exams',
+        'Weekly study progress across all courses',
+        'Latest reminders and updates',
+      ]}
+    />
   )
 }

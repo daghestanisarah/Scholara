@@ -4,7 +4,7 @@ Update this file after completing each major task. Newest entries at the top of 
 
 ## Current status
 
-**Phase:** Brand & design foundation complete → waiting for instructions before building the interface (dashboard/pages not started).
+**Phase:** App shell complete (sidebar, top bar, routing, placeholder pages) → waiting for instructions before building individual pages.
 
 ## Next up
 
@@ -13,12 +13,27 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] Map `CourseColor` keys to Tailwind classes and document the mapping in DESIGN_SYSTEM.md
 - [ ] Get logo variants from the designer (transparent bg, horizontal, icon-only for the favicon)
 - [ ] Add further UI components as pages need them (`Badge`, `Textarea`, `Select`, …) and document them
-- [ ] Build `AppLayout` (sidebar + topbar) as a nested layout
-- [ ] Build the Dashboard page
+- [ ] Build the Overview (dashboard) page, replacing its placeholder
+- [ ] Build the remaining pages one by one (Courses, Study Planner, Assignments, AI Assistant, Study Materials, Notifications, Settings)
+- [ ] Define search behavior (scope, results UI); the top-bar search is visual only
 - [ ] Add a `ChatMessage` type + mock conversation when the AI chat page is built
 - [ ] Replace the default favicon once an icon-only logo file exists
 
 ## Done
+
+### 2026-11-20 — App shell and navigation
+- `AppLayout` (nested under `RootLayout`) with `Sidebar`, sticky `Topbar` and a padded, max-width content area. Skip-to-content link, scroll restoration, browser tab titles per section.
+- Sidebar: logo, 8 nav items in 3 groups (Workspace / Learning / Account) with Lucide icons, navy active state with left indicator bar, unread badge on Notifications, semester info card. Below 1024px it becomes an accessible drawer (focus moves in, Escape/backdrop/link closes, scroll lock).
+- Top bar: breadcrumb, search (field ≥ 1024px, toggle row below; visual only), bell with unread dot → Notifications, profile button + popover (fictional student Lina Haddad from mock data).
+- Routes for all 8 sections (`paths.ts` + `navigation.ts` single source). Placeholder pages built on new `PageHeader` + `PlaceholderPage`. `HomePage` is now the Overview placeholder inside the shell.
+- New: `Avatar` (ui), hooks `useActiveNavItem`, `useCurrentStudent`, `useUnreadNotificationCount`, `useDismiss`. `ROUTES.HOME` renamed to `ROUTES.OVERVIEW` (NotFoundPage updated).
+- Docs: ARCHITECTURE (routing table, navigation config, app shell), DESIGN_SYSTEM (new components, app shell patterns), DECISIONS D-015.
+- Verified: `npm run lint` ✅, `npm run build` ✅. Automated headless-Chrome test ✅:
+  - All 8 routes by URL: correct h1, active nav item, breadcrumb and tab title.
+  - Sidebar clicks navigate without reloading. Bell links to Notifications, which shows 5 unread. Profile menu opens and closes with Escape. Unknown URLs show the 404 page.
+  - No horizontal overflow at 375, 820 and 1440px. Breadcrumb not truncated at 820, 1024, 1280 and 1440px.
+  - Drawer opens, takes focus and locks scroll. Choosing a link navigates and closes it. Escape closes it. Mobile search opens and focuses.
+  - No console errors or warnings.
 
 ### 2026-11-20 — Secondary text contrast
 - Darkened `ink-muted` from `#737D8C` to `#687282` (project owner's decision) so secondary text meets WCAG AA on white and on `canvas`. DESIGN_SYSTEM.md and DECISIONS (D-014) updated.

@@ -28,15 +28,16 @@ frontnd/
 │   ├── index.css           # Tailwind import + design tokens (@theme)
 │   ├── routes/
 │   │   ├── router.tsx      # Route tree (createBrowserRouter)
-│   │   └── paths.ts        # ROUTES constants (use these, not raw strings)
-│   ├── layouts/            # Route layouts that render <Outlet /> (RootLayout, later AppLayout)
-│   ├── pages/              # One component per route (HomePage, NotFoundPage, …)
+│   │   ├── paths.ts        # ROUTES constants (use these, not raw strings)
+│   │   └── navigation.ts   # NAV config: label, path, icon, description, sidebar section
+│   ├── layouts/            # Route layouts that render <Outlet /> (RootLayout, AppLayout)
+│   ├── pages/              # One component per route (HomePage = Overview, CoursesPage, …, NotFoundPage)
 │   ├── components/
-│   │   ├── ui/             # Generic reusable primitives (Button, Input, Card, …)
-│   │   └── layout/         # App-shell & brand pieces (Logo; later Sidebar, Topbar, …)
+│   │   ├── ui/             # Generic reusable primitives (Button, Input, Card, Avatar)
+│   │   └── layout/         # App shell & page structure (Logo, Sidebar, Topbar, ProfileMenu, PageHeader, PlaceholderPage)
 │   ├── data/mock/          # Mock data, one file per entity (+ dateHelpers.ts)
 │   ├── services/           # Data-access functions; the ONLY place pages get data from
-│   ├── hooks/              # Reusable custom hooks
+│   ├── hooks/              # Reusable hooks (useActiveNavItem, useCurrentStudent, useUnreadNotificationCount, useDismiss)
 │   ├── types/              # Data models, one file per entity, re-exported from index.ts
 │   ├── lib/                # Small pure helpers (cn() class joiner; later date formatting, …)
 │   └── assets/             # Images/SVGs imported from code
@@ -45,7 +46,7 @@ frontnd/
 └── .oxlintrc.json          # Lint rules
 ```
 
-Empty folders (`hooks`, `assets`) contain a `.gitkeep` so they are kept in version control. Delete it once the folder has real files.
+The empty `assets` folder contains a `.gitkeep` so it is kept in version control. Delete it once the folder has real files.
 
 ### Where does new code go?
 
@@ -63,10 +64,37 @@ Empty folders (`hooks`, `assets`) contain a `.gitkeep` so they are kept in versi
 ## Routing
 
 - Defined in `src/routes/router.tsx` using `createBrowserRouter` + `<RouterProvider>` (in `main.tsx`).
-- `RootLayout` wraps all routes. `NotFoundPage` is the `errorElement`, so unknown URLs and render errors show the 404 page.
-- Current routes: `/` → `HomePage` (temporary placeholder).
-- **Planned:** a nested `AppLayout` (sidebar + topbar) for the authenticated app pages, with `/login` outside it.
+- Tree: `RootLayout` → `AppLayout` (sidebar + top bar) → pages. `NotFoundPage` is the root `errorElement`, so unknown URLs and render errors show a full-screen 404 page (without the shell).
+- Pages that must **not** show the app shell (e.g. a future `/login`) go directly under `RootLayout`, next to the `AppLayout` entry.
 - Always link with `ROUTES.X` from `@/routes/paths`.
+
+| Path | `ROUTES` key | Page | Status |
+|---|---|---|---|
+| `/` | `OVERVIEW` | `HomePage` | Placeholder |
+| `/courses` | `COURSES` | `CoursesPage` | Placeholder |
+| `/planner` | `PLANNER` | `StudyPlannerPage` | Placeholder |
+| `/assignments` | `ASSIGNMENTS` | `AssignmentsPage` | Placeholder |
+| `/assistant` | `ASSISTANT` | `AiAssistantPage` | Placeholder |
+| `/materials` | `MATERIALS` | `StudyMaterialsPage` | Placeholder |
+| `/notifications` | `NOTIFICATIONS` | `NotificationsPage` | Placeholder |
+| `/settings` | `SETTINGS` | `SettingsPage` | Placeholder |
+
+### Navigation config
+
+`src/routes/navigation.ts` exports `NAV` (keyed by section, e.g. `NAV.planner`), `NAV_ITEMS` (ordered list) and `NAV_SECTIONS` (sidebar groups: Workspace, Learning, Account). It is the **single source** for nav labels, icons and page descriptions. The sidebar, the top-bar breadcrumb, the browser tab title (set in `AppLayout`) and placeholder pages all read from it. `useActiveNavItem()` returns the entry for the current URL (nested URLs like `/courses/cs301` match their section).
+
+**Adding a page:** add the path to `paths.ts` → add an entry to `NAV` (if it belongs in the sidebar) → create `src/pages/XxxPage.tsx` → add the route under `AppLayout` in `router.tsx`.
+
+### App shell (`AppLayout`)
+
+| Part | Component | Behavior |
+|---|---|---|
+| Sidebar | `components/layout/Sidebar.tsx` | ≥ `lg` (1024px): fixed 256px column. Below `lg`: off-canvas drawer opened by the top bar's menu button. Closes on link click, Escape or backdrop click. Moves focus into the drawer, locks page scroll, and auto-closes if the window grows to desktop size. |
+| Top bar | `components/layout/Topbar.tsx` | Sticky. Breadcrumb ("Scholara › Section"), search field (≥ `lg`; icon button that reveals a search row below `lg`; **visual only for now**), bell with unread dot (links to Notifications), `ProfileMenu`. |
+| Profile menu | `components/layout/ProfileMenu.tsx` | Avatar + name (name shown ≥ `xl`), popover with email/student number and links. Closes on outside click / Escape (`useDismiss`). |
+| Content | `<main id="main-content">` | `max-w-7xl`, padding `px-4 py-6` → `sm:px-6` → `lg:px-8 lg:py-8`. A "Skip to content" link targets it. `ScrollRestoration` resets scroll on navigation. |
+
+`AppLayout` loads the student and unread count once (`useCurrentStudent`, `useUnreadNotificationCount`) and passes them to the sidebar and top bar. **Every page starts with `<PageHeader />`** (the page's only `h1`).
 
 ## Data flow (mock now, API later)
 
