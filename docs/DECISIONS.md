@@ -13,6 +13,21 @@ Template:
 
 ---
 
+## D-013: Logo used as-is; file extension normalized (2026-11-20)
+**Decision:** The provided logo is rendered unmodified via the `Logo` component. The file was renamed from `scholara-logo.PNG` to `scholara-logo.png` (checksum verified identical, image untouched).
+**Why:** The project owner's instructions forbid recreating or altering the logo. Web hosts are case-sensitive, so `.PNG` would break the expected path `/brand/scholara-logo.png` after deployment, even though macOS hides the difference.
+**Alternatives considered:** Cropping/trimming the white padding or recreating it as SVG (not allowed). Variants are requested from the designer instead (see DESIGN_SYSTEM.md → Open items).
+
+## D-012: Own `cn()` helper instead of clsx / tailwind-merge (2026-11-20)
+**Decision:** A 3-line `cn()` in `src/lib/cn.ts` joins conditional class names. Components accept `className` for layout only.
+**Why:** It covers what we need without adding dependencies. Restricting `className` to layout avoids the conflicting-class problem that tailwind-merge solves.
+**Alternatives considered:** `clsx` + `tailwind-merge` (two dependencies for little benefit at this size). Revisit if components need style overrides.
+
+## D-011: Navy brand palette and semantic design tokens (2026-11-20)
+**Decision:** Replace the placeholder indigo palette with the official navy palette (brand `#263F70` = `primary-600`, light navy `#EEF2F8` = `primary-50`), new neutrals and muted status colors with `-soft` backgrounds. Add semantic tokens for typography (`text-display`, `text-h1–h3`), radius (`rounded-control/card/overlay`) and shadows (`shadow-card/raised/overlay`). Body text defaults to 14px. Drop the unused `info` token (info uses `primary-50`/`primary-700`).
+**Why:** Brand colors from the project owner. Semantic tokens keep sizes consistent and can be tuned in one place. Keeping the existing `primary-*` scale names meant no existing code broke.
+**Alternatives considered:** A flat `navy` token name (would break existing `primary-*` usages and docs). Tailwind's default `rounded-*`/`shadow-*` only (easy to drift).
+
 ## D-010: Notification type named `AppNotification` (2026-11-20)
 **Decision:** The notification model is called `AppNotification`, not `Notification`.
 **Why:** `Notification` is a built-in browser global type. If a file forgot to import ours, TypeScript would silently use the browser's type instead of reporting an error.

@@ -1,97 +1,181 @@
 # Design System
 
-> Status: **foundation only.** Tokens are defined. Components will be added (and documented here) when the dashboard is built.
+> Status: **foundation finalized** (2026-11-20). Brand tokens, typography, radius, shadows and base components (`Button`, `Input`, `Card`, `Logo`) exist.
 > Source of truth for tokens: `src/index.css` (`@theme` block). Keep this file in sync with it.
 
-## Principles
+## Brand personality
 
-- **Clean and calm:** students use this to reduce stress. Light backgrounds, generous whitespace, one accent color.
-- **Consistent:** use tokens, never raw hex values or arbitrary Tailwind values (`bg-[#123456]`).
-- **Accessible:** body text contrast ≥ 4.5:1, visible focus states, icons paired with text or `aria-label`.
-- **Responsive:** design mobile-first. The app must be usable at 375px wide.
+Scholara is a **modern, professional SaaS web app**: academic and intelligent, but approachable, never old-fashioned. It should feel like a calm, well-organized study companion, **not a generic admin dashboard**.
+
+- **Light and spacious:** light canvas, white cards, generous whitespace, easy to scan.
+- **One brand color:** navy is used deliberately (primary actions, active navigation, key brand moments). Everything else is neutral.
+- **Restrained:** subtle borders, very soft shadows, moderate rounding. **No** heavy gradients, bright/saturated colors, decorative animations or oversized decorative elements.
+- **Readable first:** clear type hierarchy and comfortable line lengths for long-form content (summaries, chat).
+
+## Platform
+
+- **Desktop-first** website (not a native app). Design for ≥ 1280px first.
+- **Responsive** on tablets and mobile browsers. Must work down to 375px wide with no horizontal scrolling.
+- Breakpoints: Tailwind defaults (`sm` 640, `md` 768, `lg` 1024, `xl` 1280). Typical pattern: single column by default, multi-column from `md`/`lg`.
+
+## Logo
+
+- File: `public/brand/scholara-logo.png` (1536×1024 PNG, stacked mark + wordmark, navy on a **solid white** background, generous built-in padding).
+- Use **only** the `Logo` component (`src/components/layout/Logo.tsx`). Set its height (`className="h-24"`); width follows automatically.
+- **Never** recreate, redraw, recolor, crop, stretch or filter the logo, or replace it with an icon + text imitation.
+- Place it on **white (`bg-surface`) areas only**. The file has no transparency, so it shows as a white box on `canvas` or navy.
+- Because of the built-in padding, the visible logo is about half the image height. Size generously (e.g. `h-24` to `h-40`).
+- Known limitations (need new files from the designer, see "Open items"): no transparent, horizontal or icon-only version, so it's not suitable for a compact sidebar header or favicon yet.
 
 ## Color tokens
 
-Defined in `src/index.css`. Each one becomes Tailwind utilities (`bg-*`, `text-*`, `border-*`, …).
+Defined in `src/index.css`. Each one becomes Tailwind utilities (`bg-*`, `text-*`, `border-*`, `ring-*`, …). **Never use raw hex values or arbitrary colors** (`bg-[#123456]`) in components.
 
-### Brand: `primary` (indigo)
+### Brand: `primary` (navy)
 
-| Token | Hex | Typical use |
-|---|---|---|
-| `primary-50` | `#eef2ff` | Subtle backgrounds, icon tiles, selected rows |
-| `primary-100` | `#e0e7ff` | Hover backgrounds |
-| `primary-200` | `#c7d2fe` | Borders on primary elements |
-| `primary-500` | `#6366f1` | Focus rings, accents |
-| `primary-600` | `#4f46e5` | **Main brand color**: primary buttons, links, active nav |
-| `primary-700` | `#4338ca` | Hover/pressed state of primary-600 |
-| `primary-900` | `#312e81` | Dark accents |
-
-### Neutrals / surfaces
+`primary-600` **is the brand color `#263F70`.**
 
 | Token | Hex | Use |
 |---|---|---|
-| `canvas` | `#f8fafc` | Page background (set on `<html>`) |
-| `surface` | `#ffffff` | Cards, panels, modals |
-| `ink` | `#0f172a` | Primary text (default on `<html>`) |
-| `ink-muted` | `#64748b` | Secondary text, captions, placeholders |
-| `line` | `#e2e8f0` | Borders and dividers |
+| `primary-50` | `#EEF2F8` | **Light navy.** Active nav item background, selected rows, icon tiles, info badges |
+| `primary-100` | `#DCE3EF` | Hover on light-navy areas, input focus ring |
+| `primary-200` | `#B9C6DD` | Borders of selected/primary-tinted elements, input hover border |
+| `primary-300` | `#8CA0C4` | Charts, decorative only (not for text) |
+| `primary-400` | `#5B74A3` | Charts, decorative only (not for text) |
+| `primary-500` | `#3D5A8F` | **Focus outlines**, focused input border |
+| `primary-600` | `#263F70` | **Brand:** primary buttons, active nav text/indicator, links, key brand elements |
+| `primary-700` | `#1F3460` | Hover of primary-600, text on `primary-50` |
+| `primary-800` | `#192A4E` | Pressed state |
+| `primary-900` | `#121F3A` | Rare dark accents |
 
-Tailwind's built-in `slate-*` scale may be used for extra neutral shades if a token is missing. Prefer adding a semantic token if it's needed repeatedly.
+Navy is for **primary buttons, active navigation, links and important brand elements**. Don't use navy for large background areas; keep the interface light.
 
-### Status
+### Neutrals
 
 | Token | Hex | Use |
 |---|---|---|
-| `success` | `#16a34a` | Completed, synced, low complexity |
-| `warning` | `#d97706` | Due soon, medium complexity |
-| `danger` | `#dc2626` | Overdue, errors, high complexity |
-| `info` | `#0284c7` | Informational notices |
+| `canvas` | `#F7F8FA` | Main page background (set on `<html>`), subtle fills, disabled inputs, table header rows |
+| `surface` | `#FFFFFF` | Cards, panels, sidebar, inputs, modals |
+| `ink` | `#202938` | Main text (default on `<html>`) |
+| `ink-muted` | `#737D8C` | Secondary text, descriptions, meta, placeholders, inactive icons |
+| `line` | `#E7EAF0` | Card borders, dividers |
+| `line-strong` | `#D3D8E2` | Form-field and secondary-button borders (need slightly more definition) |
 
-**Assignment complexity mapping** (for reminders): Low → `success`, Medium → `warning`, High → `danger`. Always show the label text too, not just the color.
+> ⚠️ Contrast: `ink-muted` is about 4.2:1 on white and 3.9:1 on `canvas`, slightly **below** WCAG AA (4.5:1) for small text. Use it for secondary or supporting text, never for essential information. Pending decision: darken it to `#687282` (≈ 4.9:1 / 4.6:1). See "Open items".
 
-For tinted backgrounds, use opacity modifiers, e.g. `bg-danger/10 text-danger`.
+### Status (muted)
+
+Each status has a **text/icon color** (meets AA on white) and a **soft background**.
+
+| Status | Text/icon | Soft bg | Use |
+|---|---|---|---|
+| Success | `success` `#2F7D5B` | `success-soft` `#EAF4EF` | Completed, submitted, synced, low complexity |
+| Warning | `warning` `#9A6412` | `warning-soft` `#FBF3E4` | Due soon, medium complexity, missed session |
+| Danger | `danger` `#B4413C` | `danger-soft` `#FBEDEC` | Overdue, errors, destructive actions, high complexity |
+| Info / neutral highlight | `primary-700` | `primary-50` | Informational notices, "new" labels |
+
+Badge pattern: `rounded-md bg-success-soft px-2 py-0.5 text-xs font-medium text-success`.
+
+**Assignment complexity mapping:** Low → success, Medium → warning, High → danger. **Always show the label text too**, never color alone.
+
+Course accent colors: see "Open items".
 
 ## Typography
 
-- Font: **Inter** (loaded from Google Fonts in `index.html`), with a system-font fallback. Token: `font-sans` (default).
-- Scale (Tailwind defaults):
+- Font: **Inter** (Google Fonts, weights 400/500/600/700, loaded in `index.html`), with a system-font fallback. Applied globally (`font-sans`).
+- **Default body text is 14px** (`text-sm`, set on `<body>`). This is standard for dense, scannable SaaS UI.
+- Weights: 400 body, 500 labels/buttons/emphasis, 600 headings. Avoid 700 except rare numeric highlights.
 
-| Role | Classes |
+| Role | Class | Size / line height | Weight | Use |
+|---|---|---|---|---|
+| Display | `text-display` | 30 / 36px, −0.02em | 600 | Welcome/hero heading only (e.g. "Good morning, Lina") |
+| Page title | `text-h1` | 24 / 32px, −0.015em | 600 | One per page |
+| Section title | `text-h2` | 18 / 28px, −0.01em | 600 | Sections within a page |
+| Card title | `text-h3` | 16 / 24px | 600 | Card and panel titles (used by `CardHeader`) |
+| Body (UI) | *(default)* / `text-sm` | 14 / 20px | 400 | Most interface text |
+| Body (reading) | `text-base` | 16 / 24px | 400 | Long-form text: summaries, chat messages. Limit width with `max-w-prose` |
+| Label | `text-sm font-medium` | 14 / 20px | 500 | Form labels, nav items, buttons |
+| Caption / meta | `text-xs text-ink-muted` | 12 / 16px | 400 | Dates, counts, helper text |
+
+- `text-display` / `text-h1–h3` include weight and tracking. Don't add `font-semibold` on top.
+- Use real heading elements (`h1`–`h3`) in order. The class sets the look; the element sets the structure.
+- Numbers in tables/stats: add `tabular-nums`.
+
+## Spacing
+
+Tailwind's 4px scale. Use these conventions instead of picking values ad hoc:
+
+| Context | Value |
 |---|---|
-| Page title | `text-2xl font-semibold` |
-| Section title | `text-lg font-semibold` |
-| Card title | `text-base font-medium` |
-| Body | `text-sm` (app UI) / `text-base` (long-form text, e.g. summaries, chat) |
-| Caption / meta | `text-xs text-ink-muted` |
+| Page padding | `px-4 py-6` mobile → `sm:px-6` → `lg:px-8 lg:py-8` |
+| Max content width | `max-w-7xl mx-auto` (reading pages: `max-w-3xl`) |
+| Between page sections | `space-y-8` / `gap-8` |
+| Between cards in a grid | `gap-4` (mobile) / `gap-6` (desktop) |
+| Card padding | `Card` `padding="md"` (20px) by default. `lg` (24px) for prominent cards, `sm` (16px) for dense lists |
+| Inside a card (stacked items) | `space-y-3` / `space-y-4` |
+| Form fields | `space-y-4` between fields; label → input gap `1.5` (built into `Input`) |
+| Icon + text | `gap-2` (`gap-1.5` in small elements) |
 
-## Spacing, radius, shadow
+## Radius
 
-- Spacing: Tailwind's 4px scale. Page padding `p-6` (`p-4` on mobile), gap between cards `gap-4`/`gap-6`.
-- Radius: `rounded-lg` for buttons/inputs, `rounded-xl` for small tiles, `rounded-2xl` for cards.
-- Shadow: `shadow-sm` on cards, at most. Rely on `border-line` for separation.
+Semantic tokens. Use these, not raw `rounded-*` sizes, for core surfaces:
 
-## Card pattern (reference)
+| Token | Value | Use |
+|---|---|---|
+| `rounded-control` | 8px | Buttons, inputs, selects, small tiles |
+| `rounded-card` | 12px | Cards, panels, sidebar sections |
+| `rounded-overlay` | 16px | Modals, popovers, dropdown menus |
+| `rounded-md` | 6px | Badges |
+| `rounded-full` | — | Avatars, dots, pills |
 
-```tsx
-<div className="rounded-2xl border border-line bg-surface p-6 shadow-sm">…</div>
-```
+## Shadows
+
+Very soft and navy-tinted. **Borders do most of the separation**; shadows only add depth.
+
+| Token | Use |
+|---|---|
+| `shadow-card` | Default on cards (barely visible, paired with `border-line`) |
+| `shadow-raised` | Hover state of clickable cards (`Card interactive`), sticky headers |
+| `shadow-overlay` | Modals, popovers, dropdowns, toasts |
+
+No shadows on buttons or inputs.
+
+## Interaction states
+
+- **Focus:** every focusable element gets a 2px `primary-500` outline with 2px offset via a global `:focus-visible` rule (in `index.css`). Inputs use a soft ring (`ring-primary-100` + `primary-500` border) instead. Never remove focus styles without a replacement.
+- **Hover:** subtle color shifts only (e.g. `primary-600` → `primary-700`, transparent → `primary-50`). Use `transition-colors`. No movement or scaling.
+- **Disabled:** `opacity-50` and no pointer events (buttons); `bg-canvas text-ink-muted` (inputs).
+- **Motion:** only short color/shadow transitions and loading spinners. No decorative animations.
 
 ## Icons
 
-- Library: `lucide-react` only.
-- Sizes: `size-4` inline with text, `size-5` in buttons/nav, `size-6` for feature tiles.
-- Decorative icons: `aria-hidden="true"`. Icon-only buttons: add `aria-label`.
+- Library: `lucide-react` only (stroke icons match the clean visual language).
+- Sizes: `size-4` in buttons, inputs and inline text; `size-5` in navigation; `size-6` in feature/empty-state tiles.
+- Color: inherit text color; inactive icons `text-ink-muted`; active `text-primary-600`.
+- Decorative icons: `aria-hidden="true"`. Icon-only buttons: **must** have `aria-label`.
 
 ## Components
 
-None yet. When creating reusable components in `src/components/ui/`, list each here with its purpose and variants, e.g.:
+All in `src/components/`. Import with `@/components/ui/Button` etc. Named exports. Reuse them; don't restyle them per page. `className` on these components is for **layout only** (margin, width, grid placement), since conflicting color/padding classes are not merged.
 
-| Component | Path | Variants / props | Notes |
+| Component | Path | Props / variants | Notes |
 |---|---|---|---|
-| _(none yet)_ | | | |
+| `Button` | `ui/Button.tsx` | `variant`: `primary` (default) · `secondary` · `ghost` · `danger`; `size`: `sm` 32px · `md` 40px (default) · `lg` 44px; `icon` (Lucide), `iconPosition` `start`/`end`, `loading`, `fullWidth`; all native button props | Defaults to `type="button"`. Icon-only when no children: square, needs `aria-label`. **One primary button per view/section.** |
+| `Input` | `ui/Input.tsx` | `label`, `hint`, `error`, `icon` (Lucide, left); all native input props | 40px tall, matching `md` buttons. Wires up `id`/`htmlFor`, `aria-invalid` and `aria-describedby` automatically. |
+| `Card` | `ui/Card.tsx` | `padding`: `none` · `sm` · `md` (default) · `lg`; `interactive` (hover lift) | White surface, `border-line`, `rounded-card`, `shadow-card`. |
+| `CardHeader` | `ui/Card.tsx` | `title`, `description?`, `action?` | Title row inside a Card (`text-h3` title, muted description, right-aligned action). |
+| `Logo` | `layout/Logo.tsx` | `className` (set height only) | Renders the official logo image unmodified. |
 
-## Not decided yet
+Helper: `cn()` (`src/lib/cn.ts`) joins conditional class names.
 
-- Dark mode (not planned for v1; record the decision in DECISIONS.md if added).
-- Final logo / favicon (currently the default Vite favicon in `public/favicon.svg`).
-- **Course accent colors:** each course has a `color` key in the data (`indigo | emerald | amber | sky | rose`, type `CourseColor`). Tailwind classes for each key (calendar blocks, badges) are chosen when the first UI uses them. Document the mapping here then.
+**Button usage guide:** `primary` for the main action (Save, Generate schedule), `secondary` for alternatives (Cancel, Export), `ghost` for low-emphasis actions in toolbars/cards ("View all"), `danger` only for destructive confirmations.
+
+When adding a component (e.g. `Badge`, `Textarea`, `Select`, `Modal`), build it from these tokens, match the existing sizing (40px controls, `rounded-control`), and add it to this table.
+
+## Open items
+
+- **`ink-muted` contrast:** keep `#737D8C` as specified, or darken to `#687282` to meet AA everywhere (project owner to decide).
+- **Logo variants:** a transparent-background PNG/SVG, a horizontal version (mark + wordmark side by side) for the sidebar/top bar, and an icon-only mark for the favicon. Also, the logo's navy appears slightly darker than `#263F70`; confirm the official brand hex with the designer.
+- **Favicon:** still the default Vite icon (`public/favicon.svg`). Replace once an icon-only logo file exists. Don't create one.
+- **Course accent colors:** each course has a `color` key (`indigo | emerald | amber | sky | rose`, type `CourseColor`). Choose muted Tailwind classes for each key (calendar blocks, badges) when the first UI needs them, and document the mapping here.
+- **Dark mode:** not planned for v1.

@@ -4,20 +4,31 @@ Update this file after completing each major task. Newest entries at the top of 
 
 ## Current status
 
-**Phase:** Mock data foundation complete → ready to start the dashboard UI. No UI has been built yet.
+**Phase:** Brand & design foundation complete → waiting for instructions before building the interface (dashboard/pages not started).
 
 ## Next up
 
 - [ ] Agree on the dashboard layout and page list (see PROJECT.md → Likely pages)
 - [ ] Add derived-value helpers in `src/lib/` as the UI needs them (`isOverdue`, `daysUntil`, project progress %, date formatting)
 - [ ] Map `CourseColor` keys to Tailwind classes and document the mapping in DESIGN_SYSTEM.md
-- [ ] Build base UI components (`Button`, `Card`, `Badge`, …) and document them in DESIGN_SYSTEM.md
+- [ ] Decide on `ink-muted` contrast (keep `#737D8C` or darken to `#687282`), see DESIGN_SYSTEM.md → Open items
+- [ ] Get logo variants from the designer (transparent bg, horizontal, icon-only for the favicon)
+- [ ] Add further UI components as pages need them (`Badge`, `Textarea`, `Select`, …) and document them
 - [ ] Build `AppLayout` (sidebar + topbar) as a nested layout
 - [ ] Build the Dashboard page
 - [ ] Add a `ChatMessage` type + mock conversation when the AI chat page is built
-- [ ] Replace the default favicon with a Scholara logo
+- [ ] Replace the default favicon once an icon-only logo file exists
 
 ## Done
+
+### 2026-11-20 — Brand & design foundation
+- Brand tokens in `src/index.css`: navy `primary` scale (brand `#263F70` = `primary-600`, light navy `#EEF2F8` = `primary-50`), neutrals (`canvas`, `surface`, `ink`, `ink-muted`, `line`, `line-strong`), muted `success`/`warning`/`danger` with `-soft` backgrounds.
+- Typography tokens `text-display`, `text-h1`, `text-h2`, `text-h3`. Body text defaults to 14px Inter.
+- Radius tokens (`rounded-control/card/overlay`), shadow tokens (`shadow-card/raised/overlay`), global `:focus-visible` outline and selection color.
+- Components: `Button` (4 variants, 3 sizes, icon, loading), `Input` (label, hint, error, icon), `Card` + `CardHeader`, `Logo`. Helper `cn()`.
+- Logo found at `public/brand/`. Extension renamed `.PNG` → `.png` (content unchanged). HomePage placeholder now shows the logo in a Card.
+- DESIGN_SYSTEM.md rewritten with finalized guidelines. ARCHITECTURE.md updated. DECISIONS D-011 to D-013.
+- Verified: `npm run lint` ✅, `npm run build` ✅, all token classes compile ✅. A temporary preview page (removed afterwards) was screenshotted in headless Chrome at 1280px and 500px: all components render correctly, no horizontal overflow ✅.
 
 ### 2026-11-20 — Mock data foundation
 - Data models in `src/types/` (one file per entity + `index.ts` barrel): `Student`, `Course`, `Assignment`, `Project`, `Exam`, `StudySession`, `AppNotification`, `CourseMaterial`, `StudyProgress`, plus shared primitives in `common.ts`.

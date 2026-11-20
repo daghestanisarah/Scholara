@@ -22,7 +22,7 @@ frontnd/
 ├── CLAUDE.md               # Rules for Claude Code sessions
 ├── docs/                   # Permanent project documentation
 ├── index.html              # HTML entry (title, Inter font link)
-├── public/                 # Static files served as-is (favicon)
+├── public/                 # Static files served as-is (favicon, brand/scholara-logo.png)
 ├── src/
 │   ├── main.tsx            # App entry: mounts <RouterProvider>, imports index.css
 │   ├── index.css           # Tailwind import + design tokens (@theme)
@@ -32,20 +32,20 @@ frontnd/
 │   ├── layouts/            # Route layouts that render <Outlet /> (RootLayout, later AppLayout)
 │   ├── pages/              # One component per route (HomePage, NotFoundPage, …)
 │   ├── components/
-│   │   ├── ui/             # Generic reusable primitives (Button, Card, Badge, Input, …)
-│   │   └── layout/         # App-shell pieces (Sidebar, Topbar, PageHeader, …)
+│   │   ├── ui/             # Generic reusable primitives (Button, Input, Card, …)
+│   │   └── layout/         # App-shell & brand pieces (Logo; later Sidebar, Topbar, …)
 │   ├── data/mock/          # Mock data, one file per entity (+ dateHelpers.ts)
 │   ├── services/           # Data-access functions; the ONLY place pages get data from
 │   ├── hooks/              # Reusable custom hooks
 │   ├── types/              # Data models, one file per entity, re-exported from index.ts
-│   ├── lib/                # Small pure helpers (date formatting, class merging, …)
+│   ├── lib/                # Small pure helpers (cn() class joiner; later date formatting, …)
 │   └── assets/             # Images/SVGs imported from code
 ├── vite.config.ts          # Plugins (react, tailwindcss) + `@` alias
 ├── tsconfig*.json          # TS config (`@/*` path alias in tsconfig.app.json)
 └── .oxlintrc.json          # Lint rules
 ```
 
-Empty folders (`components/*`, `hooks`, `lib`, `assets`) contain a `.gitkeep` so they are kept in version control. Delete it once the folder has real files.
+Empty folders (`hooks`, `assets`) contain a `.gitkeep` so they are kept in version control. Delete it once the folder has real files.
 
 ### Where does new code go?
 
@@ -170,7 +170,7 @@ All people, IDs, emails (`example.edu`) and the university are **fictional**.
 - **Components:** PascalCase file names, one component per file, `export default` for pages/layouts and named or default exports for components (stay consistent within a folder).
 - **Types:** `type` imports must use `import type { … }` (`verbatimModuleSyntax` is on).
 - **TypeScript:** `erasableSyntaxOnly` is on, so use union types or `as const` objects instead of `enum`s.
-- **Styling:** Tailwind utility classes using design tokens only. See DESIGN_SYSTEM.md.
+- **Styling:** Tailwind utility classes using design tokens only. See DESIGN_SYSTEM.md. Use the shared components in `src/components/ui/` (`Button`, `Input`, `Card`) instead of re-styling raw elements, and `cn()` from `@/lib/cn` for conditional classes.
 - **Icons:** `lucide-react` only. Decorative icons get `aria-hidden="true"`.
 
 ## Scripts
