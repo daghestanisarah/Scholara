@@ -1,0 +1,202 @@
+/**
+ * Pure functions that turn Overview data into what each card displays.
+ * Nothing here invents values: everything is filtered, sorted or calculated
+ * from the existing mock data (via the service layer).
+ */
+import { isOpenTask, toPercent } from '@/lib/academics'
+import { calendarDaysBetween, hoursBetween, isSameDay, startOfDay, startOfWeek } from '@/lib/dates'
+import type {
+  AppNotification,
+  Assignment,
+  AssignmentType,
+  Complexity,
+  Course,
+  Exam,
+  ID,
+  ISODateString,
+  Priority,
+  Project,
+  StudyProgress,
+  StudySession,
+  StudySessionStatus,
+} from '@/types'
+
+export type CourseLookup = Map<ID, Course>
+
+export function buildCourseLookup(courses: Course[]): CourseLookup {
+  return new Map(courses.map((course) => [course.id, course]))
+}
+
+// ── Today's study plan ────────────────────────────────────────────────
+
+export interface StudyPlan {
+  today: StudySession[]
+  /** Next sessions after today, used to fill the card to `minItems` when today is light. */
+  comingUp: StudySession[]
+}
+
+/**
+ * Today's sessions (all of them, up to `maxItems`). If there are fewer than
+ * `minItems`, the next upcoming sessions are added as "coming up".
+ */
+export function selectStudyPlan(sessions: StudySession[], now: Date, minItems = 3, maxItems = 4): StudyPlan {
+  const sorted = [...sessions].sort((a, b) => a.start.localeCompare(b.start))
+  const today = sorted.filter((session) => isSameDay(session.start, now)).slice(0, maxItems)
+  const tomorrowStart = startOfDay(now)
+  tomorrowStart.setDate(tomorrowStart.getDate() + 1)
+  const comingUp = sorted
+    .filter((session) => new Date(session.start) >= tomorrowStart)
+    .slice(0, Math.max(0, minItems - today.length))
+  return { today, comingUp }
+}
+
+/** Status a session returns to when "completed" is unticked. */
+export function statusWhenNotCompleted(session: StudySession, now: Date): StudySessionStatus {
+  return new Date(session.end) < now ? 'missed' : 'planned'
+}
+
+export function isSessionInProgress(session: StudySession, now: Date): boolean {
+  return session.status === 'planned' && new Date(session.start) <= now && now < new Date(session.end)
+}
+
+export function sessionHours(session: StudySession): number {
+  return hoursBetween(session.start, session.end)
+}
+
+// ── Next exam ─────────────────────────────────────────────────────────
+
+export interface UpcomingExam {
+  exam: Exam
+  daysRemaining: number
+}
+
+/** Exams that haven't started yet, soonest first. */
+export function selectUpcomingExams(exams: Exam[], now: Date): UpcomingExam[] {
+  return exams
+    .filter((exam) => new Date(exam.date) > now)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((exam) => ({ exam, daysRemaining: calendarDaysBetween(now, exam.date) }))
+}
+
+// ── Upcoming deadlines ────────────────────────────────────────────────
+
+export interface DeadlineItem {
+  id: ID
+  kind: 'assignment' | 'project'
+  /** "Lab", "Problem set", "Project", … */
+  kindLabel: string
+  title: string
+  courseId: ID
+  dueDate: ISODateString
+  daysRemaining: number
+  isOverdue: boolean
+  complexity: Complexity
+  priority: Priority
+}
+
+const ASSIGNMENT_TYPE_LABEL: Record<AssignmentType, string> = {
+  homework: 'Homework',
+  problem_set: 'Problem set',
+  lab: 'Lab',
+  report: 'Report',
+  quiz: 'Quiz',
+}
+
+const PRIORITY_RANK: Record<Priority, number> = { high: 0, medium: 1, low: 2 }
+
+/**
+ * Open assignments and projects (not submitted/graded), most urgent first:
+ * overdue items first, then by due date, then by priority.
+ */
+export function selectUpcomingDeadlines(
+  assignments: Assignment[],
+  projects: Project[],
+  now: Date,
+  limit = 5,
+): DeadlineItem[] {
+  const toItem = (
+    task: Assignment | Project,
+    kind: DeadlineItem['kind'],
+    kindLabel: string,
+  ): DeadlineItem => ({
+    id: task.id,
+    kind,
+    kindLabel,
+    title: task.title,
+    courseId: task.courseId,
+    dueDate: task.dueDate,
+    daysRemaining: calendarDaysBetween(now, task.dueDate),
+    isOverdue: new Date(task.dueDate) < now,
+    complexity: task.complexity,
+    priority: task.priority,
+  })
+
+  const items = [
+    ...assignments
+      .filter((assignment) => isOpenTask(assignment.status))
+      .map((assignment) => toItem(assignment, 'assignment', ASSIGNMENT_TYPE_LABEL[assignment.type])),
+    ...projects
+      .filter((project) => isOpenTask(project.status))
+      .map((project) => toItem(project, 'project', 'Project')),
+  ]
+
+  return items
+    .sort(
+      (a, b) =>
+        Number(b.isOverdue) - Number(a.isOverdue) ||
+        a.dueDate.localeCompare(b.dueDate) ||
+        PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority],
+    )
+    .slice(0, limit)
+}
+
+/** Open items that are overdue or due within the next `days` days. */
+export function countDeadlinesWithin(items: DeadlineItem[], days: number): number {
+  return items.filter((item) => item.daysRemaining <= days).length
+}
+
+// ── Weekly progress ───────────────────────────────────────────────────
+
+export interface WeeklyProgressItem {
+  course: Course
+  hoursDone: number
+  goalHours: number
+  percent: number
+}
+
+/**
+ * Per course: hours of COMPLETED study sessions in the current week (Mon–Sun)
+ * divided by the course's `weeklyGoalHours` from StudyProgress.
+ * (Current-week hours are derived, not stored. See DECISIONS D-009.)
+ */
+export function selectWeeklyProgress(
+  progress: StudyProgress[],
+  sessions: StudySession[],
+  courses: CourseLookup,
+  now: Date,
+): WeeklyProgressItem[] {
+  const weekStart = startOfWeek(now)
+  const weekEnd = new Date(weekStart)
+  weekEnd.setDate(weekEnd.getDate() + 7)
+
+  const completedThisWeek = sessions.filter((session) => {
+    const start = new Date(session.start)
+    return session.status === 'completed' && start >= weekStart && start < weekEnd
+  })
+
+  return progress.flatMap((record) => {
+    const course = courses.get(record.courseId)
+    if (!course) return []
+    const hoursDone = completedThisWeek
+      .filter((session) => session.courseId === record.courseId)
+      .reduce((total, session) => total + sessionHours(session), 0)
+    return [{ course, hoursDone, goalHours: record.weeklyGoalHours, percent: toPercent(hoursDone, record.weeklyGoalHours) }]
+  })
+}
+
+// ── Reminders ─────────────────────────────────────────────────────────
+
+/** Newest notifications first. */
+export function selectLatestNotifications(notifications: AppNotification[], limit = 5): AppNotification[] {
+  return [...notifications].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit)
+}

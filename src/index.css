@@ -16,6 +16,11 @@
   --text-display--font-weight: 600;
   --text-display--letter-spacing: -0.02em;
 
+  --text-metric: 3rem; /* 48px: one key number per card (e.g. exam countdown) */
+  --text-metric--line-height: 1;
+  --text-metric--font-weight: 600;
+  --text-metric--letter-spacing: -0.03em;
+
   --text-h1: 1.5rem; /* 24px: page titles */
   --text-h1--line-height: 2rem;
   --text-h1--font-weight: 600;

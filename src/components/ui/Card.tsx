@@ -10,19 +10,35 @@ const paddingClasses: Record<CardPadding, string> = {
   lg: 'p-6',
 }
 
+export type CardTone = 'default' | 'brand'
+
+const toneClasses: Record<CardTone, string> = {
+  default: 'border-line bg-surface',
+  brand: 'border-primary-100 bg-primary-50',
+}
+
 export interface CardProps extends ComponentProps<'div'> {
   /** Inner padding. Use "none" for lists/tables that run edge to edge. */
   padding?: CardPadding
+  /** "brand" = light-navy card for the single most important card on a page. */
+  tone?: CardTone
   /** Adds a hover lift. Use only when the whole card is clickable. */
   interactive?: boolean
 }
 
 /** White surface container: the main building block for grouping content. */
-export function Card({ padding = 'md', interactive = false, className, ...props }: CardProps) {
+export function Card({
+  padding = 'md',
+  tone = 'default',
+  interactive = false,
+  className,
+  ...props
+}: CardProps) {
   return (
     <div
       className={cn(
-        'rounded-card border border-line bg-surface shadow-card',
+        'rounded-card border shadow-card',
+        toneClasses[tone],
         paddingClasses[padding],
         interactive && 'transition-shadow hover:shadow-raised',
         className,

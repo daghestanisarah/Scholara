@@ -1,0 +1,45 @@
+/**
+ * Derived academic values shared by pages (Overview, Assignments, Courses…).
+ * These are computed from the data, never stored (see DECISIONS D-009).
+ */
+import type { BadgeTone } from '@/components/ui/Badge'
+import type { Complexity, ISODateString, TaskStatus } from '@/types'
+
+/** An assignment/project is open while it is not yet submitted or graded. */
+export function isOpenTask(status: TaskStatus): boolean {
+  return status === 'not_started' || status === 'in_progress'
+}
+
+/** Overdue = still open and the due date has passed. */
+export function isOverdue(task: { status: TaskStatus; dueDate: ISODateString }, now: Date): boolean {
+  return isOpenTask(task.status) && new Date(task.dueDate).getTime() < now.getTime()
+}
+
+/** Complexity → badge tone, per DESIGN_SYSTEM.md (Low → success, Medium → warning, High → danger). */
+export const COMPLEXITY_TONE: Record<Complexity, BadgeTone> = {
+  low: 'success',
+  medium: 'warning',
+  high: 'danger',
+}
+
+export const COMPLEXITY_LABEL: Record<Complexity, string> = {
+  low: 'Low',
+  medium: 'Medium',
+  high: 'High',
+}
+
+/** Percentage 0–100, rounded, capped at 100. Returns 0 when the goal is 0. */
+export function toPercent(value: number, goal: number): number {
+  if (goal <= 0) return 0
+  return Math.min(100, Math.round((value / goal) * 100))
+}
+
+/** 4 → "4", 4.5 → "4.5", 1.25 → "1.3" (hours, at most one decimal) */
+export function formatHours(hours: number): string {
+  return Number.isInteger(hours) ? String(hours) : hours.toFixed(1)
+}
+
+/** "1 session", "3 sessions" */
+export function pluralize(count: number, singular: string, plural = `${singular}s`): string {
+  return `${count} ${count === 1 ? singular : plural}`
+}

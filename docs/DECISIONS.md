@@ -13,6 +13,25 @@ Template:
 
 ---
 
+## D-017: Overview data rules: study-plan fill, weekly progress, session completion (2026-11-22)
+**Decision:**
+1. If today has fewer than 3 study sessions, the study plan shows the next upcoming sessions under a labelled "Coming up" section.
+2. "Weekly progress" = completed session hours this week ÷ `weeklyGoalHours`.
+3. Marking a session complete goes through a new write function, `updateStudySessionStatus`, which mutates the in-memory mock data.
+**Why:**
+- The mock schedule has only 1–2 sessions per day. Filling from real future sessions avoids inventing data while meeting the 3–4 row layout.
+- `StudyProgress` deliberately doesn't store current-week hours (D-009). Deriving them from sessions keeps the bars consistent with the schedule, and they react to the completion toggle.
+- Routing the write through the service keeps the UI ready for a real PATCH endpoint.
+**Alternatives considered:**
+- Adding more mock sessions (changes the shared dataset without being asked).
+- Using `topicsCompleted / totalTopics` for the bars (that's course completion, not weekly progress; suitable for the Courses page).
+- Keeping completion only in component state (lost on navigation; bypasses the service layer).
+
+## D-016: `src/features/<page>/` folders for complex pages (2026-11-22)
+**Decision:** The Overview's cards, data hook, selectors and layout live in `src/features/overview/`. `src/pages/HomePage.tsx` only composes them. Reusable primitives created for it (`Badge`, `ProgressBar`, `EmptyState`, `TextLink`) go in `components/ui/`, and generic logic in `lib/dates.ts` / `lib/academics.ts`.
+**Why:** This was already allowed in ARCHITECTURE.md for large features. It keeps `pages/` flat and readable, and separates data handling (hook, selectors) from presentation (cards).
+**Alternatives considered:** All cards in `components/` (they aren't reusable elsewhere), or everything in one page file (≈ 600 lines, hard to maintain).
+
 ## D-015: App shell structure and responsive navigation (2026-11-20)
 **Decision:** A nested `AppLayout` (sidebar + sticky top bar + content) under `RootLayout`. Navigation is defined once in `src/routes/navigation.ts`. Below `lg` (1024px) the sidebar becomes an off-canvas drawer. Shell data (student, unread count) is fetched once in `AppLayout` via small hooks and passed down as props. Search is visual only until the search feature is specified.
 **Why:** One nav config keeps the sidebar, breadcrumb, tab title and page headers consistent. A drawer below `lg` keeps the full nav reachable on tablets and phones without horizontal scrolling. Props instead of Context keep the data flow simple for two consumers.

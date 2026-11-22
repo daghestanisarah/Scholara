@@ -74,7 +74,7 @@ Each status has a **text/icon color** (meets AA on white) and a **soft backgroun
 | Danger | `danger` `#B4413C` | `danger-soft` `#FBEDEC` | Overdue, errors, destructive actions, high complexity |
 | Info / neutral highlight | `primary-700` | `primary-50` | Informational notices, "new" labels |
 
-Badge pattern: `rounded-md bg-success-soft px-2 py-0.5 text-xs font-medium text-success`.
+Badges: use the `Badge` component (`tone`: neutral · primary · success · warning · danger).
 
 **Assignment complexity mapping:** Low → success, Medium → warning, High → danger. **Always show the label text too**, never color alone.
 
@@ -88,7 +88,8 @@ Course accent colors: see "Open items".
 
 | Role | Class | Size / line height | Weight | Use |
 |---|---|---|---|---|
-| Display | `text-display` | 30 / 36px, −0.02em | 600 | Welcome/hero heading only (e.g. "Good morning, Lina") |
+| Metric | `text-metric` | 48 / 48px, −0.03em | 600 | One key number per card (e.g. exam countdown). Add `tabular-nums`. |
+| Display | `text-display` | 30 / 36px, −0.02em | 600 | Welcome/hero heading only (e.g. "Good morning, Lina"), via `PageHeader variant="hero"` (falls back to `text-h1` on mobile) |
 | Page title | `text-h1` | 24 / 32px, −0.015em | 600 | One per page |
 | Section title | `text-h2` | 18 / 28px, −0.01em | 600 | Sections within a page |
 | Card title | `text-h3` | 16 / 24px | 600 | Card and panel titles (used by `CardHeader`) |
@@ -100,6 +101,13 @@ Course accent colors: see "Open items".
 - `text-display` / `text-h1–h3` include weight and tracking. Don't add `font-semibold` on top.
 - Use real heading elements (`h1`–`h3`) in order. The class sets the look; the element sets the structure.
 - Numbers in tables/stats: add `tabular-nums`.
+
+## Dashboard grid (Overview)
+
+- Row structure from the approved reference: full-width greeting (`PageHeader`) → **wide + narrow** card pairs → full-width card.
+- From `lg`: 5-column grid, wide = `col-span-3`, narrow = `col-span-2`, full = `col-span-5`, `gap-6`. Below `lg`: single column, `gap-4`, same order. Defined once in `src/features/overview/overviewLayout.ts`.
+- Lists inside cards: rows separated by `divide-y divide-line` with `py-3`, or white `rounded-control` rows with a border inside a `brand` card.
+- Urgency: overdue → `text-danger` + `TriangleAlert`; due within 2 days → `text-warning` + `Clock`; otherwise `text-ink`.
 
 ## Spacing
 
@@ -162,15 +170,22 @@ All in `src/components/`. Import with `@/components/ui/Button` etc. Named export
 |---|---|---|---|
 | `Button` | `ui/Button.tsx` | `variant`: `primary` (default) · `secondary` · `ghost` · `danger`; `size`: `sm` 32px · `md` 40px (default) · `lg` 44px; `icon` (Lucide), `iconPosition` `start`/`end`, `loading`, `fullWidth`; all native button props | Defaults to `type="button"`. Icon-only when no children: square, needs `aria-label`. **One primary button per view/section.** |
 | `Input` | `ui/Input.tsx` | `label`, `hint`, `error`, `icon` (Lucide, left); all native input props | 40px tall, matching `md` buttons. Wires up `id`/`htmlFor`, `aria-invalid` and `aria-describedby` automatically. |
-| `Card` | `ui/Card.tsx` | `padding`: `none` · `sm` · `md` (default) · `lg`; `interactive` (hover lift) | White surface, `border-line`, `rounded-card`, `shadow-card`. |
+| `Card` | `ui/Card.tsx` | `padding`: `none` · `sm` · `md` (default) · `lg`; `tone`: `default` · `brand`; `interactive` (hover lift) | White surface, `border-line`, `rounded-card`, `shadow-card`. `tone="brand"` = light navy (`bg-primary-50`, `border-primary-100`) for **the single most important card on a page** (e.g. Today’s study plan); put white rows inside it. |
 | `CardHeader` | `ui/Card.tsx` | `title`, `description?`, `action?` | Title row inside a Card (`text-h3` title, muted description, right-aligned action). |
 | `Avatar` | `ui/Avatar.tsx` | `name`, `size`: `sm` 32px · `md` 36px (default) · `lg` 48px | Navy circle with white initials. Decorative (`aria-hidden`), so always show or label the name nearby. |
 | `Logo` | `layout/Logo.tsx` | `className` (set height only) | Renders the official logo image unmodified. Sidebar uses `h-24`. |
-| `PageHeader` | `layout/PageHeader.tsx` | `title`, `description?`, `actions?` | **Start every page with it.** `h1` in `text-h1`, muted description (max `max-w-2xl`), actions right-aligned (stacked on mobile). |
+| `PageHeader` | `layout/PageHeader.tsx` | `title`, `description?`, `eyebrow?` (small muted line above, e.g. date), `variant`: `default` · `hero`, `actions?` | **Start every page with it.** `h1` in `text-h1`, muted description (max `max-w-2xl`), actions right-aligned (stacked on mobile). |
 | `PlaceholderPage` | `layout/PlaceholderPage.tsx` | `page` (a `NAV` entry), `plannedFeatures` | Temporary "coming soon" content. Remove when a page is built. |
 | `Sidebar`, `Topbar`, `ProfileMenu` | `layout/` | — | App shell, used only by `AppLayout`. See ARCHITECTURE.md → App shell. |
 
+| `Badge` | `ui/Badge.tsx` | `tone`: `neutral` (default) · `primary` · `success` · `warning` · `danger` | Small status label, `rounded-md`, `text-xs font-medium`. Always text, never color alone. Complexity → tone via `COMPLEXITY_TONE` (`lib/academics.ts`). |
+| `ProgressBar` | `ui/ProgressBar.tsx` | `value` 0–100, `label`, `valueText?`, `tone`: `primary` · `success` | 8px bar on a `primary-50` track. Navy fill, success when the goal is reached. Accessible `role="progressbar"`. |
+| `EmptyState` | `ui/EmptyState.tsx` | `icon`, `title`, `description?` | Centered muted icon tile + text. Use whenever a list or card has no data. |
+| `TextLink` | `ui/TextLink.tsx` | `to`, `children` | Navy link with an arrow ("View all →"), typically in `CardHeader` `action`. |
+
 Helper: `cn()` (`src/lib/cn.ts`) joins conditional class names.
+
+**Responsive cards:** when a card's inner layout depends on the **card's** width (not the window's), mark the card `@container` and use Tailwind v4 container variants (`@lg:flex-row`). Example: deadline rows in a narrow two-column card. **Hiding a component responsively:** wrap it (`<span className="hidden sm:block"><Badge/></span>`) instead of passing `hidden` via `className`, since display classes conflict.
 
 **Button usage guide:** `primary` for the main action (Save, Generate schedule), `secondary` for alternatives (Cancel, Export), `ghost` for low-emphasis actions in toolbars/cards ("View all"), `danger` only for destructive confirmations.
 

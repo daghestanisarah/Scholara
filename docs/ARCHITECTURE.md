@@ -39,7 +39,8 @@ frontnd/
 │   ├── services/           # Data-access functions; the ONLY place pages get data from
 │   ├── hooks/              # Reusable hooks (useActiveNavItem, useCurrentStudent, useUnreadNotificationCount, useDismiss)
 │   ├── types/              # Data models, one file per entity, re-exported from index.ts
-│   ├── lib/                # Small pure helpers (cn() class joiner; later date formatting, …)
+│   ├── features/           # Larger page features grouped by page (overview/: cards, data hook, selectors)
+│   ├── lib/                # Pure helpers: cn(), dates.ts (formatting, day maths), academics.ts (isOverdue, complexity tones, percent)
 │   └── assets/             # Images/SVGs imported from code
 ├── vite.config.ts          # Plugins (react, tailwindcss) + `@` alias
 ├── tsconfig*.json          # TS config (`@/*` path alias in tsconfig.app.json)
@@ -70,7 +71,7 @@ The empty `assets` folder contains a `.gitkeep` so it is kept in version control
 
 | Path | `ROUTES` key | Page | Status |
 |---|---|---|---|
-| `/` | `OVERVIEW` | `HomePage` | Placeholder |
+| `/` | `OVERVIEW` | `HomePage` | **Built** (dashboard, see Overview feature) |
 | `/courses` | `COURSES` | `CoursesPage` | Placeholder |
 | `/planner` | `PLANNER` | `StudyPlannerPage` | Placeholder |
 | `/assignments` | `ASSIGNMENTS` | `AssignmentsPage` | Placeholder |
@@ -116,7 +117,7 @@ Page / component  →  service function (src/services)  →  mock data (src/data
 | `assignmentService.ts` | `getAssignments()`, `getAssignmentsByCourse(courseId)` |
 | `projectService.ts` | `getProjects()`, `getProjectsByCourse(courseId)` |
 | `examService.ts` | `getExams()`, `getExamsByCourse(courseId)` |
-| `studySessionService.ts` | `getStudySessions()` (sorted by start), `getStudySessionsByCourse(courseId)` |
+| `studySessionService.ts` | `getStudySessions()` (sorted by start), `getStudySessionsByCourse(courseId)`, `updateStudySessionStatus(id, status)`: **write**, updates the in-memory mock (lasts until reload) |
 | `notificationService.ts` | `getNotifications()` (newest first) |
 | `courseMaterialService.ts` | `getCourseMaterials()`, `getMaterialsByCourse(courseId)` |
 | `studyProgressService.ts` | `getStudyProgress()`, `getStudyProgressByCourse(courseId)` |
@@ -170,7 +171,29 @@ These are calculated from dates so they can never contradict the data:
 | **Current-week study hours** | sum of `completed` study sessions this week |
 | Study session **status** | set when mock data loads: past → `completed` (or `missed` if seeded as skipped), future → `planned` |
 
-When these calculations are first needed by the UI, put them in `src/lib/` (e.g. `isOverdue(task)`), not inside components.
+These calculations live in `src/lib/` (generic: `isOverdue`, `calendarDaysBetween`, `toPercent`, date formatting) or in a feature's selectors file (page-specific), never inside components.
+
+## Features (`src/features/<page>/`)
+
+A page with several sub-components and its own data logic gets a feature folder. The page file in `src/pages/` stays thin: it loads data via the feature hook, derives view values with the selectors, and lays out the cards.
+
+### Overview (`src/features/overview/`)
+
+| File | Role |
+|---|---|
+| `useOverviewData.ts` | Loads student, courses, sessions, assignments, projects, exams, progress and notifications **in parallel through the services**. Exposes `setSessionStatus()` (optimistic update → `updateStudySessionStatus`, reverts on failure). |
+| `overviewSelectors.ts` | Pure functions: `selectStudyPlan`, `selectUpcomingExams`, `selectUpcomingDeadlines`, `selectWeeklyProgress`, `selectLatestNotifications`, … |
+| `overviewLayout.ts` | Grid classes for the 4-row layout (shared by the page and the skeleton). |
+| `StudyPlanCard`, `NextExamCard`, `DeadlinesCard`, `WeeklyProgressCard`, `RemindersCard` | Presentational cards (props in, no fetching). |
+| `OverviewSkeleton.tsx` | Static loading layout. |
+
+Derivation rules used by the Overview:
+- **Today’s study plan:** sessions starting today (max 4). If fewer than 3, the next upcoming sessions are added under "Coming up" (labelled with their weekday; no completion toggle).
+- **Next exam:** first exam whose start time is in the future. Days remaining = calendar days from today.
+- **Upcoming deadlines:** open assignments + projects (`not_started`/`in_progress`). Overdue first, then by due date, then by priority. The top 5 are shown. The greeting counts those due within 7 days (incl. overdue).
+- **Weekly progress:** per course, hours of `completed` sessions this week (Mon–Sun) ÷ `StudyProgress.weeklyGoalHours`, capped at 100%. Updates live when a session is ticked.
+- **Reminders:** 5 newest notifications. Unread count = all unread.
+- `useNow()` (`src/hooks/useNow.ts`) refreshes "now" every minute, so the greeting, date and countdowns stay correct.
 
 ### Mock data (`src/data/mock/`)
 

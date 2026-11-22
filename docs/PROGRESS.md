@@ -4,22 +4,39 @@ Update this file after completing each major task. Newest entries at the top of 
 
 ## Current status
 
-**Phase:** App shell complete (sidebar, top bar, routing, placeholder pages) → waiting for instructions before building individual pages.
+**Phase:** Overview (dashboard) page complete → waiting for instructions before building the next page.
 
 ## Next up
 
-- [ ] Agree on the dashboard layout and page list (see PROJECT.md → Likely pages)
-- [ ] Add derived-value helpers in `src/lib/` as the UI needs them (`isOverdue`, `daysUntil`, project progress %, date formatting)
 - [ ] Map `CourseColor` keys to Tailwind classes and document the mapping in DESIGN_SYSTEM.md
 - [ ] Get logo variants from the designer (transparent bg, horizontal, icon-only for the favicon)
-- [ ] Add further UI components as pages need them (`Badge`, `Textarea`, `Select`, …) and document them
-- [ ] Build the Overview (dashboard) page, replacing its placeholder
+- [ ] Add further UI components as pages need them (`Textarea`, `Select`, `Modal`, …) and document them
+- [ ] Mock data gap: the schedule has only 1–2 study sessions per day (Overview fills with "Coming up"); consider adding sessions when the Study Planner is built
+- [ ] Session completion is kept in memory only (resets on reload) until a backend exists
 - [ ] Build the remaining pages one by one (Courses, Study Planner, Assignments, AI Assistant, Study Materials, Notifications, Settings)
 - [ ] Define search behavior (scope, results UI); the top-bar search is visual only
 - [ ] Add a `ChatMessage` type + mock conversation when the AI chat page is built
 - [ ] Replace the default favicon once an icon-only logo file exists
 
 ## Done
+
+### 2026-11-22 — Overview (dashboard) page
+- Built `HomePage` (route `/`) following the approved 4-row reference layout, adapted to the light navy design system:
+  - Row 1: time-based greeting with the student's first name, today's date and a data-driven subtitle.
+  - Row 2: Today’s study plan (brand card, completion toggle) + Next exam countdown.
+  - Row 3: Upcoming deadlines (urgency-sorted, complexity badges) + Weekly progress bars.
+  - Row 4: Latest reminders.
+- Data only via existing services and mock data, with no new mock data. Derivation rules are in ARCHITECTURE.md → Features → Overview. New write service `updateStudySessionStatus`.
+- New feature folder `src/features/overview/` (cards, `useOverviewData`, selectors, layout, skeleton).
+- New UI components `Badge`, `ProgressBar`, `EmptyState`, `TextLink`. `Card` gains `tone="brand"`; `PageHeader` gains `eyebrow` + `variant="hero"`. New token `text-metric`.
+- New helpers `lib/dates.ts`, `lib/academics.ts`, hook `useNow`.
+- Docs: ARCHITECTURE, DESIGN_SYSTEM (new components, dashboard grid, container-query rule), DECISIONS D-016/D-017.
+- Verified: `npm run lint` ✅, `npm run build` ✅. Headless-Chrome test ✅:
+  - Values match hand calculations from the mock data: CS315 midterm in 6 days; overdue SQL lab first; weekly total 13.5/25 h.
+  - Ticking a session updates the badge, the count and the weekly bars (→ 15/25 h). The change survives navigating away and back, and can be unticked.
+  - All 4 card links route correctly.
+  - Correct card order and no horizontal overflow at 1440, 1024, 820 and 375px.
+  - No console errors.
 
 ### 2026-11-20 — App shell and navigation
 - `AppLayout` (nested under `RootLayout`) with `Sidebar`, sticky `Topbar` and a padded, max-width content area. Skip-to-content link, scroll restoration, browser tab titles per section.
