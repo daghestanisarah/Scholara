@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## D-018: Overview row 3 = "This week by course" (weekly pace per course) (2026-11-22)
+**Decision:**
+1. The Upcoming deadlines and Weekly progress cards were replaced by one full-width card that compares each course's completed hours with where the student should be by now, with one nearest deadline per course.
+2. The pace rules (week fraction, status, risk score, sort) live in `src/lib/coursePace.ts` as pure functions. The card only displays the results.
+3. The existing 5 CS courses and the existing data are used (project owner's choice). Hours stay derived from completed sessions (D-009, D-017), so values change with the day of the week and with the completion toggle. No mock data was added.
+4. `ProgressBar` gained `warning`/`danger` tones and an optional `marker` instead of creating a second bar component.
+5. A placeholder route `/courses/:courseId` (`CourseDetailPage`) was added so rows have a destination. It uses the existing `course.id` and `getCourseById`.
+**Why:** The project owner's brief. It shows pace, not just totals, and is sorted by real risk. Pure helpers can be reused by the Courses and Planner pages and tested without React.
+**Alternatives considered:**
+- Converting the mock data to 4 TM courses with fixed values (rejected by the project owner).
+- Storing current-week hours (conflicts with D-009; would not react to the toggle).
+
 ## D-017: Overview data rules: study-plan fill, weekly progress, session completion (2026-11-22)
 **Decision:**
 1. If today has fewer than 3 study sessions, the study plan shows the next upcoming sessions under a labelled "Coming up" section.

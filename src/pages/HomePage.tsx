@@ -3,24 +3,23 @@ import { CircleAlert } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Card } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { DeadlinesCard } from '@/features/overview/DeadlinesCard'
+import { CourseWeekCard } from '@/features/overview/CourseWeekCard'
 import { NextExamCard } from '@/features/overview/NextExamCard'
 import { OverviewSkeleton } from '@/features/overview/OverviewSkeleton'
 import { OVERVIEW_GRID } from '@/features/overview/overviewLayout'
 import {
   buildCourseLookup,
   countDeadlinesWithin,
+  selectCourseWeek,
   selectLatestNotifications,
   selectStudyPlan,
   selectUpcomingDeadlines,
   selectUpcomingExams,
-  selectWeeklyProgress,
   statusWhenNotCompleted,
 } from '@/features/overview/overviewSelectors'
 import { RemindersCard } from '@/features/overview/RemindersCard'
 import { StudyPlanCard } from '@/features/overview/StudyPlanCard'
 import { useOverviewData } from '@/features/overview/useOverviewData'
-import { WeeklyProgressCard } from '@/features/overview/WeeklyProgressCard'
 import { useNow } from '@/hooks/useNow'
 import { pluralize } from '@/lib/academics'
 import { formatLongDate, getGreeting } from '@/lib/dates'
@@ -39,9 +38,8 @@ export default function HomePage() {
       courses,
       plan: selectStudyPlan(data.sessions, now),
       exams: selectUpcomingExams(data.exams, now),
-      deadlines: allDeadlines.slice(0, 5),
       deadlinesThisWeek: countDeadlinesWithin(allDeadlines, 7),
-      progress: selectWeeklyProgress(data.progress, data.sessions, courses, now),
+      courseWeek: selectCourseWeek(data.progress, data.sessions, data.assignments, data.projects, data.exams, courses, now),
       notifications: selectLatestNotifications(data.notifications),
       unreadCount: data.notifications.filter((notification) => !notification.read).length,
     }
@@ -85,9 +83,8 @@ export default function HomePage() {
         />
         <NextExamCard exams={view.exams} courses={view.courses} className={OVERVIEW_GRID.narrow} />
 
-        {/* Row 3 */}
-        <DeadlinesCard deadlines={view.deadlines} courses={view.courses} className={OVERVIEW_GRID.wide} />
-        <WeeklyProgressCard items={view.progress} className={OVERVIEW_GRID.narrow} />
+        {/* Row 3: one full-width card */}
+        <CourseWeekCard items={view.courseWeek} className={OVERVIEW_GRID.full} />
 
         {/* Row 4 */}
         <RemindersCard

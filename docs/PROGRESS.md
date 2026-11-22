@@ -4,7 +4,7 @@ Update this file after completing each major task. Newest entries at the top of 
 
 ## Current status
 
-**Phase:** Overview (dashboard) page complete → waiting for instructions before building the next page.
+**Phase:** Overview (dashboard) page complete, row 3 replaced by "This week by course" → waiting for instructions before building the next page.
 
 ## Next up
 
@@ -13,12 +13,27 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] Add further UI components as pages need them (`Textarea`, `Select`, `Modal`, …) and document them
 - [ ] Mock data gap: the schedule has only 1–2 study sessions per day (Overview fills with "Coming up"); consider adding sessions when the Study Planner is built
 - [ ] Session completion is kept in memory only (resets on reload) until a backend exists
+- [ ] Expand the `CourseDetailPage` placeholder (`/courses/:courseId`) when My Courses is built
 - [ ] Build the remaining pages one by one (Courses, Study Planner, Assignments, AI Assistant, Study Materials, Notifications, Settings)
 - [ ] Define search behavior (scope, results UI); the top-bar search is visual only
 - [ ] Add a `ChatMessage` type + mock conversation when the AI chat page is built
 - [ ] Replace the default favicon once an icon-only logo file exists
 
 ## Done
+
+### 2026-11-22: Overview "This week by course" card
+- Replaced the Upcoming deadlines and Weekly progress cards (files deleted) with one full-width `CourseWeekCard`:
+  - One row per course (all 5 existing CS courses): name + status tag (At risk / Behind / On track), progress bar (completed hours ÷ the course's own weekly target) with a vertical "expected by today" tick, hours ("4.5 of 6 hrs"), and a flag + nearest upcoming deadline.
+  - Sorted by status, then by risk score. Empty state when there is no data.
+  - Each row links to the new placeholder `/courses/:courseId`.
+- New `src/lib/coursePace.ts` (pure rules), `selectCourseWeek` selector, `ProgressBar` `warning`/`danger` tones + `marker`, `clampPercent` helper, `CourseDetailPage`, `ROUTES.COURSE_DETAIL` + `courseDetailPath()`.
+- Data: existing services/mock data only (sessions, studyProgress, assignments, projects, exams, courses). No new mock data. Greeting, Study plan, Next exam and Reminders unchanged.
+- Docs: ARCHITECTURE (route, derivation rules), DESIGN_SYSTEM (pace colors, clickable rows, ProgressBar), DECISIONS D-018.
+- Verified: `npm run lint` ✅, `npm run build` ✅. Headless-Chrome test ✅:
+  - Rules checked at fixed times with the brief's TM examples (Thu 12:00 → TM351 At risk, TM271 On track, TM276 Behind, TM275 On track; risk scores 0.333 / 0.220; ≤ 3 days edge). Card values match an independent recomputation from the services (statuses, bar widths, marker positions, links).
+  - Card is the full content width (= row 2 combined). Ticking a session updates that course's row live.
+  - Rows open the course page (My Courses highlighted). An unknown ID shows "Course not found". Visible keyboard focus ring; 150 ms hover transition.
+  - Card order correct and no horizontal overflow at 1440, 1024, 820 and 375px. No console errors.
 
 ### 2026-11-22 — Overview (dashboard) page
 - Built `HomePage` (route `/`) following the approved 4-row reference layout, adapted to the light navy design system:

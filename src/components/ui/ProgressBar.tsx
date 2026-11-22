@@ -1,4 +1,14 @@
+import { clampPercent } from '@/lib/academics'
 import { cn } from '@/lib/cn'
+
+export type ProgressBarTone = 'primary' | 'success' | 'warning' | 'danger'
+
+const fillClasses: Record<ProgressBarTone, string> = {
+  primary: 'bg-primary-600',
+  success: 'bg-success',
+  warning: 'bg-warning',
+  danger: 'bg-danger',
+}
 
 export interface ProgressBarProps {
   /** 0–100 (values outside are clamped). */
@@ -7,13 +17,18 @@ export interface ProgressBarProps {
   label: string
   /** Optional human-readable value for screen readers, e.g. "4.5 of 6 hours". */
   valueText?: string
-  tone?: 'primary' | 'success'
+  tone?: ProgressBarTone
+  /**
+   * Optional 0–100 position of a thin vertical tick, e.g. "where you should be by today".
+   * It is independent of `value`. Describe it in `valueText` for screen readers.
+   */
+  marker?: number
   className?: string
 }
 
-/** Thin horizontal progress bar on a light-navy track. */
-export function ProgressBar({ value, label, valueText, tone = 'primary', className }: ProgressBarProps) {
-  const clamped = Math.max(0, Math.min(100, value))
+/** Thin horizontal progress bar on a light-navy track, with an optional target marker. */
+export function ProgressBar({ value, label, valueText, tone = 'primary', marker, className }: ProgressBarProps) {
+  const clamped = clampPercent(value)
 
   return (
     <div
@@ -23,15 +38,22 @@ export function ProgressBar({ value, label, valueText, tone = 'primary', classNa
       aria-valuemax={100}
       aria-valuenow={clamped}
       aria-valuetext={valueText}
-      className={cn('h-2 w-full overflow-hidden rounded-full bg-primary-50', className)}
+      className={cn('relative h-2 w-full rounded-full bg-primary-50', className)}
     >
-      <div
-        className={cn(
-          'h-full rounded-full transition-[width] duration-300',
-          tone === 'success' ? 'bg-success' : 'bg-primary-600',
-        )}
-        style={{ width: `${clamped}%` }}
-      />
+      {/* overflow-hidden lives on this inner track so the marker can stick out above and below */}
+      <div className="h-full w-full overflow-hidden rounded-full">
+        <div
+          className={cn('h-full rounded-full transition-[width] duration-300', fillClasses[tone])}
+          style={{ width: `${clamped}%` }}
+        />
+      </div>
+      {marker !== undefined && (
+        <span
+          aria-hidden="true"
+          className="absolute -top-1 -bottom-1 w-0.5 -translate-x-1/2 rounded-full bg-ink ring-2 ring-surface"
+          style={{ left: `${clampPercent(marker)}%` }}
+        />
+      )}
     </div>
   )
 }

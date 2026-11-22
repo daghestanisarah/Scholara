@@ -104,10 +104,11 @@ Course accent colors: see "Open items".
 
 ## Dashboard grid (Overview)
 
-- Row structure from the approved reference: full-width greeting (`PageHeader`) → **wide + narrow** card pairs → full-width card.
+- Row structure from the approved reference: full-width greeting (`PageHeader`) → **wide + narrow** pair (Study plan + Next exam) → full-width **This week by course** → full-width reminders.
 - From `lg`: 5-column grid, wide = `col-span-3`, narrow = `col-span-2`, full = `col-span-5`, `gap-6`. Below `lg`: single column, `gap-4`, same order. Defined once in `src/features/overview/overviewLayout.ts`.
 - Lists inside cards: rows separated by `divide-y divide-line` with `py-3`, or white `rounded-control` rows with a border inside a `brand` card.
-- Urgency: overdue → `text-danger` + `TriangleAlert`; due within 2 days → `text-warning` + `Clock`; otherwise `text-ink`.
+- **Pace status** (This week by course): At risk → `danger`, Behind → `warning`, On track → `success`. The same tone colors the `Badge`, the `ProgressBar` fill, the deadline text and its `Flag` icon. The status text is always shown (never color alone). All three text colors pass AA (≥ 4.5:1) on white.
+- **Clickable list rows:** the whole row is a `Link` with `-mx-3 px-3 rounded-control`, `hover:bg-canvas` and `transition-colors duration-150`. Keyboard focus uses the global `:focus-visible` outline.
 
 ## Spacing
 
@@ -179,7 +180,7 @@ All in `src/components/`. Import with `@/components/ui/Button` etc. Named export
 | `Sidebar`, `Topbar`, `ProfileMenu` | `layout/` | — | App shell, used only by `AppLayout`. See ARCHITECTURE.md → App shell. |
 
 | `Badge` | `ui/Badge.tsx` | `tone`: `neutral` (default) · `primary` · `success` · `warning` · `danger` | Small status label, `rounded-md`, `text-xs font-medium`. Always text, never color alone. Complexity → tone via `COMPLEXITY_TONE` (`lib/academics.ts`). |
-| `ProgressBar` | `ui/ProgressBar.tsx` | `value` 0–100, `label`, `valueText?`, `tone`: `primary` · `success` | 8px bar on a `primary-50` track. Navy fill, success when the goal is reached. Accessible `role="progressbar"`. |
+| `ProgressBar` | `ui/ProgressBar.tsx` | `value` 0–100, `label`, `valueText?`, `tone`: `primary` · `success` · `warning` · `danger`; `marker?` 0–100 | 8px bar on a `primary-50` track. Optional `marker` = thin `bg-ink` vertical tick (white ring) sticking out above and below, e.g. "where you should be by today"; it is independent of `value`, so describe it in `valueText`. Accessible `role="progressbar"`. |
 | `EmptyState` | `ui/EmptyState.tsx` | `icon`, `title`, `description?` | Centered muted icon tile + text. Use whenever a list or card has no data. |
 | `TextLink` | `ui/TextLink.tsx` | `to`, `children` | Navy link with an arrow ("View all →"), typically in `CardHeader` `action`. |
 

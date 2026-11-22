@@ -3,7 +3,14 @@
  * Nothing here invents values: everything is filtered, sorted or calculated
  * from the existing mock data (via the service layer).
  */
-import { isOpenTask, toPercent } from '@/lib/academics'
+import { clampPercent, isOpenTask, toPercent } from '@/lib/academics'
+import {
+  compareByRisk,
+  expectedHoursByNow,
+  getPaceStatus,
+  getRiskScore,
+  type PaceStatus,
+} from '@/lib/coursePace'
 import { calendarDaysBetween, hoursBetween, isSameDay, startOfDay, startOfWeek } from '@/lib/dates'
 import type {
   AppNotification,
@@ -192,6 +199,110 @@ export function selectWeeklyProgress(
       .reduce((total, session) => total + sessionHours(session), 0)
     return [{ course, hoursDone, goalHours: record.weeklyGoalHours, percent: toPercent(hoursDone, record.weeklyGoalHours) }]
   })
+}
+
+// ── This week by course ───────────────────────────────────────────────
+
+export interface NextDeadline {
+  /** Short kind shown in the row: "Assignment", "Quiz", "Project", "Midterm exam", … */
+  label: string
+  /** Full item title (used in the accessible name and tooltip). */
+  title: string
+  date: ISODateString
+  daysUntil: number
+}
+
+export interface CourseWeekItem {
+  course: Course
+  hoursDone: number
+  hoursTarget: number
+  expectedHours: number
+  /** Bar fill, 0–100: hoursDone / hoursTarget. */
+  actualPercent: number
+  /** Marker position, 0–100: expectedHours / hoursTarget. */
+  expectedPercent: number
+  nextDeadline: NextDeadline | null
+  status: PaceStatus
+  riskScore: number
+}
+
+const EXAM_TYPE_LABEL: Record<Exam['type'], string> = {
+  quiz: 'Quiz',
+  midterm: 'Midterm exam',
+  final: 'Final exam',
+}
+
+/**
+ * The single nearest UPCOMING deadline per course, from open assignments,
+ * open projects and exams. Overdue items are not "upcoming", so they are skipped.
+ */
+function selectNextDeadlines(
+  assignments: Assignment[],
+  projects: Project[],
+  exams: Exam[],
+  now: Date,
+): Map<ID, NextDeadline> {
+  // Put every future deadline into one list with the same shape
+  const candidates: (NextDeadline & { courseId: ID })[] = [
+    ...assignments
+      .filter((assignment) => isOpenTask(assignment.status))
+      .map((assignment) => ({
+        courseId: assignment.courseId,
+        label: assignment.type === 'quiz' ? 'Quiz' : 'Assignment',
+        title: assignment.title,
+        date: assignment.dueDate,
+      })),
+    ...projects
+      .filter((project) => isOpenTask(project.status))
+      .map((project) => ({ courseId: project.courseId, label: 'Project', title: project.title, date: project.dueDate })),
+    ...exams.map((exam) => ({ courseId: exam.courseId, label: EXAM_TYPE_LABEL[exam.type], title: exam.title, date: exam.date })),
+  ]
+    .filter((item) => new Date(item.date) > now)
+    .map((item) => ({ ...item, daysUntil: calendarDaysBetween(now, item.date) }))
+
+  // Keep only the earliest one for each course
+  const nearest = new Map<ID, NextDeadline>()
+  for (const { courseId, ...deadline } of candidates) {
+    const current = nearest.get(courseId)
+    if (!current || deadline.date < current.date) nearest.set(courseId, deadline)
+  }
+  return nearest
+}
+
+/**
+ * One row per course for the "This week by course" card, sorted by risk.
+ * Each course is measured against its OWN weekly target (never a combined total).
+ * Hours done = completed study sessions this week (same rule as `selectWeeklyProgress`).
+ */
+export function selectCourseWeek(
+  progress: StudyProgress[],
+  sessions: StudySession[],
+  assignments: Assignment[],
+  projects: Project[],
+  exams: Exam[],
+  courses: CourseLookup,
+  now: Date,
+): CourseWeekItem[] {
+  const nextDeadlines = selectNextDeadlines(assignments, projects, exams, now)
+
+  return selectWeeklyProgress(progress, sessions, courses, now)
+    .map(({ course, hoursDone, goalHours: hoursTarget }) => {
+      const expectedHours = expectedHoursByNow(hoursTarget, now)
+      const nextDeadline = nextDeadlines.get(course.id) ?? null
+      const daysUntil = nextDeadline?.daysUntil ?? null
+      return {
+        course,
+        hoursDone,
+        hoursTarget,
+        expectedHours,
+        actualPercent: hoursTarget > 0 ? clampPercent((hoursDone / hoursTarget) * 100) : 0,
+        expectedPercent: hoursTarget > 0 ? clampPercent((expectedHours / hoursTarget) * 100) : 0,
+        nextDeadline,
+        status: getPaceStatus(hoursDone, expectedHours, daysUntil),
+        riskScore: getRiskScore(hoursDone, expectedHours, hoursTarget, daysUntil),
+      }
+    })
+    .sort(compareByRisk)
 }
 
 // ── Reminders ─────────────────────────────────────────────────────────

@@ -40,7 +40,7 @@ frontnd/
 │   ├── hooks/              # Reusable hooks (useActiveNavItem, useCurrentStudent, useUnreadNotificationCount, useDismiss)
 │   ├── types/              # Data models, one file per entity, re-exported from index.ts
 │   ├── features/           # Larger page features grouped by page (overview/: cards, data hook, selectors)
-│   ├── lib/                # Pure helpers: cn(), dates.ts (formatting, day maths), academics.ts (isOverdue, complexity tones, percent)
+│   ├── lib/                # Pure helpers: cn(), dates.ts (formatting, day maths), academics.ts (isOverdue, complexity tones, percent), coursePace.ts (weekly pace status + risk score)
 │   └── assets/             # Images/SVGs imported from code
 ├── vite.config.ts          # Plugins (react, tailwindcss) + `@` alias
 ├── tsconfig*.json          # TS config (`@/*` path alias in tsconfig.app.json)
@@ -73,6 +73,7 @@ The empty `assets` folder contains a `.gitkeep` so it is kept in version control
 |---|---|---|---|
 | `/` | `OVERVIEW` | `HomePage` | **Built** (dashboard, see Overview feature) |
 | `/courses` | `COURSES` | `CoursesPage` | Placeholder |
+| `/courses/:courseId` | `COURSE_DETAIL` | `CourseDetailPage` | Placeholder (shows the course name). Link with `courseDetailPath(course.id)` from `paths.ts`. Not in the sidebar; highlights My Courses. |
 | `/planner` | `PLANNER` | `StudyPlannerPage` | Placeholder |
 | `/assignments` | `ASSIGNMENTS` | `AssignmentsPage` | Placeholder |
 | `/assistant` | `ASSISTANT` | `AiAssistantPage` | Placeholder |
@@ -182,16 +183,22 @@ A page with several sub-components and its own data logic gets a feature folder.
 | File | Role |
 |---|---|
 | `useOverviewData.ts` | Loads student, courses, sessions, assignments, projects, exams, progress and notifications **in parallel through the services**. Exposes `setSessionStatus()` (optimistic update → `updateStudySessionStatus`, reverts on failure). |
-| `overviewSelectors.ts` | Pure functions: `selectStudyPlan`, `selectUpcomingExams`, `selectUpcomingDeadlines`, `selectWeeklyProgress`, `selectLatestNotifications`, … |
+| `overviewSelectors.ts` | Pure functions: `selectStudyPlan`, `selectUpcomingExams`, `selectUpcomingDeadlines` (greeting count), `selectWeeklyProgress`, `selectCourseWeek`, `selectLatestNotifications`, … |
 | `overviewLayout.ts` | Grid classes for the 4-row layout (shared by the page and the skeleton). |
-| `StudyPlanCard`, `NextExamCard`, `DeadlinesCard`, `WeeklyProgressCard`, `RemindersCard` | Presentational cards (props in, no fetching). |
+| `StudyPlanCard`, `NextExamCard`, `CourseWeekCard`, `RemindersCard` | Presentational cards (props in, no fetching). |
 | `OverviewSkeleton.tsx` | Static loading layout. |
 
 Derivation rules used by the Overview:
 - **Today’s study plan:** sessions starting today (max 4). If fewer than 3, the next upcoming sessions are added under "Coming up" (labelled with their weekday; no completion toggle).
 - **Next exam:** first exam whose start time is in the future. Days remaining = calendar days from today.
-- **Upcoming deadlines:** open assignments + projects (`not_started`/`in_progress`). Overdue first, then by due date, then by priority. The top 5 are shown. The greeting counts those due within 7 days (incl. overdue).
-- **Weekly progress:** per course, hours of `completed` sessions this week (Mon–Sun) ÷ `StudyProgress.weeklyGoalHours`, capped at 100%. Updates live when a session is ticked.
+- **Greeting deadline count:** open assignments + projects (`not_started`/`in_progress`) due within 7 days, incl. overdue (`selectUpcomingDeadlines` + `countDeadlinesWithin`).
+- **This week by course** (`selectCourseWeek`, rules in `src/lib/coursePace.ts`), one row per course with a `StudyProgress` record:
+  - *Hours done* = hours of `completed` sessions this week (Mon–Sun). *Target* = `StudyProgress.weeklyGoalHours`. Each course is measured against its own target. Updates live when a session is ticked.
+  - *Expected by now* = target × fraction of the Mon 00:00 → Sun 24:00 week elapsed. Bar fill = done ÷ target; marker = expected ÷ target (both clamped 0–100%).
+  - *Next deadline* = the single earliest **future** item among open assignments (label "Assignment", or "Quiz" for quiz-type), open projects ("Project") and exams ("Quiz" / "Midterm exam" / "Final exam"). Overdue items are excluded.
+  - *Status:* On track if done ≥ expected; otherwise Behind, or At risk when the next deadline is ≤ 3 days away. No deadline → never At risk.
+  - *Order:* At risk → Behind → On track, then by `riskScore = max(0, expected − done) / target × (1 + 7 / (daysUntil + 1))` descending (multiplier 1 without a deadline).
+  - Each row links to `/courses/:courseId`.
 - **Reminders:** 5 newest notifications. Unread count = all unread.
 - `useNow()` (`src/hooks/useNow.ts`) refreshes "now" every minute, so the greeting, date and countdowns stay correct.
 

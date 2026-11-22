@@ -16,7 +16,7 @@ export function OverviewSkeleton() {
         <Block className="h-4 w-96 max-w-full" />
       </div>
       <div className={OVERVIEW_GRID.grid}>
-        {[OVERVIEW_GRID.wide, OVERVIEW_GRID.narrow, OVERVIEW_GRID.wide, OVERVIEW_GRID.narrow, OVERVIEW_GRID.full].map(
+        {[OVERVIEW_GRID.wide, OVERVIEW_GRID.narrow, OVERVIEW_GRID.full, OVERVIEW_GRID.full].map(
           (span, index) => (
             <Card key={index} tone={index === 0 ? 'brand' : 'default'} className={cn('space-y-3', span)}>
               <Block className="h-5 w-40" />

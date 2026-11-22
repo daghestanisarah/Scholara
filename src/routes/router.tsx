@@ -3,6 +3,7 @@ import AppLayout from '@/layouts/AppLayout'
 import RootLayout from '@/layouts/RootLayout'
 import AiAssistantPage from '@/pages/AiAssistantPage'
 import AssignmentsPage from '@/pages/AssignmentsPage'
+import CourseDetailPage from '@/pages/CourseDetailPage'
 import CoursesPage from '@/pages/CoursesPage'
 import HomePage from '@/pages/HomePage'
 import NotFoundPage from '@/pages/NotFoundPage'
@@ -29,6 +30,7 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <HomePage /> },
           { path: ROUTES.COURSES, element: <CoursesPage /> },
+          { path: ROUTES.COURSE_DETAIL, element: <CourseDetailPage /> },
           { path: ROUTES.PLANNER, element: <StudyPlannerPage /> },
           { path: ROUTES.ASSIGNMENTS, element: <AssignmentsPage /> },
           { path: ROUTES.ASSISTANT, element: <AiAssistantPage /> },
