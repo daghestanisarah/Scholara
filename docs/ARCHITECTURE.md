@@ -39,7 +39,7 @@ frontnd/
 │   ├── services/           # Data-access functions; the ONLY place pages get data from
 │   ├── hooks/              # Reusable hooks (useActiveNavItem, useCurrentStudent, useUnreadNotificationCount, useDismiss)
 │   ├── types/              # Data models, one file per entity, re-exported from index.ts
-│   ├── features/           # Larger page features grouped by page (overview/, courses/: cards, data hook, selectors)
+│   ├── features/           # Larger page features grouped by page (overview/, courses/, courseDetail/: cards, data hook, selectors)
 │   ├── lib/                # Pure helpers: cn(), dates.ts (formatting, day maths), academics.ts (isOverdue, complexity tones, percent), coursePace.ts (weekly pace status + risk score), courseAccent.ts (CourseColor → accent classes)
 │   └── assets/             # Images/SVGs imported from code
 ├── vite.config.ts          # Plugins (react, tailwindcss) + `@` alias
@@ -73,7 +73,7 @@ The empty `assets` folder contains a `.gitkeep` so it is kept in version control
 |---|---|---|---|
 | `/` | `OVERVIEW` | `HomePage` | **Built** (dashboard, see Overview feature) |
 | `/courses` | `COURSES` | `CoursesPage` | **Built** (course list, see My Courses feature) |
-| `/courses/:courseId` | `COURSE_DETAIL` | `CourseDetailPage` | Placeholder (shows the course name). Link with `courseDetailPath(course.id)` from `paths.ts`. Not in the sidebar; highlights My Courses. |
+| `/courses/:courseId` | `COURSE_DETAIL` | `CourseDetailPage` | **Built** (one page for every course, see Course Details feature). Link with `courseDetailPath(course.id)` from `paths.ts`. Not in the sidebar; highlights My Courses. |
 | `/planner` | `PLANNER` | `StudyPlannerPage` | Placeholder |
 | `/assignments` | `ASSIGNMENTS` | `AssignmentsPage` | Placeholder |
 | `/assistant` | `ASSISTANT` | `AiAssistantPage` | Placeholder |
@@ -213,6 +213,20 @@ Derivation rules used by the Overview:
 
 - Card values come from **`selectCourseWeek`** (imported from `features/overview/overviewSelectors.ts`), so hours, status and next deadline are identical on the Overview and My Courses. The list is shown in enrollment order (not risk order). Only courses with a `StudyProgress` record appear (all 5 have one). If a third page needs these selectors, move them to `src/lib/`.
 - The count in the header is `courses.length` from `getCourses()`.
+
+### Course Details (`src/features/courseDetail/`)
+
+One page component serves every course: `useParams()` reads `courseId` and the hook loads only that course's data.
+
+| File | Role |
+|---|---|
+| `useCourseDetailData.ts` | Loads the course, its progress, sessions, assignments, projects, exams and materials through the **`…ByCourse` / `getCourseById`** services (in parallel). Returns `loading` / `not_found` / `error` / `ready`. The result is tagged with its `courseId`, so switching courses shows loading instead of the previous course's data. |
+| `courseDetailSelectors.ts` | `selectUpcomingAssessments` (open assignments/projects incl. overdue + exams not yet started, soonest first, with status and complexity), `selectCourseSessions`, `selectMaterials` (newest week first), `sessionStatusBadge`, label maps, `formatFileSize`. |
+| `CourseDetailHeader`, `CourseOverviewCard`, `AssessmentsCard`, `StudyActivityCard`, `MaterialsCard`, `CourseDetailSkeleton` | Presentational. |
+
+- **This week** (overview card) uses `selectCourseWeek` with this course's data, so hours, status and next deadline match the Overview and My Courses. Without a `StudyProgress` record the card shows an empty state.
+- Assessment, session and material rows are **not links** (no detail pages; mock materials have no real files). Card-level links go to the existing Study Planner and Study Materials routes.
+- Type labels for assignments/exams are reused from `overviewSelectors.ts` (`ASSIGNMENT_TYPE_LABEL`, `EXAM_TYPE_LABEL`, now exported).
 
 ### Mock data (`src/data/mock/`)
 

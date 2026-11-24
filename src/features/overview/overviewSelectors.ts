@@ -101,7 +101,7 @@ export interface DeadlineItem {
   priority: Priority
 }
 
-const ASSIGNMENT_TYPE_LABEL: Record<AssignmentType, string> = {
+export const ASSIGNMENT_TYPE_LABEL: Record<AssignmentType, string> = {
   homework: 'Homework',
   problem_set: 'Problem set',
   lab: 'Lab',
@@ -226,7 +226,7 @@ export interface CourseWeekItem {
   riskScore: number
 }
 
-const EXAM_TYPE_LABEL: Record<Exam['type'], string> = {
+export const EXAM_TYPE_LABEL: Record<Exam['type'], string> = {
   quiz: 'Quiz',
   midterm: 'Midterm exam',
   final: 'Final exam',

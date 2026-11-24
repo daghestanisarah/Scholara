@@ -161,6 +161,13 @@ Very soft and navy-tinted. **Borders do most of the separation**; shadows only a
 
 No shadows on buttons or inputs.
 
+## Course Details patterns
+
+- **Header:** in-page breadcrumb (`nav aria-label="Course breadcrumb"`, "My Courses › Title") above `PageHeader`. Eyebrow = course accent dot + code · instructor · credits. Back link styled like a secondary button in `actions`.
+- **Stat strip:** one `Card` (`padding="none"`, accent top line) split into 3 sections (`md:grid-cols-3 md:divide-x`, stacked with `divide-y` on phones). Each section has a muted label, a key number in `text-h1` with a muted unit, and supporting text.
+- **List rows:** neutral `bg-canvas` icon tile (`size-9`), title, muted meta line, badges. Rows that have no destination are plain `li`s (no hover state), so they don't pretend to be clickable.
+- **Date tile:** small bordered tile with the weekday and day number. Today's tile is highlighted `bg-primary-50`.
+
 ## Course card & list controls (My Courses)
 
 - **Course card:** the whole `Card` is wrapped in a `Link` (`rounded-card`, global focus outline). 4px accent line on top, accent icon tile, code (`text-xs text-ink-muted`) above the title (`h2` styled `text-h3`), instructor, ↗ arrow. Hover: `border-primary-200` + `shadow-raised`, title and arrow turn navy, arrow nudges up-right (200ms). Progress bar in navy with the "expected by today" marker; status `Badge`. Next deadline pinned to the bottom (`mt-auto`) so cards in a row line up.

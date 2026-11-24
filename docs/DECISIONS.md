@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## D-020: Course Details page: one route, course-scoped services, non-clickable rows (2026-11-24)
+**Decision:**
+1. `/courses/:courseId` renders one `CourseDetailPage` for every course. Data comes from the existing course-scoped services (`getCourseById`, `get…ByCourse`).
+2. "This week" reuses `selectCourseWeek`. Assessment type labels are reused by exporting them from `overviewSelectors.ts` (an export only, with no behavior change).
+3. Assessment, session and material rows are not clickable, because there is no destination yet (no assessment pages, and no real files in the mock materials).
+4. The hook tags its result with the course ID and derives "loading" from a mismatch, instead of resetting state inside the effect (avoids the `set-state-in-effect` lint warning and stale data when switching courses).
+**Why:** It meets the brief's rule of no duplicated pages and no invented data, and keeps the numbers consistent across pages.
+**Alternatives considered:**
+- Loading all data and filtering in the page (the `…ByCourse` services already exist and match a future API).
+- Fake download links for materials (would pretend to work).
+
 ## D-019: My Courses reuses the Overview's course-week selector; course accents mapped from `CourseColor` (2026-11-24)
 **Decision:**
 1. The My Courses cards use `selectCourseWeek` from the Overview feature instead of a second calculation, and list courses in enrollment order.

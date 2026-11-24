@@ -4,7 +4,7 @@ Update this file after completing each major task. Newest entries at the top of 
 
 ## Current status
 
-**Phase:** My Courses list page built → waiting for review before building the individual course pages.
+**Phase:** My Courses list + Course Details page built → waiting for instructions.
 
 ## Next up
 
@@ -12,13 +12,28 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] Add further UI components as pages need them (`Textarea`, `Select`, `Modal`, …) and document them
 - [ ] Mock data gap: the schedule has only 1–2 study sessions per day (Overview fills with "Coming up"); consider adding sessions when the Study Planner is built
 - [ ] Session completion is kept in memory only (resets on reload) until a backend exists
-- [ ] Expand the `CourseDetailPage` placeholder (`/courses/:courseId`) when My Courses is built
-- [ ] Build the remaining pages one by one (Course detail, Study Planner, Assignments, AI Assistant, Study Materials, Notifications, Settings)
+- [ ] Build the remaining pages one by one (Study Planner, Assignments, AI Assistant, Study Materials, Notifications, Settings)
 - [ ] Define search behavior (scope, results UI); the top-bar search is visual only
 - [ ] Add a `ChatMessage` type + mock conversation when the AI chat page is built
 - [ ] Replace the default favicon once an icon-only logo file exists
 
 ## Done
+
+### 2026-11-24: Course Details page
+- `CourseDetailPage` (`/courses/:courseId`) replaces the placeholder. It's one page for all 5 courses, driven by the URL's course ID:
+  - **Header:** breadcrumb "My Courses › Course", accent dot + code · instructor · credits, full title, description from the course data, and a "Back to My Courses" link.
+  - **This week:** completed hours / weekly target with a progress bar and expected marker, the next deadline with days left, and the status (On track / Behind / At risk) with a plain-language reason. It uses the same `selectCourseWeek` as the Overview and My Courses.
+  - **Upcoming assessments:** open assignments and projects (incl. overdue) and upcoming exams. Each shows its type, date, "In N days" (amber ≤ 2 days, red overdue), status and complexity.
+  - **Study activity:** the course's sessions with date tile, type, time, duration and status (Completed / Missed / Now / Planned).
+  - **Course materials:** existing mock materials (type, week, file type and size, Moodle or uploaded, "Summary ready"). Empty state if none.
+  - Loading skeleton, "course not found" and error states.
+- Rows without a destination are not links. Card links go to the existing Study Planner and Study Materials routes.
+- New: `src/features/courseDetail/` (hook, selectors, 5 cards, skeleton). `ASSIGNMENT_TYPE_LABEL` / `EXAM_TYPE_LABEL` exported from `overviewSelectors.ts`. No new mock data and no new dependencies.
+- Docs: ARCHITECTURE (route status, Course Details feature), DESIGN_SYSTEM (Course Details patterns), DECISIONS D-020.
+- Verified: `npm run lint` ✅, `npm run build` ✅. Headless-Chrome test ✅:
+  - Opened every course from My Courses. For each: h1, breadcrumb, code, description and accent (same as its My Courses card); hours and status identical to the card; assessment, session and material counts match an independent count from the services; list rows aren't links.
+  - Breadcrumb link, Back button and browser Back (switching between two courses) all work. Unknown ID shows "Course not found".
+  - No horizontal overflow at 1440, 1024, 820 and 375px (mobile session rows move the badge under the text). No console errors.
 
 ### 2026-11-24: My Courses page
 - `CoursesPage` (`/courses`) replaces the placeholder:

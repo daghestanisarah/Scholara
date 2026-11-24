@@ -1,44 +1,69 @@
-import { useEffect, useState } from 'react'
+import { useMemo } from 'react'
 import { useParams } from 'react-router-dom'
-import { BookOpen, SearchX } from 'lucide-react'
+import { CircleAlert, SearchX } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Card } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { TextLink } from '@/components/ui/TextLink'
+import { AssessmentsCard } from '@/features/courseDetail/AssessmentsCard'
+import { CourseDetailHeader } from '@/features/courseDetail/CourseDetailHeader'
+import { CourseDetailSkeleton } from '@/features/courseDetail/CourseDetailSkeleton'
+import {
+  selectCourseSessions,
+  selectMaterials,
+  selectUpcomingAssessments,
+} from '@/features/courseDetail/courseDetailSelectors'
+import { CourseOverviewCard } from '@/features/courseDetail/CourseOverviewCard'
+import { MaterialsCard } from '@/features/courseDetail/MaterialsCard'
+import { StudyActivityCard } from '@/features/courseDetail/StudyActivityCard'
+import { useCourseDetailData } from '@/features/courseDetail/useCourseDetailData'
+import { buildCourseLookup, selectCourseWeek } from '@/features/overview/overviewSelectors'
+import { useNow } from '@/hooks/useNow'
 import { ROUTES } from '@/routes/paths'
-import { getCourseById } from '@/services/courseService'
-import type { Course } from '@/types'
 
 /**
- * One course under My Courses (route `/courses/:courseId`).
- * Temporary placeholder: shows the course name so links from the Overview
- * land somewhere meaningful. Expand when the My Courses section is built.
+ * One course (route `/courses/:courseId`). A single page for every course:
+ * the course ID from the URL decides which data is loaded.
  */
 export default function CourseDetailPage() {
   const { courseId = '' } = useParams()
-  // undefined = still loading, null = no course with this ID
-  const [course, setCourse] = useState<Course | null | undefined>(undefined)
+  const now = useNow()
+  const state = useCourseDetailData(courseId)
 
-  useEffect(() => {
-    let cancelled = false
-    getCourseById(courseId).then((result) => {
-      if (!cancelled) setCourse(result ?? null)
-    })
-    return () => {
-      cancelled = true
+  const view = useMemo(() => {
+    if (state.status !== 'ready') return null
+    const { course, progress, sessions, assignments, projects, exams, materials } = state.data
+    // Same calculation as the Overview and My Courses, so all three pages agree
+    const [week] = selectCourseWeek(
+      progress ? [progress] : [],
+      sessions,
+      assignments,
+      projects,
+      exams,
+      buildCourseLookup([course]),
+      now,
+    )
+    return {
+      week,
+      assessments: selectUpcomingAssessments(assignments, projects, exams, now),
+      sessions: selectCourseSessions(sessions),
+      materials: selectMaterials(materials),
     }
-  }, [courseId])
+  }, [state, now])
 
-  if (course === undefined) {
-    return <div aria-busy="true" aria-label="Loading course" className="h-8 w-72 rounded bg-line" />
-  }
+  if (state.status === 'loading') return <CourseDetailSkeleton />
 
-  if (course === null) {
+  if (state.status === 'not_found' || state.status === 'error') {
+    const notFound = state.status === 'not_found'
     return (
       <>
-        <PageHeader title="Course not found" />
+        <PageHeader title={notFound ? 'Course not found' : 'Something went wrong'} />
         <Card>
-          <EmptyState icon={SearchX} title="We couldn’t find this course" description="It may have been removed from your enrolled courses." />
+          <EmptyState
+            icon={notFound ? SearchX : CircleAlert}
+            title={notFound ? 'We couldn’t find this course' : 'This course could not be loaded'}
+            description={notFound ? 'It may have been removed from your enrolled courses.' : state.message}
+          />
           <div className="flex justify-center pb-2">
             <TextLink to={ROUTES.COURSES}>Back to My Courses</TextLink>
           </div>
@@ -47,19 +72,25 @@ export default function CourseDetailPage() {
     )
   }
 
+  if (!view) return null
+  const { course } = state.data
+
   return (
     <>
-      <PageHeader eyebrow={course.code} title={course.title} description={course.instructor} />
-      <Card>
-        <EmptyState
-          icon={BookOpen}
-          title="Course details are coming soon"
-          description="Assignments, materials, exams and study progress for this course will appear here."
-        />
-        <div className="flex justify-center pb-2">
-          <TextLink to={ROUTES.COURSES}>Back to My Courses</TextLink>
+      <CourseDetailHeader course={course} />
+
+      <div className="space-y-4 lg:space-y-6">
+        <CourseOverviewCard course={course} item={view.week} />
+
+        {/* Assessments + activity on the left (wider), materials on the right; stacked below `lg` */}
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-5 lg:gap-6">
+          <div className="space-y-4 lg:col-span-3 lg:space-y-6">
+            <AssessmentsCard items={view.assessments} />
+            <StudyActivityCard sessions={view.sessions} now={now} />
+          </div>
+          <MaterialsCard materials={view.materials} className="lg:col-span-2 lg:self-start" />
         </div>
-      </Card>
+      </div>
     </>
   )
 }
