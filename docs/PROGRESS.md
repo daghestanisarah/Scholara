@@ -4,22 +4,38 @@ Update this file after completing each major task. Newest entries at the top of 
 
 ## Current status
 
-**Phase:** Overview (dashboard) page complete, row 3 replaced by "This week by course" → waiting for instructions before building the next page.
+**Phase:** My Courses list page built → waiting for review before building the individual course pages.
 
 ## Next up
 
-- [ ] Map `CourseColor` keys to Tailwind classes and document the mapping in DESIGN_SYSTEM.md
 - [ ] Get logo variants from the designer (transparent bg, horizontal, icon-only for the favicon)
 - [ ] Add further UI components as pages need them (`Textarea`, `Select`, `Modal`, …) and document them
 - [ ] Mock data gap: the schedule has only 1–2 study sessions per day (Overview fills with "Coming up"); consider adding sessions when the Study Planner is built
 - [ ] Session completion is kept in memory only (resets on reload) until a backend exists
 - [ ] Expand the `CourseDetailPage` placeholder (`/courses/:courseId`) when My Courses is built
-- [ ] Build the remaining pages one by one (Courses, Study Planner, Assignments, AI Assistant, Study Materials, Notifications, Settings)
+- [ ] Build the remaining pages one by one (Course detail, Study Planner, Assignments, AI Assistant, Study Materials, Notifications, Settings)
 - [ ] Define search behavior (scope, results UI); the top-bar search is visual only
 - [ ] Add a `ChatMessage` type + mock conversation when the AI chat page is built
 - [ ] Replace the default favicon once an icon-only logo file exists
 
 ## Done
+
+### 2026-11-24: My Courses page
+- `CoursesPage` (`/courses`) replaces the placeholder:
+  - **Header:** title, subtitle and an "N enrolled courses" pill (count from `getCourses()`).
+  - **Toolbar:** search by name or code (instant, multi-word, case-insensitive) and a pace filter (All / Needs attention / On track) with counts.
+  - **Grid:** one card per course, 1 column on phones and 2 from `md`. Each card shows its accent line and icon tile, code, title, instructor, ↗ arrow, this week's hours bar with the expected marker and status, and the next deadline.
+  - **States:** "no results" with a Clear button, an empty state, a loading skeleton and an error state.
+- Cards link to the existing `/courses/:courseId` placeholder.
+- Data via services only. Hours, status and deadline come from the shared `selectCourseWeek`, so they match the Overview. No new mock data.
+- New: `src/features/courses/` (`useCoursesData`, `courseFilters`, `CourseCard`, `CoursesToolbar`, `CoursesSkeleton`, `coursesLayout`), `src/lib/courseAccent.ts`, `course-*` accent tokens in `index.css`.
+- Docs: ARCHITECTURE (route status, My Courses feature), DESIGN_SYSTEM (course accent tokens + mapping, course card & segmented filter patterns; open item removed), DECISIONS D-019.
+- Verified: `npm run lint` ✅, `npm run build` ✅. Headless-Chrome test ✅:
+  - Header text and count; 5 cards with values identical to the Overview's "This week by course"; 5 distinct accents.
+  - Search: "database" shows CS315, "cs3" shows 4, "MATH" shows MATH250, "cs315 data" shows CS315, "quantum" shows the empty state and Clear resets.
+  - Filters match the status counts and combine with search.
+  - Keyboard: Tab reaches the cards with a visible focus ring, and Enter opens the course page. Clicking also opens it (My Courses stays highlighted).
+  - Layout: 2 columns with equal row heights at 1440, 1024 and 820px; 1 column at 375px; no horizontal overflow. No console errors.
 
 ### 2026-11-22: Overview "This week by course" card
 - Replaced the Upcoming deadlines and Weekly progress cards (files deleted) with one full-width `CourseWeekCard`:

@@ -63,6 +63,19 @@
   --color-danger: #b4413c;
   --color-danger-soft: #fbedec;
 
+  /* ── Course accents (decorative only: thin lines and icon tiles, never text) ──
+     Mapped from the data's `CourseColor` keys in src/lib/courseAccent.ts. */
+  --color-course-blue: #6684a8; /* muted blue */
+  --color-course-blue-soft: #edf2f8;
+  --color-course-lavender: #8c80b8; /* soft lavender */
+  --color-course-lavender-soft: #f1eff8;
+  --color-course-sage: #6f907a; /* muted sage */
+  --color-course-sage-soft: #edf4ef;
+  --color-course-sand: #b48d5e; /* warm sand */
+  --color-course-sand-soft: #f8f1e7;
+  --color-course-rose: #ab7883; /* dusty rose */
+  --color-course-rose-soft: #f7eef0;
+
   /* ── Radius ────────────────────────────────────────────────── */
   --radius-control: 0.5rem; /* 8px: buttons, inputs, small tiles */
   --radius-card: 0.75rem; /* 12px: cards, panels */

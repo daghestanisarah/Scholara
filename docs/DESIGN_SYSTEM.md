@@ -78,7 +78,19 @@ Badges: use the `Badge` component (`tone`: neutral · primary · success · warn
 
 **Assignment complexity mapping:** Low → success, Medium → warning, High → danger. **Always show the label text too**, never color alone.
 
-Course accent colors: see "Open items".
+### Course accents (decorative only)
+
+A muted accent per course, from the course's `color` key in the data. Mapping in `src/lib/courseAccent.ts` (`COURSE_ACCENT[course.color]` gives `line` and `tile` classes).
+
+| `CourseColor` key | Accent | Line token | Soft (tile bg) token |
+|---|---|---|---|
+| `sky` | Muted blue | `course-blue` `#6684A8` | `course-blue-soft` `#EDF2F8` |
+| `indigo` | Soft lavender | `course-lavender` `#8C80B8` | `course-lavender-soft` `#F1EFF8` |
+| `emerald` | Muted sage | `course-sage` `#6F907A` | `course-sage-soft` `#EDF4EF` |
+| `amber` | Warm sand | `course-sand` `#B48D5E` | `course-sand-soft` `#F8F1E7` |
+| `rose` | Dusty rose | `course-rose` `#AB7883` | `course-rose-soft` `#F7EEF0` |
+
+Use them **sparingly**: a 4px top line on a course card, or an icon tile (soft bg + accent icon). **Never for text** (they are not AA for text) and never as large backgrounds.
 
 ## Typography
 
@@ -149,6 +161,12 @@ Very soft and navy-tinted. **Borders do most of the separation**; shadows only a
 
 No shadows on buttons or inputs.
 
+## Course card & list controls (My Courses)
+
+- **Course card:** the whole `Card` is wrapped in a `Link` (`rounded-card`, global focus outline). 4px accent line on top, accent icon tile, code (`text-xs text-ink-muted`) above the title (`h2` styled `text-h3`), instructor, ↗ arrow. Hover: `border-primary-200` + `shadow-raised`, title and arrow turn navy, arrow nudges up-right (200ms). Progress bar in navy with the "expected by today" marker; status `Badge`. Next deadline pinned to the bottom (`mt-auto`) so cards in a row line up.
+- **Segmented filter:** `role="group"` of buttons with `aria-pressed`, inside a white `rounded-control` frame with `p-1`. Selected = `bg-primary-50 text-primary-700`; others muted with `hover:bg-canvas`. Show a count next to each label.
+- **Search field:** `Input` with the `Search` icon and an `aria-label`; filters instantly as you type. A "no results" state uses `EmptyState` + a secondary "Clear" button.
+
 ## Interaction states
 
 - **Focus:** every focusable element gets a 2px `primary-500` outline with 2px offset via a global `:focus-visible` rule (in `index.css`). Inputs use a soft ring (`ring-primary-100` + `primary-500` border) instead. Never remove focus styles without a replacement.
@@ -209,5 +227,4 @@ When adding a component (e.g. `Badge`, `Textarea`, `Select`, `Modal`), build it 
 
 - **Logo variants:** a transparent-background PNG/SVG, a horizontal version (mark + wordmark side by side) for the sidebar/top bar, and an icon-only mark for the favicon. Also, the logo's navy appears slightly darker than `#263F70`; confirm the official brand hex with the designer.
 - **Favicon:** still the default Vite icon (`public/favicon.svg`). Replace once an icon-only logo file exists. Don't create one.
-- **Course accent colors:** each course has a `color` key (`indigo | emerald | amber | sky | rose`, type `CourseColor`). Choose muted Tailwind classes for each key (calendar blocks, badges) when the first UI needs them, and document the mapping here.
 - **Dark mode:** not planned for v1.

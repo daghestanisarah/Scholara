@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## D-019: My Courses reuses the Overview's course-week selector; course accents mapped from `CourseColor` (2026-11-24)
+**Decision:**
+1. The My Courses cards use `selectCourseWeek` from the Overview feature instead of a second calculation, and list courses in enrollment order.
+2. The project owner's accents (muted blue, lavender, sage, sand) are mapped onto the existing `CourseColor` keys, plus a dusty rose for the fifth course. They are new `course-*` tokens in `src/index.css`, mapped in `src/lib/courseAccent.ts`.
+3. The pace filter (All / Needs attention / On track) uses the same status rules as the Overview.
+**Why:** It keeps one source of truth, so both pages always show the same numbers. The brief named 4 TM courses, but the existing 5 CS courses are kept (project owner's choice in D-018), so the accents attach to the data's color keys instead of course codes.
+**Alternatives considered:**
+- Moving the selectors to `src/lib/` now (more churn for a second user; do it when a third page needs them).
+- Keying accents by course code (breaks when courses change; the data already has `color`).
+
 ## D-018: Overview row 3 = "This week by course" (weekly pace per course) (2026-11-22)
 **Decision:**
 1. The Upcoming deadlines and Weekly progress cards were replaced by one full-width card that compares each course's completed hours with where the student should be by now, with one nearest deadline per course.

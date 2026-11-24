@@ -39,8 +39,8 @@ frontnd/
 │   ├── services/           # Data-access functions; the ONLY place pages get data from
 │   ├── hooks/              # Reusable hooks (useActiveNavItem, useCurrentStudent, useUnreadNotificationCount, useDismiss)
 │   ├── types/              # Data models, one file per entity, re-exported from index.ts
-│   ├── features/           # Larger page features grouped by page (overview/: cards, data hook, selectors)
-│   ├── lib/                # Pure helpers: cn(), dates.ts (formatting, day maths), academics.ts (isOverdue, complexity tones, percent), coursePace.ts (weekly pace status + risk score)
+│   ├── features/           # Larger page features grouped by page (overview/, courses/: cards, data hook, selectors)
+│   ├── lib/                # Pure helpers: cn(), dates.ts (formatting, day maths), academics.ts (isOverdue, complexity tones, percent), coursePace.ts (weekly pace status + risk score), courseAccent.ts (CourseColor → accent classes)
 │   └── assets/             # Images/SVGs imported from code
 ├── vite.config.ts          # Plugins (react, tailwindcss) + `@` alias
 ├── tsconfig*.json          # TS config (`@/*` path alias in tsconfig.app.json)
@@ -72,7 +72,7 @@ The empty `assets` folder contains a `.gitkeep` so it is kept in version control
 | Path | `ROUTES` key | Page | Status |
 |---|---|---|---|
 | `/` | `OVERVIEW` | `HomePage` | **Built** (dashboard, see Overview feature) |
-| `/courses` | `COURSES` | `CoursesPage` | Placeholder |
+| `/courses` | `COURSES` | `CoursesPage` | **Built** (course list, see My Courses feature) |
 | `/courses/:courseId` | `COURSE_DETAIL` | `CourseDetailPage` | Placeholder (shows the course name). Link with `courseDetailPath(course.id)` from `paths.ts`. Not in the sidebar; highlights My Courses. |
 | `/planner` | `PLANNER` | `StudyPlannerPage` | Placeholder |
 | `/assignments` | `ASSIGNMENTS` | `AssignmentsPage` | Placeholder |
@@ -201,6 +201,18 @@ Derivation rules used by the Overview:
   - Each row links to `/courses/:courseId`.
 - **Reminders:** 5 newest notifications. Unread count = all unread.
 - `useNow()` (`src/hooks/useNow.ts`) refreshes "now" every minute, so the greeting, date and countdowns stay correct.
+
+### My Courses (`src/features/courses/`)
+
+| File | Role |
+|---|---|
+| `useCoursesData.ts` | Loads courses, sessions, assignments, projects, exams and progress **through the services** (in parallel). |
+| `courseFilters.ts` | Pure search/filter logic: `filterCourses(items, query, filter)`. Search = every typed word must appear in "code + title" (case-insensitive). Filter: `all` · `attention` (Behind or At risk) · `on_track`. |
+| `CourseCard.tsx`, `CoursesToolbar.tsx` | Presentational: one linked card per course; search field + pace filter (segmented buttons with counts). |
+| `coursesLayout.ts`, `CoursesSkeleton.tsx` | Grid classes (1 column, 2 from `md`) and the loading layout. |
+
+- Card values come from **`selectCourseWeek`** (imported from `features/overview/overviewSelectors.ts`), so hours, status and next deadline are identical on the Overview and My Courses. The list is shown in enrollment order (not risk order). Only courses with a `StudyProgress` record appear (all 5 have one). If a third page needs these selectors, move them to `src/lib/`.
+- The count in the header is `courses.length` from `getCourses()`.
 
 ### Mock data (`src/data/mock/`)
 
