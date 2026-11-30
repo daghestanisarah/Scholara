@@ -1,6 +1,6 @@
 import { Search } from 'lucide-react'
 import { Input } from '@/components/ui/Input'
-import { cn } from '@/lib/cn'
+import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { COURSE_FILTER_LABEL, COURSE_FILTERS, type CourseFilter } from './courseFilters'
 
 interface CoursesToolbarProps {
@@ -26,33 +26,12 @@ export function CoursesToolbar({ query, onQueryChange, filter, onFilterChange, c
         className="w-full sm:max-w-sm"
       />
 
-      {/* Segmented control: plain buttons with aria-pressed, so it works with keyboard and screen readers */}
-      <div
-        role="group"
-        aria-label="Filter by weekly study pace"
-        className="flex rounded-control border border-line bg-surface p-1 shadow-card"
-      >
-        {COURSE_FILTERS.map((option) => {
-          const selected = option === filter
-          return (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={selected}
-              onClick={() => onFilterChange(option)}
-              className={cn(
-                'flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors duration-150 sm:flex-none',
-                selected ? 'bg-primary-50 text-primary-700' : 'text-ink-muted hover:bg-canvas hover:text-ink',
-              )}
-            >
-              {COURSE_FILTER_LABEL[option]}
-              <span className={cn('text-xs tabular-nums', selected ? 'text-primary-700' : 'text-ink-muted')}>
-                {counts[option]}
-              </span>
-            </button>
-          )
-        })}
-      </div>
+      <SegmentedControl
+        label="Filter by weekly study pace"
+        options={COURSE_FILTERS.map((option) => ({ value: option, label: COURSE_FILTER_LABEL[option], count: counts[option] }))}
+        value={filter}
+        onChange={onFilterChange}
+      />
     </div>
   )
 }

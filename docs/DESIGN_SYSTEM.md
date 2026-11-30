@@ -168,10 +168,19 @@ No shadows on buttons or inputs.
 - **List rows:** neutral `bg-canvas` icon tile (`size-9`), title, muted meta line, badges. Rows that have no destination are plain `li`s (no hover state), so they don't pretend to be clickable.
 - **Date tile:** small bordered tile with the weekday and day number. Today's tile is highlighted `bg-primary-50`.
 
+## Assignments patterns
+
+- **Summary cards:** 4 `Card`s in a `dl` (2 columns on phones, 4 from `lg`): muted label, small status-tinted icon tile (primary / warning / danger / success soft), number in `text-h1`, muted hint.
+- **Status tabs:** `SegmentedControl` with counts (`gridOnMobile`). Filters row: search `Input`, course and type `Select`s, ghost "Clear filters" while any filter is active.
+- **Item rows:** each row is a `button` (opens details) with the clickable-row hover (`hover:bg-canvas`, title turns navy). Neutral category icon tile, title, course accent dot + "CODE · Title", right-aligned countdown (danger overdue, warning due within 3 days) above the date; badges: type (neutral), status, complexity. Completed rows: muted title, date only.
+- **Status badges:** Not started / Scheduled → neutral, In progress → primary, Completed → success, Overdue → danger.
+- **Forms in modals:** fields `space-y-4`, two columns from `sm` for short fields; submit button sits in the modal footer (`form` attribute). Errors appear under each field after the first submit.
+- **Confirmation message:** `role="status"` row in `success-soft` with a check icon and a dismiss button.
+
 ## Course card & list controls (My Courses)
 
 - **Course card:** the whole `Card` is wrapped in a `Link` (`rounded-card`, global focus outline). 4px accent line on top, accent icon tile, code (`text-xs text-ink-muted`) above the title (`h2` styled `text-h3`), instructor, ↗ arrow. Hover: `border-primary-200` + `shadow-raised`, title and arrow turn navy, arrow nudges up-right (200ms). Progress bar in navy with the "expected by today" marker; status `Badge`. Next deadline pinned to the bottom (`mt-auto`) so cards in a row line up.
-- **Segmented filter:** `role="group"` of buttons with `aria-pressed`, inside a white `rounded-control` frame with `p-1`. Selected = `bg-primary-50 text-primary-700`; others muted with `hover:bg-canvas`. Show a count next to each label.
+- **Segmented filter:** the `SegmentedControl` component: `role="group"` of buttons with `aria-pressed`, inside a white `rounded-control` frame with `p-1`. Selected = `bg-primary-50 text-primary-700`; others muted with `hover:bg-canvas`. Show a count next to each label.
 - **Search field:** `Input` with the `Search` icon and an `aria-label`; filters instantly as you type. A "no results" state uses `EmptyState` + a secondary "Clear" button.
 
 ## Interaction states
@@ -208,6 +217,11 @@ All in `src/components/`. Import with `@/components/ui/Button` etc. Named export
 | `ProgressBar` | `ui/ProgressBar.tsx` | `value` 0–100, `label`, `valueText?`, `tone`: `primary` · `success` · `warning` · `danger`; `marker?` 0–100 | 8px bar on a `primary-50` track. Optional `marker` = thin `bg-ink` vertical tick (white ring) sticking out above and below, e.g. "where you should be by today"; it is independent of `value`, so describe it in `valueText`. Accessible `role="progressbar"`. |
 | `EmptyState` | `ui/EmptyState.tsx` | `icon`, `title`, `description?` | Centered muted icon tile + text. Use whenever a list or card has no data. |
 | `TextLink` | `ui/TextLink.tsx` | `to`, `children` | Navy link with an arrow ("View all →"), typically in `CardHeader` `action`. |
+| `Select` | `ui/Select.tsx` | `label`, `hint`, `error`; all native select props; `<option>`/`<optgroup>` children | Native select styled like `Input` (40px, chevron on the right). Without a visible label, pass `aria-label`. |
+| `Textarea` | `ui/Textarea.tsx` | `label`, `hint`, `error`, `rows` (default 4); native props | Same border/focus as `Input`, vertical resize. |
+| `Field` | `ui/Field.tsx` (+ `ui/fieldControl.ts`) | `id`, `label`, `hint`, `error` | Shared label → control → hint/error wrapper used by `Input`, `Select`, `Textarea`. `fieldControlClasses()` and `useFieldIds()` hold the shared classes and aria wiring. |
+| `SegmentedControl` | `ui/SegmentedControl.tsx` | `options` (`value`, `label`, `count?`), `value`, `onChange`, `label` (aria), `fullWidth`, `gridOnMobile`, `disabled` | One-of-many toggle buttons with `aria-pressed` (filters, tabs, status pickers). `gridOnMobile` shows 4+ options as a 2×2 grid on phones. |
+| `Modal` | `ui/Modal.tsx` | `open`, `onClose`, `title`, `description?`, `footer?`, `size`: `md` (512px) · `lg` (672px) | Native `<dialog>` (`showModal`): focus trap, Escape, focus return. Panel `rounded-overlay` + `shadow-overlay`, `bg-ink/30` backdrop, header with close button, scrollable body, footer buttons right-aligned (stacked on phones). Locks page scroll. Content renders only while open; `data-autofocus` marks the first field. |
 
 Helper: `cn()` (`src/lib/cn.ts`) joins conditional class names.
 
@@ -215,7 +229,7 @@ Helper: `cn()` (`src/lib/cn.ts`) joins conditional class names.
 
 **Button usage guide:** `primary` for the main action (Save, Generate schedule), `secondary` for alternatives (Cancel, Export), `ghost` for low-emphasis actions in toolbars/cards ("View all"), `danger` only for destructive confirmations.
 
-When adding a component (e.g. `Badge`, `Textarea`, `Select`, `Modal`), build it from these tokens, match the existing sizing (40px controls, `rounded-control`), and add it to this table.
+When adding a component, build it from these tokens, match the existing sizing (40px controls, `rounded-control`), and add it to this table.
 
 ## App shell patterns
 

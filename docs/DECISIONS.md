@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## D-021: Assignments page: one derived list, in-memory writes, native `<dialog>` modal (2026-11-30)
+**Decision:**
+1. Assignments, projects and exams are shown as one list of derived items (`toAssessmentItems`); no records are copied. Filter categories: Assignment (homework/problem set/lab/report), Quiz (quiz-type assignments and quiz exams), Project, Exam (midterm/final).
+2. Displayed status is derived: Completed = `submitted`/`graded`; Overdue = open and past due (D-009). Exams have no task status, so they show Scheduled before their date and Completed after it, and can't be changed.
+3. New write services `createAssignment`, `createProject`, `updateAssignmentStatus`, `updateProjectStatus` change the in-memory mock (like `updateStudySessionStatus`), so changes appear on every page until reload. "Completed" is saved as `submitted` (+ `submittedAt`); graded work is read-only.
+4. The Add form creates assignments (incl. quiz) and projects only. Exams need location/duration and have no status or complexity, and they come from the timetable. Fields the form doesn't ask for: priority = complexity, `weight` / `estimatedHours` = 0 ("not set"), `maxGrade` 100, projects get no milestones or team.
+5. New UI components `Modal` (native `<dialog>` + `showModal()`), `Select`, `Textarea`, `SegmentedControl` (extracted from the My Courses filter, same look). `Input` now shares its label/hint/error wrapper (`Field`) with them, with no visual change.
+**Why:** One derived list keeps counts, tabs and filters consistent and impossible to contradict the data. The native dialog gives focus trapping, Escape and focus return without a dependency.
+**Alternatives considered:** Separate tabs per entity (inconsistent counts); a modal library (unneeded dependency); optional fields on the `Assignment`/`Project` types for student-added items (a model change nothing needs yet; revisit with the backend).
+
 ## D-020: Course Details page: one route, course-scoped services, non-clickable rows (2026-11-24)
 **Decision:**
 1. `/courses/:courseId` renders one `CourseDetailPage` for every course. Data comes from the existing course-scoped services (`getCourseById`, `get…ByCourse`).

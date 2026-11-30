@@ -1,17 +1,208 @@
-import { PlaceholderPage } from '@/components/layout/PlaceholderPage'
+import { useMemo, useState } from 'react'
+import { CircleAlert, CircleCheck, ClipboardCheck, Plus, SearchX, X } from 'lucide-react'
+import { PageHeader } from '@/components/layout/PageHeader'
+import { Button } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { AddAssignmentModal } from '@/features/assignments/AddAssignmentModal'
+import { AssignmentDetailsModal } from '@/features/assignments/AssignmentDetailsModal'
+import { AssignmentList } from '@/features/assignments/AssignmentList'
+import {
+  ASSESSMENT_TAB_LABEL,
+  ASSESSMENT_TABS,
+  hasActiveFilters,
+  matchesFilters,
+  matchesTab,
+  NO_FILTERS,
+  selectRelatedSessions,
+  selectSummary,
+  sortAssessments,
+  toAssessmentItems,
+  type AssessmentFilters,
+  type AssessmentTab,
+} from '@/features/assignments/assignmentSelectors'
+import { AssignmentsSkeleton } from '@/features/assignments/AssignmentsSkeleton'
+import { AssignmentsToolbar } from '@/features/assignments/AssignmentsToolbar'
+import { AssignmentSummary } from '@/features/assignments/AssignmentSummary'
+import { useAssignmentsData, type NewAssessmentInput } from '@/features/assignments/useAssignmentsData'
+import { useNow } from '@/hooks/useNow'
+import { pluralize } from '@/lib/academics'
 import { NAV } from '@/routes/navigation'
 
-/** Assignments (temporary placeholder until this section is built). */
+/** Assignments: every assignment, project and exam, with filters, details and an Add form. */
 export default function AssignmentsPage() {
-  return (
-    <PlaceholderPage
-      page={NAV.assignments}
-      plannedFeatures={[
-        'All assignments, projects and exams in one list',
-        'Filters by course, status and complexity',
-        'Complexity-based reminders: harder tasks are flagged earlier',
-        'Project milestones with progress tracking',
-      ]}
+  const now = useNow()
+  const { data, error, addItem, setTaskStatus } = useAssignmentsData()
+  const [tab, setTab] = useState<AssessmentTab>('all')
+  const [filters, setFilters] = useState<AssessmentFilters>(NO_FILTERS)
+  const [selectedKey, setSelectedKey] = useState<string | null>(null)
+  const [addOpen, setAddOpen] = useState(false)
+  /** Changes every time the Add form opens, so it starts empty. */
+  const [addFormKey, setAddFormKey] = useState(0)
+  const [addedTitle, setAddedTitle] = useState<string | null>(null)
+
+  // One sorted list of every item; everything below is derived from it
+  const items = useMemo(
+    () => (data ? sortAssessments(toAssessmentItems(data.assignments, data.projects, data.exams, data.courses, now)) : []),
+    [data, now],
+  )
+
+  const summary = selectSummary(items)
+  const filtered = items.filter((item) => matchesFilters(item, filters))
+  const visible = filtered.filter((item) => matchesTab(item, tab))
+  const tabCounts = Object.fromEntries(
+    ASSESSMENT_TABS.map((option) => [option, filtered.filter((item) => matchesTab(item, option)).length]),
+  ) as Record<AssessmentTab, number>
+
+  const selected = items.find((item) => item.key === selectedKey)
+  const relatedSessions = selected && data ? selectRelatedSessions(data.sessions, selected.ref) : []
+
+  const openAddForm = () => {
+    setAddFormKey((key) => key + 1)
+    setAddOpen(true)
+  }
+
+  const handleAdd = async (input: NewAssessmentInput) => {
+    await addItem(input)
+    setAddOpen(false)
+    // Show the new item: reset the view so filters can't hide it
+    setTab('all')
+    setFilters(NO_FILTERS)
+    setAddedTitle(input.title)
+  }
+
+  const clearFilters = () => setFilters(NO_FILTERS)
+
+  const header = (
+    <PageHeader
+      title={NAV.assignments.label}
+      description="Keep track of your coursework, deadlines, and submissions."
+      actions={
+        <Button icon={Plus} onClick={openAddForm} disabled={!data}>
+          Add assignment
+        </Button>
+      }
     />
+  )
+
+  if (error) {
+    return (
+      <>
+        {header}
+        <Card>
+          <EmptyState icon={CircleAlert} title="Something went wrong" description={error} />
+        </Card>
+      </>
+    )
+  }
+
+  if (!data) {
+    return (
+      <>
+        {header}
+        <AssignmentsSkeleton />
+      </>
+    )
+  }
+
+  const isFiltered = hasActiveFilters(filters) || tab !== 'all'
+
+  return (
+    <>
+      {header}
+
+      <AssignmentSummary summary={summary} />
+
+      <AssignmentsToolbar
+        tab={tab}
+        onTabChange={setTab}
+        tabCounts={tabCounts}
+        filters={filters}
+        onFiltersChange={setFilters}
+        onClearFilters={clearFilters}
+        courses={data.courses}
+      />
+
+      {addedTitle && (
+        <div
+          role="status"
+          className="mb-3 flex items-center justify-between gap-3 rounded-control border border-success-soft bg-success-soft px-3 py-2 text-sm text-success"
+        >
+          <span className="flex min-w-0 items-center gap-2">
+            <CircleCheck aria-hidden="true" className="size-4 shrink-0" />
+            <span className="min-w-0">
+              Added “<span className="font-medium">{addedTitle}</span>” to your list.
+            </span>
+          </span>
+          <button
+            type="button"
+            aria-label="Dismiss"
+            onClick={() => setAddedTitle(null)}
+            className="shrink-0 rounded-md p-1 transition-colors hover:bg-surface"
+          >
+            <X aria-hidden="true" className="size-4" />
+          </button>
+        </div>
+      )}
+
+      {/* Announced to screen readers whenever the result count changes */}
+      <p aria-live="polite" className="mb-3 text-sm text-ink-muted">
+        {isFiltered
+          ? `Showing ${visible.length} of ${pluralize(items.length, 'item')}`
+          : `${pluralize(items.length, 'item')} this semester`}
+      </p>
+
+      <Card>
+        {visible.length > 0 ? (
+          <AssignmentList items={visible} onSelect={(item) => setSelectedKey(item.key)} />
+        ) : (
+          <>
+            <EmptyState
+              icon={items.length === 0 ? ClipboardCheck : SearchX}
+              title={
+                items.length === 0
+                  ? 'No assignments yet'
+                  : hasActiveFilters(filters)
+                    ? 'Nothing matches your filters'
+                    : `No ${ASSESSMENT_TAB_LABEL[tab].toLowerCase()} items`
+              }
+              description={
+                items.length === 0
+                  ? 'Add your first assignment to start tracking it.'
+                  : hasActiveFilters(filters)
+                    ? 'Try another title, course or type.'
+                    : tab === 'overdue'
+                      ? 'You’re all caught up.'
+                      : 'Items will show up here as their status changes.'
+              }
+            />
+            {hasActiveFilters(filters) && (
+              <div className="flex justify-center pb-4">
+                <Button variant="secondary" size="sm" onClick={clearFilters}>
+                  Clear filters
+                </Button>
+              </div>
+            )}
+          </>
+        )}
+      </Card>
+
+      <AddAssignmentModal
+        key={addFormKey}
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        courses={data.courses}
+        now={now}
+        onSubmit={handleAdd}
+      />
+
+      <AssignmentDetailsModal
+        item={selected}
+        sessions={relatedSessions}
+        now={now}
+        onClose={() => setSelectedKey(null)}
+        onStatusChange={setTaskStatus}
+      />
+    </>
   )
 }

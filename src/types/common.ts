@@ -34,6 +34,9 @@ export type Complexity = 'low' | 'medium' | 'high'
  */
 export type TaskStatus = 'not_started' | 'in_progress' | 'submitted' | 'graded'
 
+/** The statuses a student can set themselves. "graded" is set by the instructor only. */
+export type StudentTaskStatus = Exclude<TaskStatus, 'graded'>
+
 /** Points to an assignment, project or exam (used by study sessions and notifications). */
 export type RelatedItem =
   | { type: 'assignment'; id: ID }

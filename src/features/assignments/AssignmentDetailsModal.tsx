@@ -1,0 +1,195 @@
+import type { ReactNode } from 'react'
+import { Clock } from 'lucide-react'
+import { Badge } from '@/components/ui/Badge'
+import { Button } from '@/components/ui/Button'
+import { Modal } from '@/components/ui/Modal'
+import { SegmentedControl } from '@/components/ui/SegmentedControl'
+import { TextLink } from '@/components/ui/TextLink'
+import { SESSION_TYPE_LABEL, sessionStatusBadge } from '@/features/courseDetail/courseDetailSelectors'
+import { sessionHours } from '@/features/overview/overviewSelectors'
+import { COMPLEXITY_LABEL, COMPLEXITY_TONE, formatHours } from '@/lib/academics'
+import { formatLongDate, formatShortDate, formatTime } from '@/lib/dates'
+import { courseDetailPath } from '@/routes/paths'
+import type { StudentTaskStatus, StudySession } from '@/types'
+import { CourseLabel } from './AssessmentBits'
+import { ASSESSMENT_STATUS_BADGE, dueText, type AssessmentListItem } from './assignmentSelectors'
+import type { TaskRef } from './useAssignmentsData'
+
+const STATUS_OPTIONS = [
+  { value: 'not_started', label: 'Not started' },
+  { value: 'in_progress', label: 'In progress' },
+  { value: 'submitted', label: 'Completed' },
+] as const satisfies readonly { value: StudentTaskStatus; label: string }[]
+
+interface AssignmentDetailsModalProps {
+  /** The selected item, or undefined when closed. */
+  item: AssessmentListItem | undefined
+  /** This item's study sessions (from `selectRelatedSessions`). */
+  sessions: StudySession[]
+  now: Date
+  onClose: () => void
+  onStatusChange: (ref: TaskRef, status: StudentTaskStatus) => void
+}
+
+function Detail({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs font-medium text-ink-muted">{label}</dt>
+      <dd className="mt-0.5 text-ink">{children}</dd>
+    </div>
+  )
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="border-t border-line pt-4">
+      <h3 className="mb-2 text-sm font-semibold text-ink">{title}</h3>
+      {children}
+    </section>
+  )
+}
+
+/** Everything about one assignment, project or exam, with a status picker for assignments and projects. */
+export function AssignmentDetailsModal({ item, sessions, now, onClose, onStatusChange }: AssignmentDetailsModalProps) {
+  return (
+    <Modal
+      open={Boolean(item)}
+      onClose={onClose}
+      size="lg"
+      title={item?.title ?? ''}
+      description={item && <CourseLabel course={item.course} />}
+      footer={
+        <Button variant="secondary" onClick={onClose}>
+          Close
+        </Button>
+      }
+    >
+      {item && <DetailsBody item={item} sessions={sessions} now={now} onStatusChange={onStatusChange} />}
+    </Modal>
+  )
+}
+
+function DetailsBody({
+  item,
+  sessions,
+  now,
+  onStatusChange,
+}: Omit<AssignmentDetailsModalProps, 'item' | 'onClose'> & { item: AssessmentListItem }) {
+  const { source } = item
+  const status = ASSESSMENT_STATUS_BADGE[item.status]
+  const isExam = source.kind === 'exam'
+  const description = source.kind === 'exam' ? '' : source.record.description
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-1.5">
+        <Badge>{item.typeLabel}</Badge>
+        <Badge tone={status.tone}>{status.label}</Badge>
+        {item.complexity && (
+          <Badge tone={COMPLEXITY_TONE[item.complexity]}>{COMPLEXITY_LABEL[item.complexity]} complexity</Badge>
+        )}
+      </div>
+
+      <dl className="grid gap-4 sm:grid-cols-2">
+        <Detail label="Course">
+          {item.course ? <TextLink to={courseDetailPath(item.course.id)}>{`${item.course.code} · ${item.course.title}`}</TextLink> : 'Unknown course'}
+        </Detail>
+        <Detail label={isExam ? 'Date' : 'Due date'}>
+          {formatLongDate(item.date)}, {formatTime(item.date)}
+          {item.status !== 'completed' && (
+            <span className={item.status === 'overdue' ? 'block text-sm text-danger' : 'block text-sm text-ink-muted'}>
+              {dueText(item)}
+            </span>
+          )}
+        </Detail>
+        <Detail label="Complexity">{item.complexity ? COMPLEXITY_LABEL[item.complexity] : 'Not set for exams'}</Detail>
+        <Detail label="Status">{status.label}</Detail>
+        {source.kind === 'exam' && (
+          <>
+            <Detail label="Location">{source.record.location}</Detail>
+            <Detail label="Duration">{formatHours(source.record.durationMinutes / 60)} h</Detail>
+          </>
+        )}
+        {source.kind === 'assignment' && source.record.submittedAt && (
+          <Detail label="Submitted">{formatShortDate(source.record.submittedAt)}, {formatTime(source.record.submittedAt)}</Detail>
+        )}
+        {source.record.grade !== undefined && (
+          <Detail label="Grade">
+            {source.record.grade} / {source.record.maxGrade}
+          </Detail>
+        )}
+      </dl>
+
+      {source.kind === 'exam' ? (
+        <Section title="Topics">
+          {source.record.topics.length > 0 ? (
+            <ul className="list-disc space-y-1 pl-5 text-ink">
+              {source.record.topics.map((topic) => (
+                <li key={topic}>{topic}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-ink-muted">No topics listed.</p>
+          )}
+        </Section>
+      ) : (
+        <Section title="Description">
+          <p className={description ? 'max-w-prose whitespace-pre-line text-ink' : 'text-ink-muted'}>
+            {description || 'No description added.'}
+          </p>
+        </Section>
+      )}
+
+      <Section title="Update status">
+        {source.kind === 'exam' ? (
+          <p className="text-ink-muted">An exam’s status follows its date, so it can’t be changed here.</p>
+        ) : source.record.status === 'graded' ? (
+          <p className="text-ink-muted">This work has been graded, so its status can’t be changed.</p>
+        ) : (
+          <>
+            <SegmentedControl
+              label="Status"
+              options={STATUS_OPTIONS}
+              value={source.record.status}
+              onChange={(next) => onStatusChange({ type: source.kind, id: source.record.id }, next)}
+              fullWidth
+              className="w-full sm:w-fit"
+            />
+            <p className="mt-2 text-xs text-ink-muted">
+              {item.status === 'overdue'
+                ? 'The due date has passed. Mark it completed once you’ve submitted it.'
+                : '“Overdue” is shown automatically if the due date passes before it’s completed.'}
+            </p>
+          </>
+        )}
+      </Section>
+
+      <Section title="Study sessions">
+        {sessions.length === 0 ? (
+          <p className="text-ink-muted">No study sessions are linked to this item yet.</p>
+        ) : (
+          <ul className="divide-y divide-line">
+            {sessions.map((session) => {
+              const badge = sessionStatusBadge(session, now)
+              return (
+                <li key={session.id} className="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
+                  <div className="min-w-0">
+                    <p className="font-medium text-ink">{session.title}</p>
+                    <p className="mt-0.5 flex items-center gap-1 text-xs text-ink-muted tabular-nums">
+                      <Clock aria-hidden="true" className="size-3.5 shrink-0" />
+                      <span>
+                        {formatShortDate(session.start)} · {formatTime(session.start)}–{formatTime(session.end)} ·{' '}
+                        {formatHours(sessionHours(session))} h · {SESSION_TYPE_LABEL[session.type]}
+                      </span>
+                    </p>
+                  </div>
+                  <Badge tone={badge.tone}>{badge.label}</Badge>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </Section>
+    </div>
+  )
+}

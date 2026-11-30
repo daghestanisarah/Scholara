@@ -33,13 +33,13 @@ frontnd/
 │   ├── layouts/            # Route layouts that render <Outlet /> (RootLayout, AppLayout)
 │   ├── pages/              # One component per route (HomePage = Overview, CoursesPage, …, NotFoundPage)
 │   ├── components/
-│   │   ├── ui/             # Generic reusable primitives (Button, Input, Card, Avatar)
+│   │   ├── ui/             # Generic reusable primitives (Button, Input, Select, Textarea, Modal, SegmentedControl, Card, Badge, …)
 │   │   └── layout/         # App shell & page structure (Logo, Sidebar, Topbar, ProfileMenu, PageHeader, PlaceholderPage)
 │   ├── data/mock/          # Mock data, one file per entity (+ dateHelpers.ts)
 │   ├── services/           # Data-access functions; the ONLY place pages get data from
 │   ├── hooks/              # Reusable hooks (useActiveNavItem, useCurrentStudent, useUnreadNotificationCount, useDismiss)
 │   ├── types/              # Data models, one file per entity, re-exported from index.ts
-│   ├── features/           # Larger page features grouped by page (overview/, courses/, courseDetail/: cards, data hook, selectors)
+│   ├── features/           # Larger page features grouped by page (overview/, courses/, courseDetail/, assignments/: cards, data hook, selectors)
 │   ├── lib/                # Pure helpers: cn(), dates.ts (formatting, day maths), academics.ts (isOverdue, complexity tones, percent), coursePace.ts (weekly pace status + risk score), courseAccent.ts (CourseColor → accent classes)
 │   └── assets/             # Images/SVGs imported from code
 ├── vite.config.ts          # Plugins (react, tailwindcss) + `@` alias
@@ -75,7 +75,7 @@ The empty `assets` folder contains a `.gitkeep` so it is kept in version control
 | `/courses` | `COURSES` | `CoursesPage` | **Built** (course list, see My Courses feature) |
 | `/courses/:courseId` | `COURSE_DETAIL` | `CourseDetailPage` | **Built** (one page for every course, see Course Details feature). Link with `courseDetailPath(course.id)` from `paths.ts`. Not in the sidebar; highlights My Courses. |
 | `/planner` | `PLANNER` | `StudyPlannerPage` | Placeholder |
-| `/assignments` | `ASSIGNMENTS` | `AssignmentsPage` | Placeholder |
+| `/assignments` | `ASSIGNMENTS` | `AssignmentsPage` | **Built** (see Assignments feature) |
 | `/assistant` | `ASSISTANT` | `AiAssistantPage` | Placeholder |
 | `/materials` | `MATERIALS` | `StudyMaterialsPage` | Placeholder |
 | `/notifications` | `NOTIFICATIONS` | `NotificationsPage` | Placeholder |
@@ -115,8 +115,8 @@ Page / component  →  service function (src/services)  →  mock data (src/data
 |---|---|
 | `studentService.ts` | `getCurrentStudent()` |
 | `courseService.ts` | `getCourses()`, `getCourseById(id)` |
-| `assignmentService.ts` | `getAssignments()`, `getAssignmentsByCourse(courseId)` |
-| `projectService.ts` | `getProjects()`, `getProjectsByCourse(courseId)` |
+| `assignmentService.ts` | `getAssignments()`, `getAssignmentsByCourse(courseId)`, `createAssignment(input)` and `updateAssignmentStatus(id, status)`: **write**, in-memory mock (lasts until reload) |
+| `projectService.ts` | `getProjects()`, `getProjectsByCourse(courseId)`, `createProject(input)` and `updateProjectStatus(id, status)`: **write**, in-memory mock |
 | `examService.ts` | `getExams()`, `getExamsByCourse(courseId)` |
 | `studySessionService.ts` | `getStudySessions()` (sorted by start), `getStudySessionsByCourse(courseId)`, `updateStudySessionStatus(id, status)`: **write**, updates the in-memory mock (lasts until reload) |
 | `notificationService.ts` | `getNotifications()` (newest first) |
@@ -143,7 +143,7 @@ Types live in `src/types/` (one file per entity). Import them from the barrel wi
 | `CourseMaterial` | `courseMaterial.ts` | Slides, notes, readings, lab sheets, past exams | `courseId`, `type`, `fileType`, `week`, `source` (moodle/upload), `summary?` |
 | `StudyProgress` | `studyProgress.ts` | Per-course study progress | `courseId`, `weeklyGoalHours`, `topicsCompleted/totalTopics`, `currentGrade`, `weeklyHistory[]` |
 
-Shared primitives (`common.ts`): `ID`, `ISODateString`, `TimeString` ("HH:mm"), `Weekday`, `Priority`, `Complexity` (`low | medium | high`), `TaskStatus` (`not_started | in_progress | submitted | graded`), `RelatedItem`.
+Shared primitives (`common.ts`): `ID`, `ISODateString`, `TimeString` ("HH:mm"), `Weekday`, `Priority`, `Complexity` (`low | medium | high`), `TaskStatus` (`not_started | in_progress | submitted | graded`), `StudentTaskStatus` (`TaskStatus` without `graded`: what a student may set), `RelatedItem`.
 
 ### Relationships
 
@@ -227,6 +227,25 @@ One page component serves every course: `useParams()` reads `courseId` and the h
 - **This week** (overview card) uses `selectCourseWeek` with this course's data, so hours, status and next deadline match the Overview and My Courses. Without a `StudyProgress` record the card shows an empty state.
 - Assessment, session and material rows are **not links** (no detail pages; mock materials have no real files). Card-level links go to the existing Study Planner and Study Materials routes.
 - Type labels for assignments/exams are reused from `overviewSelectors.ts` (`ASSIGNMENT_TYPE_LABEL`, `EXAM_TYPE_LABEL`, now exported).
+
+### Assignments (`src/features/assignments/`)
+
+| File | Role |
+|---|---|
+| `useAssignmentsData.ts` | Loads courses, assignments, projects, exams and sessions **through the services** (in parallel). Exposes `addItem()` (saves via `createAssignment`/`createProject`, then appends the saved record) and `setTaskStatus()` (optimistic, reverts on failure). |
+| `assignmentSelectors.ts` | `toAssessmentItems` (assignments + projects + exams → one item shape with category, type label, course, days remaining, derived status, complexity), `sortAssessments`, `selectSummary`, `isDueSoon`, tab/filter matching, `selectRelatedSessions`, `dueText`, `itemDateText`. |
+| `assignmentForm.ts` | Add-form values, `validateAssignmentForm`, `parseDueDate`, `toNewAssessmentInput`. |
+| `AssignmentSummary`, `AssignmentsToolbar`, `AssignmentList`, `AddAssignmentModal`, `AssignmentDetailsModal`, `AssessmentBits`, `AssignmentsSkeleton` | Presentational. |
+
+Rules (DECISIONS D-021):
+- **Categories:** Assignment = homework/problem set/lab/report · Quiz = quiz-type assignments + quiz exams · Project · Exam = midterm/final.
+- **Status:** Completed = `submitted`/`graded` · Overdue = open and due date passed (derived) · otherwise the stored `not_started`/`in_progress`. Exams: Scheduled before the start time, Completed after.
+- **Summary (always all items, ignoring filters):** Total · Due soon = upcoming and due within **3** calendar days (`DUE_SOON_WITHIN_DAYS`) · Overdue · Completed.
+- **Tabs:** All · Upcoming (not started / in progress / scheduled) · Overdue · Completed. Tab counts follow the search and filters.
+- **Filters:** title search (every word, case-insensitive), course, type. "Clear filters" resets them (not the tab).
+- **Order:** overdue (oldest first) → upcoming (soonest first) → completed (newest first).
+- **Details:** rows open a modal with course (link to Course Details), date, complexity, status, description (exam: topics, location, duration), grade, and related study sessions (`session.relatedTo` = this item). Assignments/projects that aren't graded get a status picker (Not started / In progress / Completed → `submitted`).
+- **Add:** title, course, type (homework, problem set, lab, report, quiz, project), due date (due 23:59 that day, not in the past), complexity, optional description. Errors show after the first submit, focus moves to the first invalid field. After saving, tab and filters reset so the new item is visible, and a confirmation appears. New items get readable IDs (`asg-cs301-4`) and appear on the Overview and Course Details too.
 
 ### Mock data (`src/data/mock/`)
 

@@ -4,20 +4,41 @@ Update this file after completing each major task. Newest entries at the top of 
 
 ## Current status
 
-**Phase:** My Courses list + Course Details page built → waiting for instructions.
+**Phase:** Assignments page built → waiting for instructions.
 
 ## Next up
 
 - [ ] Get logo variants from the designer (transparent bg, horizontal, icon-only for the favicon)
-- [ ] Add further UI components as pages need them (`Textarea`, `Select`, `Modal`, …) and document them
+- [ ] Add further UI components as pages need them and document them
 - [ ] Mock data gap: the schedule has only 1–2 study sessions per day (Overview fills with "Coming up"); consider adding sessions when the Study Planner is built
-- [ ] Session completion is kept in memory only (resets on reload) until a backend exists
-- [ ] Build the remaining pages one by one (Study Planner, Assignments, AI Assistant, Study Materials, Notifications, Settings)
+- [ ] Session completion, added assignments/projects and assignment status changes are kept in memory only (reset on reload) until a backend exists
+- [ ] Student-added items: no way to edit or delete them yet; `weight`/`estimatedHours` are 0 ("not set"); exams can't be added (D-021)
+- [ ] Consider moving shared selectors/labels (`ASSIGNMENT_TYPE_LABEL`, `sessionStatusBadge`, …) from `features/overview` and `features/courseDetail` to `src/lib/`, since three pages now use them
+- [ ] Build the remaining pages one by one (Study Planner, AI Assistant, Study Materials, Notifications, Settings)
 - [ ] Define search behavior (scope, results UI); the top-bar search is visual only
 - [ ] Add a `ChatMessage` type + mock conversation when the AI chat page is built
 - [ ] Replace the default favicon once an icon-only logo file exists
 
 ## Done
+
+### 2026-11-30: Assignments page
+- `AssignmentsPage` (`/assignments`) replaces the placeholder:
+  - **Header:** "Assignments", subtitle, primary "Add assignment" button.
+  - **Summary cards:** Total, Due soon (≤ 3 days), Overdue, Completed, all calculated from the data.
+  - **Tabs:** All / Upcoming / Overdue / Completed with counts. **Filters:** title search, course, type (Assignment, Project, Quiz, Exam), Clear filters.
+  - **List:** every assignment, project and exam with title, course code + name (accent dot), type, due date + days remaining, complexity, status. Empty, no-results, loading and error states.
+  - **Details modal:** course (links to Course Details), due date, complexity, status, description (exams: topics, location, duration), grade, related study sessions, and a status picker for assignments/projects that aren't graded.
+  - **Add modal:** title, course, type, due date, complexity, optional description, with validation. Saves an `Assignment` or `Project` to the in-memory mock.
+- New services: `createAssignment`, `updateAssignmentStatus`, `createProject`, `updateProjectStatus`, `nextMockId`. New type `StudentTaskStatus`.
+- New UI: `Modal`, `Select`, `Textarea`, `SegmentedControl` (extracted from the My Courses toolbar, same look), `Field` (shared by `Input`, which looks unchanged).
+- New: `src/features/assignments/` (hook, selectors, form logic, 7 components). No new mock data, no new dependencies.
+- Docs: ARCHITECTURE (route, services, Assignments feature), DESIGN_SYSTEM (new components, Assignments patterns), DECISIONS D-021.
+- Verified: `npm run lint` ✅, `npm run build` ✅. Headless-Chrome test, 46/46 checks ✅:
+  - Summary counts and every tab count match an independent recount from the services (22 items: 3 due soon, 1 overdue, 6 completed).
+  - Search (case-insensitive, no-results state), course filter, all 4 type filters (alone and combined with a course), tab counts under filters, Clear filters.
+  - Details: Lab 6 shows its linked session; marking it Completed saves `submitted` + `submittedAt` and updates the counts; back to In progress clears it. Graded item shows its grade and no picker; exam shows topics/location and no picker. Escape and backdrop click close; scroll unlocks.
+  - Add form: empty submit shows 5 errors and focuses Title; past date and whitespace-only title rejected. A lab was saved once as `asg-cs301-4` and shown as Due soon (Total +1, confirmation shown); a project was saved as `proj-cs340-2`. The form opens empty again. The new lab also appears on CS301 Course Details and survives navigation.
+  - No horizontal overflow at 1440, 1024, 820 and 375px (tabs become a 2×2 grid on phones); modals fit at 375px. My Courses filter still works. No console errors.
 
 ### 2026-11-24: Course Details page
 - `CourseDetailPage` (`/courses/:courseId`) replaces the placeholder. It's one page for all 5 courses, driven by the URL's course ID:

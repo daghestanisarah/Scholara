@@ -11,3 +11,21 @@ export function mockResponse<T>(data: T, delayMs = MOCK_DELAY_MS): Promise<T> {
     setTimeout(() => resolve(structuredClone(data)), delayMs)
   })
 }
+
+/**
+ * Next readable ID for a new mock record, following the existing pattern:
+ * `nextMockId('asg-cs301', ids)` → "asg-cs301-4" when "asg-cs301-1…3" exist.
+ * (A real backend will generate IDs itself.)
+ */
+export function nextMockId(prefix: string, existingIds: string[]): string {
+  const used = existingIds
+    .filter((id) => id.startsWith(`${prefix}-`))
+    .map((id) => Number(id.slice(prefix.length + 1)))
+    .filter(Number.isInteger)
+  return `${prefix}-${Math.max(0, ...used) + 1}`
+}
+
+/** "course-cs301" → "cs301", used to build readable child IDs. */
+export function courseIdSlug(courseId: string): string {
+  return courseId.replace(/^course-/, '')
+}
