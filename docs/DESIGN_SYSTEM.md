@@ -180,6 +180,14 @@ No shadows on buttons or inputs.
 - **Toast:** fixed bottom-right (full width on phones), `rounded-control shadow-overlay`. Success = white with a green check, disappears after 8 s; warnings/errors use the soft status background and stay until dismissed. Optional "Undo" text button in navy.
 - **Overlap warnings:** a `warning-soft` box listing the other sessions (inside the form), or a small confirm dialog ("Keep both" / Cancel) after a drag. Nothing is replaced automatically.
 
+## Study Materials patterns
+
+- **Course filter:** from `md`, a row of course chips (`role="group"`, buttons with `aria-pressed`): `h-8 rounded-control border`, accent dot, course code, count. Selected = `border-primary-200 bg-primary-50 text-primary-700`, others white/muted with `hover:border-line-strong`. On phones the chips are replaced by a compact course `Select` ("CS301 (3)") next to the type `Select`. Search `Input` and ghost "Clear filters" as on Assignments.
+- **Material rows:** clickable-row pattern from Assignments (`hover:bg-canvas`, title turns navy, opens details). Icon tile = the course accent `tile` (soft course color) with the **format** icon (PDF `FileText`, PowerPoint `Presentation`, Word `FileType`, note `NotebookPen`, link `Link2`); title; accent dot + "CODE · Title"; meta line: neutral format `Badge`, category, size or link site, "Added 26 Nov 2026", "From Moodle"; planner badge ("In To Schedule" primary, "Scheduled" success). A ghost `CalendarPlus` icon button on the right adds the material to the Study Planner (only while it isn't planned).
+- **Upload dialog:** `SegmentedControl` (Upload file · Add link · Write note, `fullWidth`), then fields. File drop zone: dashed `border-line-strong` `rounded-control`, navy icon tile, "Choose a file or drag it here", accepted types; navy border + `primary-50` while dragging, `danger` border on error. A chosen file shows as a `canvas` row (icon, name, format · size, ✕). Storage note: `text-xs text-ink-muted` with an `Info` icon.
+- **Details dialog** (`Modal size="lg"`): content box in `bg-canvas` (file name + Open/Download, link + Open link, or the note text with line breaks), facts as a 2–3 column `dl`, optional summary box, a bordered "Study Planner" section with status badge, plan, linked sessions and the add/edit button. Footer: ghost danger-text "Delete" on the left, secondary "Rename"/"Edit", "Close". Moodle materials show a muted note instead of edit/delete.
+- **Notices:** the Assignments confirmation row (`success-soft`, check icon, dismiss), with an optional underlined "Open Study Planner" link; errors use `danger-soft` and `role="alert"`.
+
 ## Assignments patterns
 
 - **Summary cards:** 4 `Card`s in a `dl` (2 columns on phones, 4 from `lg`): muted label, small status-tinted icon tile (primary / warning / danger / success soft), number in `text-h1`, muted hint.
@@ -234,6 +242,7 @@ All in `src/components/`. Import with `@/components/ui/Button` etc. Named export
 | `Field` | `ui/Field.tsx` (+ `ui/fieldControl.ts`) | `id`, `label`, `hint`, `error` | Shared label → control → hint/error wrapper used by `Input`, `Select`, `Textarea`. `fieldControlClasses()` and `useFieldIds()` hold the shared classes and aria wiring. |
 | `SegmentedControl` | `ui/SegmentedControl.tsx` | `options` (`value`, `label`, `count?`), `value`, `onChange`, `label` (aria), `fullWidth`, `gridOnMobile`, `disabled` | One-of-many toggle buttons with `aria-pressed` (filters, tabs, status pickers). `gridOnMobile` shows 4+ options as a 2×2 grid on phones. |
 | `Modal` | `ui/Modal.tsx` | `open`, `onClose`, `title`, `description?`, `footer?`, `size`: `md` (512px) · `lg` (672px) | Native `<dialog>` (`showModal`): focus trap, Escape, focus return. Panel `rounded-overlay` + `shadow-overlay`, `bg-ink/30` backdrop, header with close button, scrollable body, footer buttons right-aligned (stacked on phones). Locks page scroll. Content renders only while open; `data-autofocus` marks the first field. |
+| `ConfirmModal` | `ui/ConfirmModal.tsx` | `open`, `title`, `children` (text), `confirmLabel`, `cancelLabel?`, `confirmVariant?` (`primary` default, `danger` for deletes), `onCancel`, `onConfirm` (async; spinner until it settles) | Small yes/no dialog built on `Modal`; Cancel gets focus. Used for planner overlaps, removing To Schedule items and deleting materials. |
 
 Helper: `cn()` (`src/lib/cn.ts`) joins conditional class names.
 

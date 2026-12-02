@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
-import { Button, type ButtonVariant } from '@/components/ui/Button'
-import { Modal } from '@/components/ui/Modal'
+import { Button, type ButtonVariant } from './Button'
+import { Modal } from './Modal'
 
 interface ConfirmModalProps {
   open: boolean
@@ -14,7 +14,7 @@ interface ConfirmModalProps {
   onConfirm: () => Promise<void>
 }
 
-/** Small yes/no dialog (overlap after a drag, deleting a custom task). */
+/** Small yes/no dialog (e.g. overlap after a drag in the planner, deleting a material). */
 export function ConfirmModal({
   open,
   title,

@@ -67,7 +67,7 @@ export const NAV = {
     label: 'Study Materials',
     path: ROUTES.MATERIALS,
     icon: Library,
-    description: 'Lecture slides, notes and readings, with automatic summaries.',
+    description: 'Course files, links and personal notes, organized by course.',
     section: 'learning',
   },
   notifications: {

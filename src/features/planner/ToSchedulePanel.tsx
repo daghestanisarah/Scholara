@@ -1,15 +1,18 @@
 import { useState, type PointerEvent as ReactPointerEvent } from 'react'
-import { CalendarCheck2, CalendarPlus, ChevronDown, Clock, GripVertical, Plus, Search, SearchX, Trash2 } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { CalendarCheck2, CalendarPlus, ChevronDown, Clock, GripVertical, Plus, Search, SearchX, Trash2, X } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
+import { TextLink } from '@/components/ui/TextLink'
 import { COMPLEXITY_LABEL, COMPLEXITY_TONE } from '@/lib/academics'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
 import { cn } from '@/lib/cn'
 import { formatDuration } from '@/lib/dates'
+import { ROUTES } from '@/routes/paths'
 import type { Course, ID } from '@/types'
 import {
   NO_ITEM_FILTERS,
@@ -35,10 +38,14 @@ interface ToSchedulePanelProps {
   onItemDragStart: (event: ReactPointerEvent, item: PlannerItem) => void
   onSchedule: (item: PlannerItem) => void
   onAddTask: () => void
-  onDeleteTask: (item: PlannerItem) => void
+  /** Delete a custom task, or take a material off the list (both only while unscheduled). */
+  onRemoveItem: (item: PlannerItem) => void
 }
 
-/** Side panel: materials and tasks without a study session yet, grouped by course. */
+/**
+ * Side panel: what the student wants to study but hasn't put on the calendar yet
+ * (materials added from Study Materials, open assignments/projects, upcoming exams, custom tasks), grouped by course.
+ */
 export function ToSchedulePanel({
   id,
   groups,
@@ -49,7 +56,7 @@ export function ToSchedulePanel({
   onItemDragStart,
   onSchedule,
   onAddTask,
-  onDeleteTask,
+  onRemoveItem,
 }: ToSchedulePanelProps) {
   const [collapsed, setCollapsed] = useState<Set<ID>>(() => new Set())
   const filtered = filters.query.trim() !== '' || filters.type !== 'all'
@@ -118,6 +125,13 @@ export function ToSchedulePanel({
           Drag an item onto the calendar, or use <CalendarPlus aria-hidden="true" className="inline size-3.5" /> to pick
           a time.
         </p>
+        <p className="mt-2 text-xs text-ink-muted">
+          Add slides, notes and links from{' '}
+          <Link to={ROUTES.MATERIALS} className="font-medium text-primary-600 hover:text-primary-700 hover:underline">
+            Study Materials
+          </Link>
+          .
+        </p>
       </div>
 
       <div className="min-h-0 flex-1 xl:max-h-128 xl:overflow-y-auto">
@@ -133,11 +147,16 @@ export function ToSchedulePanel({
                 </div>
               </>
             ) : (
-              <EmptyState
-                icon={CalendarCheck2}
-                title="All caught up"
-                description="Every material and task has a study session. Add a custom task to plan something else."
-              />
+              <>
+                <EmptyState
+                  icon={CalendarCheck2}
+                  title="All caught up"
+                  description="Every item on your list has a study session. Add a custom task, or add course materials from Study Materials."
+                />
+                <div className="flex justify-center">
+                  <TextLink to={ROUTES.MATERIALS}>Go to Study Materials</TextLink>
+                </div>
+              </>
             )}
           </div>
         ) : (
@@ -175,7 +194,7 @@ export function ToSchedulePanel({
                           dragging={draggingKey === item.key}
                           onDragStart={onItemDragStart}
                           onSchedule={onSchedule}
-                          onDelete={onDeleteTask}
+                          onRemove={onRemoveItem}
                         />
                       ))}
                     </ul>
@@ -196,11 +215,12 @@ interface ItemRowProps {
   dragging: boolean
   onDragStart: (event: ReactPointerEvent, item: PlannerItem) => void
   onSchedule: (item: PlannerItem) => void
-  onDelete: (item: PlannerItem) => void
+  onRemove: (item: PlannerItem) => void
 }
 
-function ItemRow({ item, course, dragging, onDragStart, onSchedule, onDelete }: ItemRowProps) {
-  const canDelete = item.type === 'custom' && item.scheduledCount === 0
+function ItemRow({ item, course, dragging, onDragStart, onSchedule, onRemove }: ItemRowProps) {
+  const removable = (item.ref.type === 'task' || item.ref.type === 'material') && item.scheduledCount === 0
+  const removeLabel = item.ref.type === 'task' ? 'Delete task' : 'Remove from To Schedule'
   return (
     <li
       onPointerDown={(event) => onDragStart(event, item)}
@@ -246,14 +266,14 @@ function ItemRow({ item, course, dragging, onDragStart, onSchedule, onDelete }: 
           title={item.scheduledCount > 0 ? 'Schedule another session' : 'Schedule'}
           onClick={() => onSchedule(item)}
         />
-        {canDelete && (
+        {removable && (
           <Button
             variant="ghost"
             size="sm"
-            icon={Trash2}
-            aria-label={`Delete task ${item.title}`}
-            title="Delete task"
-            onClick={() => onDelete(item)}
+            icon={item.ref.type === 'task' ? Trash2 : X}
+            aria-label={`${removeLabel}: ${item.title}`}
+            title={removeLabel}
+            onClick={() => onRemove(item)}
           />
         )}
       </div>

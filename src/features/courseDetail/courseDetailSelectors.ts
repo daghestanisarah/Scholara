@@ -122,9 +122,13 @@ export const MATERIAL_TYPE_LABEL: Record<MaterialType, string> = {
   past_exam: 'Past exam',
 }
 
-/** Newest teaching week first; within a week, newest upload first. */
+/**
+ * Newest teaching week first; within a week, newest upload first.
+ * The student's own uploads, links and notes have no week and come first (they are the newest additions).
+ */
 export function selectMaterials(materials: CourseMaterial[]): CourseMaterial[] {
-  return [...materials].sort((a, b) => b.week - a.week || b.uploadedAt.localeCompare(a.uploadedAt))
+  const week = (material: CourseMaterial) => material.week ?? Number.POSITIVE_INFINITY
+  return [...materials].sort((a, b) => week(b) - week(a) || b.uploadedAt.localeCompare(a.uploadedAt))
 }
 
 /** 420 → "420 KB", 3150 → "3.1 MB" */

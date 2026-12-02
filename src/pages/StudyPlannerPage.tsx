@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { buildCourseLookup, statusWhenNotCompleted } from '@/features/overview/overviewSelectors'
-import { ConfirmModal } from '@/features/planner/ConfirmModal'
+import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { CustomTaskModal } from '@/features/planner/CustomTaskModal'
 import { PLANNER_GRID, PLANNER_MAIN, PLANNER_SIDE } from '@/features/planner/plannerLayout'
 import {
@@ -84,7 +84,8 @@ function defaultDay(weekStart: Date, now: Date): Date {
 /** Study Planner: a weekly calendar with drag-and-drop study sessions and a "To Schedule" panel. */
 export default function StudyPlannerPage() {
   const now = useNow()
-  const { data, error, createSession, updateSession, deleteSession, addTask, deleteTask } = usePlannerData()
+  const { data, error, createSession, updateSession, deleteSession, addTask, deleteTask, removeMaterialFromPlan } =
+    usePlannerData()
 
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()))
   const [range, setRange] = useState<HourRange>(DEFAULT_HOUR_RANGE)
@@ -96,7 +97,8 @@ export default function StudyPlannerPage() {
   const [taskFormOpen, setTaskFormOpen] = useState(false)
   const [taskFormKey, setTaskFormKey] = useState(0)
   const [pendingDrop, setPendingDrop] = useState<{ result: DropResult; conflicts: StudySession[] } | null>(null)
-  const [taskToDelete, setTaskToDelete] = useState<PlannerItem | null>(null)
+  /** Custom task to delete, or material to take off the "To Schedule" list. */
+  const [itemToRemove, setItemToRemove] = useState<PlannerItem | null>(null)
   const [feedback, setFeedbackState] = useState<Feedback | null>(null)
   const feedbackCount = useRef(0)
   const gridRef = useRef<HTMLDivElement>(null)
@@ -297,6 +299,7 @@ export default function StudyPlannerPage() {
   const selected = data.sessions.find((session) => session.id === detailsId)
   const selectedLink = selected?.relatedTo ? refKey(selected.relatedTo) : null
   const draggedItem = drag?.source.kind === 'item' ? drag.source.item : null
+  const removingMaterial = itemToRemove?.ref.type === 'material'
 
   return (
     <>
@@ -350,7 +353,7 @@ export default function StudyPlannerPage() {
               setTaskFormKey((key) => key + 1)
               setTaskFormOpen(true)
             }}
-            onDeleteTask={setTaskToDelete}
+            onRemoveItem={setItemToRemove}
           />
         </aside>
       </div>
@@ -485,24 +488,36 @@ export default function StudyPlannerPage() {
       </ConfirmModal>
 
       <ConfirmModal
-        open={taskToDelete !== null}
-        title="Delete this task?"
-        confirmLabel="Delete task"
-        confirmVariant="danger"
-        onCancel={() => setTaskToDelete(null)}
+        open={itemToRemove !== null}
+        title={removingMaterial ? 'Remove from To Schedule?' : 'Delete this task?'}
+        confirmLabel={removingMaterial ? 'Remove' : 'Delete task'}
+        confirmVariant={removingMaterial ? 'primary' : 'danger'}
+        onCancel={() => setItemToRemove(null)}
         onConfirm={async () => {
-          if (!taskToDelete) return
+          if (!itemToRemove) return
           try {
-            await deleteTask(taskToDelete.ref.id)
-            setFeedback({ tone: 'success', message: `Deleted “${taskToDelete.title}”.` })
+            if (removingMaterial) {
+              await removeMaterialFromPlan(itemToRemove.ref.id)
+              setFeedback({ tone: 'success', message: `Removed “${itemToRemove.title}” from To Schedule.` })
+            } else {
+              await deleteTask(itemToRemove.ref.id)
+              setFeedback({ tone: 'success', message: `Deleted “${itemToRemove.title}”.` })
+            }
           } catch {
-            setFeedback({ tone: 'danger', message: 'The task could not be deleted. Please try again.' })
+            setFeedback({
+              tone: 'danger',
+              message: removingMaterial
+                ? 'The material could not be removed. Please try again.'
+                : 'The task could not be deleted. Please try again.',
+            })
           }
-          setTaskToDelete(null)
+          setItemToRemove(null)
         }}
       >
         <p>
-          “{taskToDelete?.title}” will be removed from To Schedule. This can’t be undone.
+          {removingMaterial
+            ? `“${itemToRemove?.title}” will be taken off your To Schedule list. The material stays in Study Materials, and you can add it again there.`
+            : `“${itemToRemove?.title}” will be removed from To Schedule. This can’t be undone.`}
         </p>
       </ConfirmModal>
     </>

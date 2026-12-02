@@ -12,8 +12,8 @@ import { Badge } from '@/components/ui/Badge'
 import { Card, CardHeader } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { TextLink } from '@/components/ui/TextLink'
-import { ROUTES } from '@/routes/paths'
-import type { CourseMaterial, MaterialType } from '@/types'
+import { materialsPath } from '@/routes/paths'
+import type { CourseMaterial, ID, MaterialType } from '@/types'
 import { formatFileSize, MATERIAL_TYPE_LABEL } from './courseDetailSelectors'
 
 const TYPE_ICON: Record<MaterialType, LucideIcon> = {
@@ -26,15 +26,22 @@ const TYPE_ICON: Record<MaterialType, LucideIcon> = {
 
 /**
  * Slides, notes and other resources for the course.
- * Rows are not links: the mock data has file names but no real files to open.
+ * Rows are not links: files, links and notes are opened from Study Materials ("All materials"
+ * opens it filtered to this course).
  */
-export function MaterialsCard({ materials, className }: { materials: CourseMaterial[]; className?: string }) {
+interface MaterialsCardProps {
+  courseId: ID
+  materials: CourseMaterial[]
+  className?: string
+}
+
+export function MaterialsCard({ courseId, materials, className }: MaterialsCardProps) {
   return (
     <Card className={className}>
       <CardHeader
         title="Course materials"
         description={materials.length > 0 ? 'Newest week first' : undefined}
-        action={<TextLink to={ROUTES.MATERIALS}>All materials</TextLink>}
+        action={<TextLink to={materialsPath(courseId)}>All materials</TextLink>}
       />
 
       {materials.length === 0 ? (
@@ -55,14 +62,21 @@ export function MaterialsCard({ materials, className }: { materials: CourseMater
                 <div className="min-w-0 flex-1">
                   <p className="font-medium text-ink">{material.title}</p>
                   <p className="text-xs text-ink-muted">
-                    {MATERIAL_TYPE_LABEL[material.type]} · Week {material.week}
+                    {MATERIAL_TYPE_LABEL[material.type]}
+                    {material.week !== undefined && ` · Week ${material.week}`}
                   </p>
                   <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
-                    <span className="uppercase">{material.fileType}</span>
+                    {material.kind === 'file' ? (
+                      <>
+                        <span className="uppercase">{material.fileType}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="tabular-nums">{formatFileSize(material.fileSizeKb)}</span>
+                      </>
+                    ) : (
+                      <span>{material.kind === 'link' ? 'Link' : 'Personal note'}</span>
+                    )}
                     <span aria-hidden="true">·</span>
-                    <span className="tabular-nums">{formatFileSize(material.fileSizeKb)}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{material.source === 'moodle' ? 'From Moodle' : 'Uploaded by you'}</span>
+                    <span>{material.source === 'moodle' ? 'From Moodle' : 'Added by you'}</span>
                     {material.summary && (
                       <Badge tone="primary">
                         <Sparkles aria-hidden="true" className="size-3" />

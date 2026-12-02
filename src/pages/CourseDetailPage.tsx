@@ -88,7 +88,7 @@ export default function CourseDetailPage() {
             <AssessmentsCard items={view.assessments} />
             <StudyActivityCard sessions={view.sessions} now={now} />
           </div>
-          <MaterialsCard materials={view.materials} className="lg:col-span-2 lg:self-start" />
+          <MaterialsCard courseId={course.id} materials={view.materials} className="lg:col-span-2 lg:self-start" />
         </div>
       </div>
     </>

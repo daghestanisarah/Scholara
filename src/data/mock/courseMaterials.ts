@@ -4,12 +4,14 @@ import { daysFromNow, hoursAgo } from './dateHelpers'
 /**
  * Lecture slides, notes, lab sheets and past exams.
  * Some already have a summary (hand-written mock text; AI-generated later),
- * others do not yet.
+ * others do not yet. `studyPlan` = the student added it to the Study Planner's
+ * "To Schedule" list. All are files: links and notes are only created by the student.
  */
 export const mockCourseMaterials: CourseMaterial[] = [
   // ── CS301 ─────────────────────────────────────────────────────────
   {
     id: 'mat-cs301-w9-notes',
+    kind: 'file',
     courseId: 'course-cs301',
     title: 'Graph Algorithms Cheat Sheet',
     type: 'notes',
@@ -31,6 +33,7 @@ export const mockCourseMaterials: CourseMaterial[] = [
   },
   {
     id: 'mat-cs301-w10-slides',
+    kind: 'file',
     courseId: 'course-cs301',
     title: 'Week 10: Heaps and Priority Queues',
     type: 'slides',
@@ -53,6 +56,7 @@ export const mockCourseMaterials: CourseMaterial[] = [
   },
   {
     id: 'mat-cs301-w11-slides',
+    kind: 'file',
     courseId: 'course-cs301',
     title: 'Week 11: Dynamic Programming I',
     type: 'slides',
@@ -62,11 +66,13 @@ export const mockCourseMaterials: CourseMaterial[] = [
     week: 11,
     uploadedAt: hoursAgo(20),
     source: 'moodle',
+    studyPlan: { estimatedMinutes: 90, complexity: 'high', addedAt: hoursAgo(18) },
   },
 
   // ── CS315 ─────────────────────────────────────────────────────────
   {
     id: 'mat-cs315-w9-slides',
+    kind: 'file',
     courseId: 'course-cs315',
     title: 'Week 9: Functional Dependencies',
     type: 'slides',
@@ -88,6 +94,7 @@ export const mockCourseMaterials: CourseMaterial[] = [
   },
   {
     id: 'mat-cs315-w10-slides',
+    kind: 'file',
     courseId: 'course-cs315',
     title: 'Week 10: Normalization (1NF to BCNF)',
     type: 'slides',
@@ -97,6 +104,7 @@ export const mockCourseMaterials: CourseMaterial[] = [
     week: 10,
     uploadedAt: daysFromNow(-9, '08:00'),
     source: 'moodle',
+    studyPlan: { estimatedMinutes: 60, complexity: 'medium', addedAt: daysFromNow(-3, '20:15') },
     summary: {
       generatedAt: daysFromNow(-6, '20:00'),
       overview: 'Walks through the normal forms and lossless decomposition to remove update anomalies.',
@@ -110,6 +118,7 @@ export const mockCourseMaterials: CourseMaterial[] = [
   },
   {
     id: 'mat-cs315-past-mid',
+    kind: 'file',
     courseId: 'course-cs315',
     title: 'Practice Midterm with Solutions',
     type: 'past_exam',
@@ -119,11 +128,13 @@ export const mockCourseMaterials: CourseMaterial[] = [
     week: 10,
     uploadedAt: daysFromNow(-4, '12:00'),
     source: 'moodle',
+    studyPlan: { estimatedMinutes: 120, priority: 'high', complexity: 'high', addedAt: daysFromNow(-4, '18:40') },
   },
 
   // ── CS340 ─────────────────────────────────────────────────────────
   {
     id: 'mat-cs340-w8-slides',
+    kind: 'file',
     courseId: 'course-cs340',
     title: 'Week 8: Requirements Engineering',
     type: 'slides',
@@ -136,6 +147,7 @@ export const mockCourseMaterials: CourseMaterial[] = [
   },
   {
     id: 'mat-cs340-w10-slides',
+    kind: 'file',
     courseId: 'course-cs340',
     title: 'Week 10: UML Class and Sequence Diagrams',
     type: 'slides',
@@ -145,6 +157,7 @@ export const mockCourseMaterials: CourseMaterial[] = [
     week: 10,
     uploadedAt: daysFromNow(-8, '12:00'),
     source: 'moodle',
+    studyPlan: { estimatedMinutes: 60, addedAt: daysFromNow(-2, '21:05') },
     summary: {
       generatedAt: daysFromNow(-4, '17:45'),
       overview: 'Covers the two most used UML diagrams for modeling structure and behavior.',
@@ -159,6 +172,7 @@ export const mockCourseMaterials: CourseMaterial[] = [
   // ── CS360 ─────────────────────────────────────────────────────────
   {
     id: 'mat-cs360-w10-slides',
+    kind: 'file',
     courseId: 'course-cs360',
     title: 'Week 10: Routing Algorithms',
     type: 'slides',
@@ -180,6 +194,7 @@ export const mockCourseMaterials: CourseMaterial[] = [
   },
   {
     id: 'mat-cs360-w11-lab',
+    kind: 'file',
     courseId: 'course-cs360',
     title: 'Lab Sheet: Wireshark TCP Analysis',
     type: 'lab_sheet',
@@ -189,11 +204,13 @@ export const mockCourseMaterials: CourseMaterial[] = [
     week: 11,
     uploadedAt: daysFromNow(-6, '10:00'),
     source: 'moodle',
+    studyPlan: { estimatedMinutes: 60, priority: 'medium', addedAt: daysFromNow(-1, '19:30') },
   },
 
   // ── MATH250 ───────────────────────────────────────────────────────
   {
     id: 'mat-math250-w9-reading',
+    kind: 'file',
     courseId: 'course-math250',
     title: 'Chapter 4 Reading: Vector Spaces',
     type: 'reading',
@@ -203,9 +220,11 @@ export const mockCourseMaterials: CourseMaterial[] = [
     week: 9,
     uploadedAt: daysFromNow(-17, '08:30'),
     source: 'moodle',
+    studyPlan: { estimatedMinutes: 45, priority: 'low', addedAt: daysFromNow(-6, '17:00') },
   },
   {
     id: 'mat-math250-w10-slides',
+    kind: 'file',
     courseId: 'course-math250',
     title: 'Week 10: Eigenvalues and Eigenvectors',
     type: 'slides',

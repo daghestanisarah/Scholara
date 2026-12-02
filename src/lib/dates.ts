@@ -77,6 +77,11 @@ export function formatShortDate(value: ISODateString | Date): string {
   return toDate(value).toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' })
 }
 
+/** "26 Nov 2026" */
+export function formatDate(value: ISODateString | Date): string {
+  return toDate(value).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
 /** "Mon" */
 export function formatWeekday(value: ISODateString | Date): string {
   return toDate(value).toLocaleDateString(LOCALE, { weekday: 'short' })

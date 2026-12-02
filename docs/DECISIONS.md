@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## D-023: Study Materials: one material union, "Add to Study Planner" stored on the material, uploads kept in memory (2026-12-02)
+**Decision:**
+1. `CourseMaterial` becomes a union on `kind`: `file` (`fileName`, `fileType` pdf/pptx/docx, `fileSizeKb`), `link` (`url`) or `note` (`body`). Shared fields stay the same; `week` becomes optional (student uploads have no teaching week). Existing mock materials got `kind: 'file'`.
+2. "Add to Study Planner" sets an optional `studyPlan` (`estimatedMinutes`, `priority?`, `complexity?`, `addedAt`) **on the material itself**. The planner's "To Schedule" list now shows a material only when it has a `studyPlan` or a session already covers it (before: every material, automatically). Sessions keep linking to the material (`relatedTo: material`), so nothing is copied. 6 mock materials got a `studyPlan`, so the planner still has material items at start. This is not the "scheduled" flag rejected in D-022: it records that the student *wants* to study it; "scheduled" is still derived from sessions.
+3. Uploads use the real file picker (or drag onto the drop zone). Rules in `lib/materialFiles.ts`: PDF, PowerPoint (.ppt/.pptx), Word (.doc/.docx), not empty, ≤ 25 MB, and the first bytes must match the extension. The `File` is kept in a memory-only `Map` (`data/mock/uploadedFiles.ts`) and opened/downloaded through an object URL. The UI states that a reload removes uploads. Moodle mock materials have no file, and the UI says so instead of offering a fake download.
+4. Students rename/edit and delete only materials they added (`source: 'upload'`); Moodle materials are read-only. Deleting unlinks the material's sessions (they stay on the calendar), like a backend would.
+5. `ConfirmModal` moved from `features/planner/` to `components/ui/` (second user). The course filter is also kept in the URL (`?course=`, `materialsPath()`), so Course Details' "All materials" opens the course's materials. The page keeps it in state and syncs the URL, so the list updates immediately.
+**Why:** One record per material avoids duplicates and keeps Course Details, Study Materials and the planner consistent. Storing the plan on the material is the smallest change that lets the student choose what goes on the list. Checking the file's bytes means "uploaded" really is the chosen document; keeping it in memory is the honest option without a backend.
+**Alternatives considered:** Creating a `StudyTask` per added material (a second record; sessions would link to the task, not the material); a separate "planned materials" entity (more state for the same information); storing files in IndexedDB/localStorage (size limits, and it would look like real persistence while other data resets on reload); keeping every material in To Schedule (the student couldn't choose, so "Add to Study Planner" would be meaningless).
+
 ## D-022: Study Planner: own Pointer Events drag and drop, sessions linked to materials, overlaps kept (2026-12-01)
 **Decision:**
 1. Drag and drop (panel → calendar, move, resize) is a small custom hook on **Pointer Events** (`useCalendarDrag`), not a library. Mouse and pen only; on touch screens a tap opens the form, so page scrolling keeps working. The Add/Edit form (date, start time, duration) is the keyboard and touch alternative for every drag action.

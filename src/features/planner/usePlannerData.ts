@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getAssignments } from '@/services/assignmentService'
-import { getCourseMaterials } from '@/services/courseMaterialService'
+import { getCourseMaterials, setMaterialStudyPlan } from '@/services/courseMaterialService'
 import { getCourses } from '@/services/courseService'
 import { getExams } from '@/services/examService'
 import { getProjects } from '@/services/projectService'
@@ -113,7 +113,16 @@ export function usePlannerData() {
     setData((current) => current && { ...current, tasks: current.tasks.filter((task) => task.id !== id) })
   }, [])
 
-  return { data, error, createSession, updateSession, deleteSession, addTask, deleteTask }
+  /** Takes a material off the "To Schedule" list (the material itself stays in Study Materials). */
+  const removeMaterialFromPlan = useCallback(async (id: ID): Promise<void> => {
+    const saved = await setMaterialStudyPlan(id, null)
+    setData(
+      (current) =>
+        current && { ...current, materials: current.materials.map((material) => (material.id === id ? saved : material)) },
+    )
+  }, [])
+
+  return { data, error, createSession, updateSession, deleteSession, addTask, deleteTask, removeMaterialFromPlan }
 }
 
 /** Same rule as the service: a key present with `undefined` removes an optional field. */

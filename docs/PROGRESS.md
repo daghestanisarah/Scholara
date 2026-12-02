@@ -4,22 +4,38 @@ Update this file after completing each major task. Newest entries at the top of 
 
 ## Current status
 
-**Phase:** Study Planner built → waiting for instructions.
+**Phase:** Study Materials built → waiting for instructions.
 
 ## Next up
 
 - [ ] Get logo variants from the designer (transparent bg, horizontal, icon-only for the favicon)
 - [ ] Add further UI components as pages need them and document them
-- [ ] Session changes (create/move/resize/edit/complete/delete), custom study tasks, added assignments/projects and assignment status changes are kept in memory only (reset on reload) until a backend exists
+- [ ] Session changes (create/move/resize/edit/complete/delete), custom study tasks, added assignments/projects, assignment status changes and **added materials, uploaded files and "Add to Study Planner"** are kept in memory only (reset on reload) until a backend exists
 - [ ] Student-added items: no way to edit or delete them yet; `weight`/`estimatedHours` are 0 ("not set"); exams can't be added (D-021)
-- [ ] Consider moving shared selectors/labels (`ASSIGNMENT_TYPE_LABEL`, `sessionStatusBadge`, `sessionHours`, `MATERIAL_TYPE_LABEL`, …) from `features/overview` and `features/courseDetail` to `src/lib/`, since four pages now use them
-- [ ] Study Planner follow-ups (suggestions, not started): show the class timetable (`Course.meetings`) as faint blocks so sessions avoid lectures; drag and drop on touch screens (today: tap → form); recurring sessions; move `ConfirmModal` to `components/ui/` if another page needs it; let the student edit custom tasks
-- [ ] Build the remaining pages one by one (AI Assistant, Study Materials, Notifications, Settings)
+- [ ] Consider moving shared selectors/labels (`ASSIGNMENT_TYPE_LABEL`, `sessionStatusBadge`, `sessionHours`, `MATERIAL_TYPE_LABEL`, `formatFileSize`, `CourseLabel`, …) from `features/overview`, `features/courseDetail` and `features/assignments` to `src/lib/` / `components/`, since five pages now use them
+- [ ] Study Planner follow-ups (suggestions, not started): show the class timetable (`Course.meetings`) as faint blocks so sessions avoid lectures; drag and drop on touch screens (today: tap → form); recurring sessions; let the student edit custom tasks
+- [ ] Study Materials follow-ups (suggestions, not started): summaries for uploads (needs the AI feature); Moodle sync for real files; sort options (name, course, size); upload several files at once
+- [ ] The production bundle passed 500 kB (534 kB, warning only). Consider route-level code splitting (`React.lazy` per page) — a small architectural change, ask first
+- [ ] Build the remaining pages one by one (AI Assistant, Notifications, Settings)
 - [ ] Define search behavior (scope, results UI); the top-bar search is visual only
 - [ ] Add a `ChatMessage` type + mock conversation when the AI chat page is built
 - [ ] Replace the default favicon once an icon-only logo file exists
 
 ## Done
+
+### 2026-12-02: Study Materials
+- `StudyMaterialsPage` (`/materials`) replaces the placeholder:
+  - **Header:** "Study Materials", "Keep your course resources organized in one place.", primary "Upload material".
+  - **Filters:** search (title, file name, course), course chips with material counts and course accents (a select on phones; also `?course=` in the URL), type filter (PDF, PowerPoint, Word, personal notes, links), "Clear filters", result count. Empty states for no materials, an empty course and no matches.
+  - **Library:** newest first; each row shows the format icon on the course-accent tile, title, course code + name, format, category, size or link site, date added, "From Moodle", and the Study Planner status.
+  - **Upload material** dialog: upload a file (picker or drag onto the drop zone), add a link, or write a note, for a chosen course. Files are checked for type, size, emptiness and real content (a renamed image is refused). Errors stay in the dialog and nothing is saved; it only closes after saving.
+  - **Details:** open (PDF) or download an uploaded file, open a link, read a note; facts, summary, linked study sessions. Rename/edit and delete (with confirmation) for the student's own materials; Moodle materials are read-only.
+  - **Add to Study Planner** (row button or details): estimated time plus optional priority and complexity. The material appears in the planner's To Schedule list, and sessions stay linked to it. The same dialog edits or removes it.
+- Honest storage: uploads are kept in browser memory for this tab; the upload dialog, success notice and details say a reload removes them. Mock Moodle materials have no real file, and the details say so.
+- Model (D-023): `CourseMaterial` is now a `file | link | note` union with optional `week` and `studyPlan`; 6 mock materials are on the To Schedule list at start. New services: `uploadMaterialFile`, `createLinkMaterial`, `createNoteMaterial`, `updateMaterial`, `deleteMaterial`, `setMaterialStudyPlan`, `getMaterialFile`. New `lib/materialFiles.ts`, `data/mock/uploadedFiles.ts`, `formatDate()` in `lib/dates.ts`, `materialsPath()` in `paths.ts`.
+- Study Planner: To Schedule lists materials the student added (or already scheduled) instead of all materials, uses the material's estimate/priority/complexity, links to Study Materials, and can remove a material from the list (✕). `ConfirmModal` moved to `components/ui/`.
+- Course Details: materials card handles links and notes, and "All materials" opens Study Materials filtered to the course. Nav description updated (no automatic summaries yet).
+- Tested (headless Chrome, real file selection via DevTools): Study Materials 67/67 (layout, counts, search, filters, URL filter, every upload error, PDF/Word/PowerPoint/.doc upload, drag-and-drop file, open/download the real bytes, rename, link validation + edit, notes, Moodle read-only, Add to Study Planner → appears in the planner with its estimate → scheduled via the form and linked → removed from To Schedule, delete with confirmation unlinks sessions, Course Details link, keyboard, no overflow at 1440/1280/1024/820/375 px, no console errors). Study Planner suite 62/62 (updated for the 90 min estimate on "Week 11: Dynamic Programming I"), other pages 11/11. `npm run lint` and `npm run build` pass.
 
 ### 2026-12-01: Study Planner
 - `StudyPlannerPage` (`/planner`) replaces the placeholder:

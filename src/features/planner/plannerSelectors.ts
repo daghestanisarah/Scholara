@@ -101,7 +101,8 @@ export interface PlannerSources {
 
 /**
  * Every item the student could schedule, scheduled or not:
- * - all course materials,
+ * - course materials the student added to the planner (`studyPlan`, from Study Materials)
+ *   or that a session already covers,
  * - open assignments and projects (not submitted/graded, including overdue),
  * - exams that haven't started (as revision),
  * - the student's custom tasks.
@@ -161,17 +162,22 @@ export function selectPlannerItems(sources: PlannerSources, now: Date): PlannerI
           sessionTitle: `Exam prep: ${exam.title}`,
         }),
       ),
-    ...sources.materials.map((material) =>
-      make({
-        ref: { type: 'material', id: material.id },
-        courseId: material.courseId,
-        title: material.title,
-        type: MATERIAL_PLAN[material.type].type,
-        detail: `${MATERIAL_TYPE_LABEL[material.type]} · Week ${material.week}`,
-        sessionType: MATERIAL_PLAN[material.type].sessionType,
-        sessionTitle: material.title,
-      }),
-    ),
+    ...sources.materials
+      .filter((material) => material.studyPlan || counts.has(refKey({ type: 'material', id: material.id })))
+      .map((material) =>
+        make({
+          ref: { type: 'material', id: material.id },
+          courseId: material.courseId,
+          title: material.title,
+          type: MATERIAL_PLAN[material.type].type,
+          detail: materialDetail(material),
+          estimatedMinutes: material.studyPlan?.estimatedMinutes,
+          complexity: material.studyPlan?.complexity,
+          priority: material.studyPlan?.priority,
+          sessionType: MATERIAL_PLAN[material.type].sessionType,
+          sessionTitle: material.title,
+        }),
+      ),
     ...sources.tasks.map((task) =>
       make({
         ref: { type: 'task', id: task.id },
@@ -186,6 +192,12 @@ export function selectPlannerItems(sources: PlannerSources, now: Date): PlannerI
       }),
     ),
   ]
+}
+
+/** "Lecture slides · Week 10", "Reading · Link", "Notes · Personal note" */
+function materialDetail(material: CourseMaterial): string {
+  const where = material.kind === 'link' ? 'Link' : material.kind === 'note' ? 'Personal note' : material.week ? `Week ${material.week}` : 'Uploaded'
+  return `${MATERIAL_TYPE_LABEL[material.type]} · ${where}`
 }
 
 function dueText(date: ISODateString, overdue: boolean): string {
