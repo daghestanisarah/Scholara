@@ -96,6 +96,7 @@ export const SESSION_TYPE_LABEL: Record<StudySession['type'], string> = {
   project_work: 'Project work',
   exam_prep: 'Exam prep',
   reading: 'Reading',
+  other: 'Study',
 }
 
 /** Completion status shown for a session: the stored status, or "Now" while a planned session is running. */

@@ -80,7 +80,7 @@ Badges: use the `Badge` component (`tone`: neutral · primary · success · warn
 
 ### Course accents (decorative only)
 
-A muted accent per course, from the course's `color` key in the data. Mapping in `src/lib/courseAccent.ts` (`COURSE_ACCENT[course.color]` gives `line` and `tile` classes).
+A muted accent per course, from the course's `color` key in the data. Mapping in `src/lib/courseAccent.ts` (`COURSE_ACCENT[course.color]` gives `line`, `tile` and `soft` classes).
 
 | `CourseColor` key | Accent | Line token | Soft (tile bg) token |
 |---|---|---|---|
@@ -90,7 +90,7 @@ A muted accent per course, from the course's `color` key in the data. Mapping in
 | `amber` | Warm sand | `course-sand` `#B48D5E` | `course-sand-soft` `#F8F1E7` |
 | `rose` | Dusty rose | `course-rose` `#AB7883` | `course-rose-soft` `#F7EEF0` |
 
-Use them **sparingly**: a 4px top line on a course card, or an icon tile (soft bg + accent icon). **Never for text** (they are not AA for text) and never as large backgrounds.
+Use them **sparingly**: a 4px top line on a course card, an icon tile (soft bg + accent icon), or a planner study block (soft bg + 4px accent bar, text stays `ink`). **Never for text** (they are not AA for text) and never as large backgrounds.
 
 ## Typography
 
@@ -167,6 +167,18 @@ No shadows on buttons or inputs.
 - **Stat strip:** one `Card` (`padding="none"`, accent top line) split into 3 sections (`md:grid-cols-3 md:divide-x`, stacked with `divide-y` on phones). Each section has a muted label, a key number in `text-h1` with a muted unit, and supporting text.
 - **List rows:** neutral `bg-canvas` icon tile (`size-9`), title, muted meta line, badges. Rows that have no destination are plain `li`s (no hover state), so they don't pretend to be clickable.
 - **Date tile:** small bordered tile with the weekday and day number. Today's tile is highlighted `bg-primary-50`.
+
+## Study Planner patterns
+
+- **Layout:** summary cards → from `xl`, a 10-column grid: calendar `col-span-7` (≈ 70%) + "To Schedule" panel `col-span-3` (≈ 30%), sticky under the top bar (`top-20`) with its list scrolling inside (`max-h-128`). Below `xl` the panel moves under the calendar and the calendar toolbar shows a "To schedule · N" button that jumps to it. Classes in `features/planner/plannerLayout.ts`.
+- **Summary cards:** the Assignments summary pattern in a compact form (`Card padding="sm"`, value in `text-h2`, `size-7` tile).
+- **Calendar card:** `Card padding="none"`. Toolbar: secondary `sm` buttons (‹ Today ›), the week range in `text-h3`, From/To hour selects. Grid: 56px per hour, `border-line` hour lines, 56px time gutter with `HH:00` labels (24-hour, like the rest of the app). Below `xl` the grid keeps `min-w-160` and scrolls sideways **inside the card** (never the page).
+- **Today:** header pill `bg-primary-600 text-white` on the date, column tinted `bg-primary-50/40`, and a 2px `primary-500` "now" line with a dot. Time that has passed is shaded `bg-canvas/80`.
+- **Study block:** `rounded-control`, course `soft` background + 4px accent bar, `text-xs` in `ink` (course code semibold, title, "18:00–19:30 · 1 h 30 min"); fewer lines when the block is short, full text in the accessible name/tooltip. Hover `shadow-raised`. **Completed:** white with `border-line`, muted title, green check. **Missed:** white with a dashed `warning` border and an amber icon. **Overlapping:** `ring-2 ring-warning` + warning triangle, drawn side by side. Draggable blocks use `cursor-grab`; a thin grip appears on hover at the bottom edge (`cursor-ns-resize`).
+- **Drop preview:** dashed 2px `primary-500` outline on a white block with the new times and duration; `danger` outline and "Can’t start in the past" where a drop isn't allowed. The dragged block fades to 40%. Dragging a panel item outside the calendar shows a small white chip (`shadow-overlay`) next to the pointer.
+- **To Schedule panel:** course groups are buttons with `aria-expanded` (accent dot, code, title, count `Badge`, chevron). Items are white bordered rows (`cursor-grab`, hover `border-primary-200`): grip icon, title, "CODE · detail" line (danger when overdue), badges for type, estimate, complexity/priority and "Scheduled". A ghost `CalendarPlus` icon button opens the form (the keyboard and touch alternative to dragging).
+- **Toast:** fixed bottom-right (full width on phones), `rounded-control shadow-overlay`. Success = white with a green check, disappears after 8 s; warnings/errors use the soft status background and stay until dismissed. Optional "Undo" text button in navy.
+- **Overlap warnings:** a `warning-soft` box listing the other sessions (inside the form), or a small confirm dialog ("Keep both" / Cancel) after a drag. Nothing is replaced automatically.
 
 ## Assignments patterns
 

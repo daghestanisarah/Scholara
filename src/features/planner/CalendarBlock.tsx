@@ -1,0 +1,161 @@
+import type { PointerEvent as ReactPointerEvent } from 'react'
+import { CircleAlert, CircleCheck, TriangleAlert } from 'lucide-react'
+import { COURSE_ACCENT } from '@/lib/courseAccent'
+import { cn } from '@/lib/cn'
+import { formatDuration, formatShortDate, formatTime } from '@/lib/dates'
+import type { Course, StudySession } from '@/types'
+import type { BlockPosition, Lane } from './plannerTime'
+
+const STATUS_TEXT: Record<StudySession['status'], string> = {
+  planned: 'Planned',
+  completed: 'Completed',
+  missed: 'Missed',
+}
+
+interface CalendarBlockProps {
+  session: StudySession
+  course: Course | undefined
+  position: BlockPosition
+  lane: Lane
+  minutes: number
+  overlaps: boolean
+  draggable: boolean
+  /** This block is being moved/resized: show it faded under the drop preview. */
+  dimmed: boolean
+  onOpen: (session: StudySession) => void
+  onMoveStart: (event: ReactPointerEvent, session: StudySession) => void
+  onResizeStart: (event: ReactPointerEvent, session: StudySession) => void
+}
+
+/**
+ * One study session on the calendar. Click (or Enter) opens its details; drag to move,
+ * drag the bottom edge to resize. The amount of text adapts to the block's height;
+ * the full description is always in the accessible name.
+ */
+export function CalendarBlock({
+  session,
+  course,
+  position,
+  lane,
+  minutes,
+  overlaps,
+  draggable,
+  dimmed,
+  onOpen,
+  onMoveStart,
+  onResizeStart,
+}: CalendarBlockProps) {
+  const accent = course ? COURSE_ACCENT[course.color] : null
+  const code = course?.code ?? 'Course'
+  const timeText = `${formatTime(session.start)}–${formatTime(session.end)}`
+  const label = [
+    `${code}: ${session.title}`,
+    `${formatShortDate(session.start)}, ${timeText} (${formatDuration(minutes)})`,
+    STATUS_TEXT[session.status],
+    overlaps ? 'Overlaps another session' : null,
+  ]
+    .filter(Boolean)
+    .join('. ')
+
+  const size = position.height >= 52 ? 'full' : position.height >= 34 ? 'medium' : 'small'
+  const completed = session.status === 'completed'
+  const missed = session.status === 'missed'
+
+  return (
+    <div
+      className={cn('absolute px-0.5 transition-opacity', dimmed && 'opacity-40')}
+      style={{
+        top: position.top,
+        height: position.height,
+        left: `${(lane.index / lane.count) * 100}%`,
+        width: `${100 / lane.count}%`,
+      }}
+    >
+      <button
+        type="button"
+        aria-label={label}
+        title={label}
+        aria-haspopup="dialog"
+        onClick={(event) => {
+          event.stopPropagation()
+          onOpen(session)
+        }}
+        onPointerDown={draggable ? (event) => onMoveStart(event, session) : undefined}
+        className={cn(
+          'group flex h-full w-full overflow-hidden border text-left text-xs leading-4 transition-shadow hover:shadow-raised',
+          !position.clippedTop && 'rounded-t-control',
+          !position.clippedBottom && 'rounded-b-control',
+          draggable ? 'cursor-grab' : 'cursor-pointer',
+          completed
+            ? 'border-line bg-surface'
+            : missed
+              ? 'border-dashed border-warning bg-surface'
+              : cn('border-transparent', accent?.soft ?? 'bg-canvas'),
+          overlaps && 'ring-2 ring-warning ring-inset',
+        )}
+      >
+        <span aria-hidden="true" className={cn('w-1 shrink-0', accent?.line ?? 'bg-line-strong', completed && 'opacity-50')} />
+        <span className={cn('min-w-0 flex-1 px-1.5', size === 'small' ? 'py-0' : 'py-0.5')}>
+          {size === 'small' ? (
+            <span className="flex items-center gap-1 truncate">
+              <StatusIcon status={session.status} overlaps={overlaps} />
+              <span className="font-semibold text-ink">{code}</span>
+              <span className={cn('truncate', completed ? 'text-ink-muted' : 'text-ink')}>{session.title}</span>
+            </span>
+          ) : (
+            <>
+              <span className="flex items-center gap-1">
+                <span className="truncate font-semibold text-ink">{code}</span>
+                {size === 'medium' && <span className="truncate text-ink-muted tabular-nums">· {timeText}</span>}
+                <span className="ml-auto flex shrink-0 items-center gap-0.5">
+                  <StatusIcon status={session.status} overlaps={overlaps} />
+                </span>
+              </span>
+              <span
+                className={cn(
+                  'font-medium',
+                  position.height >= 84 ? 'line-clamp-2' : 'block truncate',
+                  completed ? 'text-ink-muted' : 'text-ink',
+                )}
+              >
+                {session.title}
+              </span>
+              {size === 'full' && (
+                <span className="block truncate text-ink-muted tabular-nums">
+                  {timeText} · {formatDuration(minutes)}
+                </span>
+              )}
+              {position.height >= 100 && (
+                <span className={cn('block truncate', completed ? 'text-success' : missed ? 'text-warning' : 'text-ink-muted')}>
+                  {STATUS_TEXT[session.status]}
+                </span>
+              )}
+            </>
+          )}
+        </span>
+      </button>
+
+      {draggable && !position.clippedBottom && (
+        // Mouse/pen only; the keyboard alternative is the Duration field in the edit form
+        <div
+          aria-hidden="true"
+          onPointerDown={(event) => onResizeStart(event, session)}
+          onClick={(event) => event.stopPropagation()} // a click without dragging must not open "Add session"
+          className="group/resize absolute inset-x-1 bottom-0 flex h-2 cursor-ns-resize items-end justify-center pb-0.5"
+        >
+          <span className="h-0.5 w-6 rounded-full transition-colors group-hover/resize:bg-ink-muted" />
+        </div>
+      )}
+    </div>
+  )
+}
+
+function StatusIcon({ status, overlaps }: { status: StudySession['status']; overlaps: boolean }) {
+  return (
+    <>
+      {overlaps && <TriangleAlert aria-hidden="true" className="size-3 shrink-0 text-warning" />}
+      {status === 'completed' && <CircleCheck aria-hidden="true" className="size-3 shrink-0 text-success" />}
+      {status === 'missed' && <CircleAlert aria-hidden="true" className="size-3 shrink-0 text-warning" />}
+    </>
+  )
+}

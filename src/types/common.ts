@@ -37,8 +37,13 @@ export type TaskStatus = 'not_started' | 'in_progress' | 'submitted' | 'graded'
 /** The statuses a student can set themselves. "graded" is set by the instructor only. */
 export type StudentTaskStatus = Exclude<TaskStatus, 'graded'>
 
-/** Points to an assignment, project or exam (used by study sessions and notifications). */
+/**
+ * Points to an assignment, project, exam, course material or custom study task
+ * (used by study sessions and notifications).
+ */
 export type RelatedItem =
   | { type: 'assignment'; id: ID }
   | { type: 'project'; id: ID }
   | { type: 'exam'; id: ID }
+  | { type: 'material'; id: ID }
+  | { type: 'task'; id: ID }

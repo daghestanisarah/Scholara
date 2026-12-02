@@ -25,6 +25,13 @@ export function startOfWeek(value: ISODateString | Date): Date {
   return date
 }
 
+/** A new date `days` calendar days after `value` (negative = before), same time of day. */
+export function addDays(value: ISODateString | Date, days: number): Date {
+  const date = new Date(toDate(value))
+  date.setDate(date.getDate() + days)
+  return date
+}
+
 export function isSameDay(a: ISODateString | Date, b: ISODateString | Date): boolean {
   return startOfDay(a).getTime() === startOfDay(b).getTime()
 }
@@ -40,6 +47,14 @@ export function calendarDaysBetween(from: ISODateString | Date, to: ISODateStrin
 /** Duration in hours between two date-times. */
 export function hoursBetween(start: ISODateString | Date, end: ISODateString | Date): number {
   return (toDate(end).getTime() - toDate(start).getTime()) / 3_600_000
+}
+
+/** 45 → "45 min", 60 → "1 h", 90 → "1 h 30 min" */
+export function formatDuration(minutes: number): string {
+  const hours = Math.floor(minutes / 60)
+  const rest = Math.round(minutes % 60)
+  if (hours === 0) return `${rest} min`
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`
 }
 
 /** "10:00" */

@@ -1,17 +1,510 @@
-import { PlaceholderPage } from '@/components/layout/PlaceholderPage'
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { CircleAlert, CircleCheck, Plus, TriangleAlert, X } from 'lucide-react'
+import { PageHeader } from '@/components/layout/PageHeader'
+import { Button } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { buildCourseLookup, statusWhenNotCompleted } from '@/features/overview/overviewSelectors'
+import { ConfirmModal } from '@/features/planner/ConfirmModal'
+import { CustomTaskModal } from '@/features/planner/CustomTaskModal'
+import { PLANNER_GRID, PLANNER_MAIN, PLANNER_SIDE } from '@/features/planner/plannerLayout'
+import {
+  defaultSessionMinutes,
+  groupItemsByCourse,
+  matchesItemFilters,
+  NO_ITEM_FILTERS,
+  refKey,
+  selectPlannerItems,
+  selectWeekSummary,
+  sessionsInWeek,
+  statusAfterReschedule,
+  type ItemFilters,
+  type PlannerItem,
+} from '@/features/planner/plannerSelectors'
+import { PlannerSkeleton } from '@/features/planner/PlannerSkeleton'
+import { PlannerSummary } from '@/features/planner/PlannerSummary'
+import {
+  blockPosition,
+  dayIndexInWeek,
+  DEFAULT_HOUR_RANGE,
+  durationMinutes,
+  findConflicts,
+  formatWeekRange,
+  HOUR_HEIGHT_PX,
+  minutesOfDay,
+  overlappingIds,
+  weekDays,
+  type HourRange,
+} from '@/features/planner/plannerTime'
+import { SessionDetailsModal } from '@/features/planner/SessionDetailsModal'
+import { newSessionValues, sessionToValues, type SessionFormValues } from '@/features/planner/sessionForm'
+import { SessionFormModal } from '@/features/planner/SessionFormModal'
+import { ToSchedulePanel } from '@/features/planner/ToSchedulePanel'
+import { useCalendarDrag, type DropResult } from '@/features/planner/useCalendarDrag'
+import { usePlannerData } from '@/features/planner/usePlannerData'
+import { WeekCalendar } from '@/features/planner/WeekCalendar'
+import { useNow } from '@/hooks/useNow'
+import { COURSE_ACCENT } from '@/lib/courseAccent'
+import { cn } from '@/lib/cn'
+import { addDays, formatDuration, formatShortDate, formatTime, startOfDay, startOfWeek } from '@/lib/dates'
 import { NAV } from '@/routes/navigation'
+import type { NewStudySessionInput } from '@/services/studySessionService'
+import type { ID, StudySession } from '@/types'
 
-/** Study Planner (temporary placeholder until this section is built). */
+const PANEL_HEADING_ID = 'to-schedule'
+/** Success messages disappear after this long (warnings and errors stay until closed). */
+const FEEDBACK_TIMEOUT_MS = 8000
+
+interface Feedback {
+  id: number
+  tone: 'success' | 'warning' | 'danger'
+  message: string
+  /** Offered after a drag, so a slip of the mouse is easy to reverse. */
+  undo?: () => Promise<unknown>
+}
+
+interface FormState {
+  open: boolean
+  /** Set when editing an existing session. */
+  session?: StudySession
+  values: SessionFormValues
+}
+
+/** "Tue 1 Dec, 18:00–19:30" */
+function describeTime(start: Date | string, end: Date | string): string {
+  return `${formatShortDate(start)}, ${formatTime(start)}–${formatTime(end)}`
+}
+
+/** The day a new session starts on: today when the shown week includes it, else the week's Monday (or today for past weeks). */
+function defaultDay(weekStart: Date, now: Date): Date {
+  if (dayIndexInWeek(now, weekStart) !== -1 || weekStart < now) return startOfDay(now)
+  return weekStart
+}
+
+/** Study Planner: a weekly calendar with drag-and-drop study sessions and a "To Schedule" panel. */
 export default function StudyPlannerPage() {
-  return (
-    <PlaceholderPage
-      page={NAV.planner}
-      plannedFeatures={[
-        'Weekly calendar combining your classes and study sessions',
-        'Automatically generated sessions based on deadlines and your preferences',
-        'Mark sessions as completed and reschedule missed ones',
-        'Daily and weekly study-hour goals',
-      ]}
+  const now = useNow()
+  const { data, error, createSession, updateSession, deleteSession, addTask, deleteTask } = usePlannerData()
+
+  const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()))
+  const [range, setRange] = useState<HourRange>(DEFAULT_HOUR_RANGE)
+  const [filters, setFilters] = useState<ItemFilters>(NO_ITEM_FILTERS)
+  const [form, setForm] = useState<FormState>({ open: false, values: newSessionValues({}) })
+  /** Changes every time the form opens, so it starts from fresh values. */
+  const [formKey, setFormKey] = useState(0)
+  const [detailsId, setDetailsId] = useState<ID | null>(null)
+  const [taskFormOpen, setTaskFormOpen] = useState(false)
+  const [taskFormKey, setTaskFormKey] = useState(0)
+  const [pendingDrop, setPendingDrop] = useState<{ result: DropResult; conflicts: StudySession[] } | null>(null)
+  const [taskToDelete, setTaskToDelete] = useState<PlannerItem | null>(null)
+  const [feedback, setFeedbackState] = useState<Feedback | null>(null)
+  const feedbackCount = useRef(0)
+  const gridRef = useRef<HTMLDivElement>(null)
+
+  const setFeedback = (next: Omit<Feedback, 'id'> | null) =>
+    setFeedbackState(next && { ...next, id: ++feedbackCount.current })
+
+  useEffect(() => {
+    if (feedback?.tone !== 'success') return
+    const timer = window.setTimeout(() => setFeedbackState(null), FEEDBACK_TIMEOUT_MS)
+    return () => window.clearTimeout(timer)
+  }, [feedback])
+
+  const days = useMemo(() => weekDays(weekStart), [weekStart])
+  const courseLookup = useMemo(() => buildCourseLookup(data?.courses ?? []), [data?.courses])
+  const items = useMemo(() => (data ? selectPlannerItems(data, now) : []), [data, now])
+  const weekSessions = useMemo(() => (data ? sessionsInWeek(data.sessions, weekStart) : []), [data, weekStart])
+  const overlapIds = useMemo(() => overlappingIds(weekSessions), [weekSessions])
+
+  const { drag, begin } = useCalendarDrag({
+    gridRef,
+    days,
+    range,
+    now,
+    onDrop: handleDrop,
+    onInvalidDrop: () =>
+      setFeedback({ tone: 'warning', message: 'Study sessions can’t start in the past. Drop it at a later time.' }),
+  })
+
+  // ── Drag and drop ───────────────────────────────────────────────────
+
+  function handleDrop(result: DropResult) {
+    if (!data) return
+    const { source, start, end } = result
+    if (
+      source.kind !== 'item' &&
+      start.getTime() === new Date(source.session.start).getTime() &&
+      end.getTime() === new Date(source.session.end).getTime()
+    ) {
+      return // dropped where it was
+    }
+    const conflicts = findConflicts({ id: source.kind === 'item' ? undefined : source.session.id, start, end }, data.sessions)
+    if (conflicts.length > 0) setPendingDrop({ result, conflicts })
+    else void applyDrop(result)
+  }
+
+  async function applyDrop({ source, start, end }: DropResult) {
+    try {
+      if (source.kind === 'item') {
+        const { item } = source
+        const saved = await createSession({
+          courseId: item.courseId,
+          title: item.sessionTitle,
+          type: item.sessionType,
+          start: start.toISOString(),
+          end: end.toISOString(),
+          relatedTo: item.ref,
+        })
+        setFeedback({
+          tone: 'success',
+          message: `Scheduled “${item.title}” for ${describeTime(start, end)}.`,
+          undo: () => deleteSession(saved.id),
+        })
+      } else {
+        const { session } = source
+        const previous = { start: session.start, end: session.end, status: session.status }
+        await updateSession(session.id, {
+          start: start.toISOString(),
+          end: end.toISOString(),
+          status: statusAfterReschedule(session, end, now),
+        })
+        const minutes = Math.round((end.getTime() - start.getTime()) / 60_000)
+        setFeedback({
+          tone: 'success',
+          message:
+            source.kind === 'move'
+              ? `Moved “${session.title}” to ${describeTime(start, end)}.`
+              : `“${session.title}” now lasts ${formatDuration(minutes)} (${formatTime(start)}–${formatTime(end)}).`,
+          undo: () => updateSession(session.id, previous),
+        })
+      }
+    } catch {
+      setFeedback({ tone: 'danger', message: 'The change could not be saved. Please try again.' })
+    }
+  }
+
+  const startMove = (event: ReactPointerEvent, session: StudySession) => {
+    // Remember where the block was grabbed, so it doesn't jump under the pointer
+    const rect = event.currentTarget.getBoundingClientRect()
+    const startMinutes = minutesOfDay(session.start)
+    const visibleStart = blockPosition(startMinutes, durationMinutes(session), range)?.clippedTop
+      ? range.startHour * 60
+      : startMinutes
+    const grabOffsetMinutes = visibleStart - startMinutes + ((event.clientY - rect.top) / HOUR_HEIGHT_PX) * 60
+    begin(event, { kind: 'move', session, grabOffsetMinutes })
+  }
+
+  const startResize = (event: ReactPointerEvent, session: StudySession) => {
+    event.stopPropagation()
+    begin(event, { kind: 'resize', session })
+  }
+
+  const startItemDrag = (event: ReactPointerEvent, item: PlannerItem) =>
+    begin(event, { kind: 'item', item, minutes: defaultSessionMinutes(item) })
+
+  // ── Forms ───────────────────────────────────────────────────────────
+
+  const openCreate = (prefill: Parameters<typeof newSessionValues>[0]) => {
+    setFormKey((key) => key + 1)
+    setForm({ open: true, values: newSessionValues(prefill) })
+  }
+
+  const openEdit = (session: StudySession) => {
+    setDetailsId(null)
+    setFormKey((key) => key + 1)
+    setForm({ open: true, session, values: sessionToValues(session) })
+  }
+
+  const closeForm = () => setForm((current) => ({ ...current, open: false }))
+
+  const handleFormSubmit = async (input: NewStudySessionInput) => {
+    const original = form.session
+    if (original) {
+      await updateSession(original.id, { ...input, status: statusAfterReschedule(original, new Date(input.end), now) })
+      setFeedback({ tone: 'success', message: `Saved “${input.title}” for ${describeTime(input.start, input.end)}.` })
+    } else {
+      await createSession(input)
+      setFeedback({ tone: 'success', message: `Added “${input.title}” on ${describeTime(input.start, input.end)}.` })
+    }
+    closeForm()
+    setWeekStart(startOfWeek(input.start)) // show the week the session is in
+  }
+
+  const toggleCompleted = async (session: StudySession) => {
+    const completing = session.status !== 'completed'
+    await updateSession(session.id, { status: completing ? 'completed' : statusWhenNotCompleted(session, now) })
+    setFeedback({
+      tone: 'success',
+      message: completing ? `Marked “${session.title}” as completed.` : `“${session.title}” is no longer marked completed.`,
+    })
+  }
+
+  const handleDelete = async (session: StudySession) => {
+    await deleteSession(session.id)
+    setDetailsId(null)
+    setFeedback({ tone: 'success', message: `Deleted “${session.title}”.` })
+  }
+
+  const runUndo = async (undo: () => Promise<unknown>) => {
+    try {
+      await undo()
+      setFeedback({ tone: 'success', message: 'Change undone.' })
+    } catch {
+      setFeedback({ tone: 'danger', message: 'The change could not be undone. Please try again.' })
+    }
+  }
+
+  // ── Render ──────────────────────────────────────────────────────────
+
+  const header = (
+    <PageHeader
+      title={NAV.planner.label}
+      description="Plan your study sessions around your schedule."
+      actions={
+        <Button icon={Plus} onClick={() => openCreate({ day: defaultDay(weekStart, now) })} disabled={!data}>
+          Add session
+        </Button>
+      }
     />
+  )
+
+  if (error) {
+    return (
+      <>
+        {header}
+        <Card>
+          <EmptyState icon={CircleAlert} title="Something went wrong" description={error} />
+        </Card>
+      </>
+    )
+  }
+
+  if (!data) {
+    return (
+      <>
+        {header}
+        <PlannerSkeleton />
+      </>
+    )
+  }
+
+  const isCurrentWeek = dayIndexInWeek(now, weekStart) !== -1
+  const unscheduledCount = items.filter((item) => item.scheduledCount === 0).length
+  const groups = groupItemsByCourse(
+    items.filter((item) => matchesItemFilters(item, filters, courseLookup.get(item.courseId))),
+    data.courses,
+  )
+  const selected = data.sessions.find((session) => session.id === detailsId)
+  const selectedLink = selected?.relatedTo ? refKey(selected.relatedTo) : null
+  const draggedItem = drag?.source.kind === 'item' ? drag.source.item : null
+
+  return (
+    <>
+      {header}
+
+      <PlannerSummary
+        summary={selectWeekSummary(weekSessions)}
+        weekLabel={isCurrentWeek ? 'This week' : formatWeekRange(weekStart)}
+      />
+
+      <div className={PLANNER_GRID}>
+        <div className={PLANNER_MAIN}>
+          <WeekCalendar
+            weekStart={weekStart}
+            days={days}
+            sessions={weekSessions}
+            courses={courseLookup}
+            overlapIds={overlapIds}
+            now={now}
+            range={range}
+            onRangeChange={setRange}
+            onPreviousWeek={() => setWeekStart((current) => addDays(current, -7))}
+            onNextWeek={() => setWeekStart((current) => addDays(current, 7))}
+            onToday={() => setWeekStart(startOfWeek(now))}
+            gridRef={gridRef}
+            drag={drag}
+            onSessionOpen={(session) => setDetailsId(session.id)}
+            onMoveStart={startMove}
+            onResizeStart={startResize}
+            onSlotClick={(day, startMinutes) => openCreate({ day, startMinutes })}
+            toScheduleCount={unscheduledCount}
+            onShowToSchedule={() => {
+              const heading = document.getElementById(PANEL_HEADING_ID)
+              heading?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              heading?.focus({ preventScroll: true })
+            }}
+          />
+        </div>
+
+        <aside className={PLANNER_SIDE} aria-labelledby={PANEL_HEADING_ID}>
+          <ToSchedulePanel
+            id={PANEL_HEADING_ID}
+            groups={groups}
+            unscheduledCount={unscheduledCount}
+            filters={filters}
+            onFiltersChange={setFilters}
+            draggingKey={draggedItem?.key ?? null}
+            onItemDragStart={startItemDrag}
+            onSchedule={(item) => openCreate({ item, day: defaultDay(weekStart, now) })}
+            onAddTask={() => {
+              setTaskFormKey((key) => key + 1)
+              setTaskFormOpen(true)
+            }}
+            onDeleteTask={setTaskToDelete}
+          />
+        </aside>
+      </div>
+
+      {/* Follows the pointer while an item is dragged outside the calendar */}
+      {draggedItem && drag && !drag.target && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed z-50 flex max-w-64 items-center gap-2 rounded-control border border-line bg-surface px-3 py-2 text-xs shadow-overlay"
+          style={{ left: drag.pointer.x + 12, top: drag.pointer.y + 12 }}
+        >
+          <span
+            className={cn(
+              'h-6 w-1 shrink-0 rounded-full',
+              COURSE_ACCENT[courseLookup.get(draggedItem.courseId)?.color ?? 'sky'].line,
+            )}
+          />
+          <span className="min-w-0">
+            <span className="block truncate font-medium text-ink">{draggedItem.title}</span>
+            <span className="block text-ink-muted">
+              {formatDuration(defaultSessionMinutes(draggedItem))} · drop on the calendar
+            </span>
+          </span>
+        </div>
+      )}
+
+      {feedback && (
+        <div
+          role={feedback.tone === 'success' ? 'status' : 'alert'}
+          className={cn(
+            'fixed inset-x-4 bottom-4 z-40 flex items-start gap-3 rounded-control border px-4 py-3 text-sm shadow-overlay sm:right-6 sm:left-auto sm:max-w-md',
+            feedback.tone === 'success' && 'border-success-soft bg-surface text-ink',
+            feedback.tone === 'warning' && 'border-warning-soft bg-warning-soft text-warning',
+            feedback.tone === 'danger' && 'border-danger-soft bg-danger-soft text-danger',
+          )}
+        >
+          {feedback.tone === 'success' ? (
+            <CircleCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success" />
+          ) : (
+            <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          )}
+          <p className="min-w-0 flex-1">{feedback.message}</p>
+          {feedback.undo && (
+            <button
+              type="button"
+              onClick={() => feedback.undo && void runUndo(feedback.undo)}
+              className="shrink-0 rounded-md px-1.5 font-medium text-primary-600 transition-colors hover:bg-primary-50 hover:text-primary-700"
+            >
+              Undo
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label="Dismiss"
+            onClick={() => setFeedback(null)}
+            className="shrink-0 rounded-md p-0.5 transition-colors hover:bg-canvas"
+          >
+            <X aria-hidden="true" className="size-4" />
+          </button>
+        </div>
+      )}
+
+      <SessionFormModal
+        key={formKey}
+        open={form.open}
+        onClose={closeForm}
+        session={form.session}
+        initialValues={form.values}
+        courses={data.courses}
+        courseLookup={courseLookup}
+        items={items}
+        sessions={data.sessions}
+        now={now}
+        onSubmit={handleFormSubmit}
+      />
+
+      <SessionDetailsModal
+        session={selected}
+        courses={courseLookup}
+        linkedItem={items.find((item) => item.key === selectedLink)}
+        conflicts={selected ? findConflicts(selected, data.sessions) : []}
+        now={now}
+        onClose={() => setDetailsId(null)}
+        onEdit={openEdit}
+        onToggleCompleted={toggleCompleted}
+        onDelete={handleDelete}
+      />
+
+      <CustomTaskModal
+        key={`task-${taskFormKey}`}
+        open={taskFormOpen}
+        onClose={() => setTaskFormOpen(false)}
+        courses={data.courses}
+        onSubmit={async (input) => {
+          await addTask(input)
+          setTaskFormOpen(false)
+          setFilters(NO_ITEM_FILTERS) // make sure the new task is visible
+          setFeedback({ tone: 'success', message: `Added “${input.title}” to To Schedule.` })
+        }}
+      />
+
+      <ConfirmModal
+        open={pendingDrop !== null}
+        title="This overlaps another session"
+        confirmLabel="Keep both"
+        onCancel={() => setPendingDrop(null)}
+        onConfirm={async () => {
+          if (!pendingDrop) return
+          await applyDrop(pendingDrop.result)
+          setPendingDrop(null)
+        }}
+      >
+        {pendingDrop && (
+          <>
+            <p>
+              {describeTime(pendingDrop.result.start, pendingDrop.result.end)} overlaps with:
+            </p>
+            <ul className="list-disc space-y-0.5 pl-5">
+              {pendingDrop.conflicts.map((conflict) => (
+                <li key={conflict.id}>
+                  {courseLookup.get(conflict.courseId)?.code} · {conflict.title} ({formatTime(conflict.start)}–
+                  {formatTime(conflict.end)})
+                </li>
+              ))}
+            </ul>
+            <p className="text-ink-muted">
+              Nothing is replaced: both sessions stay in your plan and are marked as overlapping. Choose Cancel to leave
+              everything as it was.
+            </p>
+          </>
+        )}
+      </ConfirmModal>
+
+      <ConfirmModal
+        open={taskToDelete !== null}
+        title="Delete this task?"
+        confirmLabel="Delete task"
+        confirmVariant="danger"
+        onCancel={() => setTaskToDelete(null)}
+        onConfirm={async () => {
+          if (!taskToDelete) return
+          try {
+            await deleteTask(taskToDelete.ref.id)
+            setFeedback({ tone: 'success', message: `Deleted “${taskToDelete.title}”.` })
+          } catch {
+            setFeedback({ tone: 'danger', message: 'The task could not be deleted. Please try again.' })
+          }
+          setTaskToDelete(null)
+        }}
+      >
+        <p>
+          “{taskToDelete?.title}” will be removed from To Schedule. This can’t be undone.
+        </p>
+      </ConfirmModal>
+    </>
   )
 }

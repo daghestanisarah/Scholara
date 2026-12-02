@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## D-022: Study Planner: own Pointer Events drag and drop, sessions linked to materials, overlaps kept (2026-12-01)
+**Decision:**
+1. Drag and drop (panel → calendar, move, resize) is a small custom hook on **Pointer Events** (`useCalendarDrag`), not a library. Mouse and pen only; on touch screens a tap opens the form, so page scrolling keeps working. The Add/Edit form (date, start time, duration) is the keyboard and touch alternative for every drag action.
+2. `RelatedItem` gains `material` and `task`, so a session can say what it studies. An item counts as "scheduled" when a session points at it. The existing sessions `ss-01` and `ss-13` (which already reviewed specific slides by title) now link to those slides; no sessions were added.
+3. New entity `StudyTask` (custom study tasks) with `studyTaskService` (in-memory mock, starts empty), and `StudySessionType` gains `other` (label "Study") for sessions with a custom topic.
+4. New write services `createStudySession`, `updateStudySession`, `deleteStudySession`. Like the earlier writes, they change the in-memory mock, so the Overview, My Courses and Course Details pick up the changes until reload.
+5. Overlaps are allowed but never silent: the student confirms ("Keep both") or picks another time, and overlapping blocks are drawn side by side with a warning.
+6. Sessions can't start in the past; completed sessions are locked on the calendar (form only); a missed session moved to the future becomes planned.
+**Why:** Drag and drop on a time grid needs our own maths (snapping, day/time from coordinates, resizing) even with a library; `@dnd-kit` would add a dependency without removing that work. Native HTML5 drag and drop can't resize and gives poor previews. Linking sessions to items prevents duplicates without copying records. Keeping overlaps (with a warning) never deletes or replaces the student's data.
+**Alternatives considered:** `@dnd-kit/core` or `react-dnd` (extra dependency, still custom grid logic); HTML5 drag and drop (no resize, no touch); blocking overlaps entirely (too strict, e.g. a short review inside a long block); a separate "scheduled" flag on materials (would duplicate what the sessions already say).
+
 ## D-021: Assignments page: one derived list, in-memory writes, native `<dialog>` modal (2026-11-30)
 **Decision:**
 1. Assignments, projects and exams are shown as one list of derived items (`toAssessmentItems`); no records are copied. Filter categories: Assignment (homework/problem set/lab/report), Quiz (quiz-type assignments and quiz exams), Project, Exam (midterm/final).

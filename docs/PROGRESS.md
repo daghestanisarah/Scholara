@@ -4,22 +4,44 @@ Update this file after completing each major task. Newest entries at the top of 
 
 ## Current status
 
-**Phase:** Assignments page built → waiting for instructions.
+**Phase:** Study Planner built → waiting for instructions.
 
 ## Next up
 
 - [ ] Get logo variants from the designer (transparent bg, horizontal, icon-only for the favicon)
 - [ ] Add further UI components as pages need them and document them
-- [ ] Mock data gap: the schedule has only 1–2 study sessions per day (Overview fills with "Coming up"); consider adding sessions when the Study Planner is built
-- [ ] Session completion, added assignments/projects and assignment status changes are kept in memory only (reset on reload) until a backend exists
+- [ ] Session changes (create/move/resize/edit/complete/delete), custom study tasks, added assignments/projects and assignment status changes are kept in memory only (reset on reload) until a backend exists
 - [ ] Student-added items: no way to edit or delete them yet; `weight`/`estimatedHours` are 0 ("not set"); exams can't be added (D-021)
-- [ ] Consider moving shared selectors/labels (`ASSIGNMENT_TYPE_LABEL`, `sessionStatusBadge`, …) from `features/overview` and `features/courseDetail` to `src/lib/`, since three pages now use them
-- [ ] Build the remaining pages one by one (Study Planner, AI Assistant, Study Materials, Notifications, Settings)
+- [ ] Consider moving shared selectors/labels (`ASSIGNMENT_TYPE_LABEL`, `sessionStatusBadge`, `sessionHours`, `MATERIAL_TYPE_LABEL`, …) from `features/overview` and `features/courseDetail` to `src/lib/`, since four pages now use them
+- [ ] Study Planner follow-ups (suggestions, not started): show the class timetable (`Course.meetings`) as faint blocks so sessions avoid lectures; drag and drop on touch screens (today: tap → form); recurring sessions; move `ConfirmModal` to `components/ui/` if another page needs it; let the student edit custom tasks
+- [ ] Build the remaining pages one by one (AI Assistant, Study Materials, Notifications, Settings)
 - [ ] Define search behavior (scope, results UI); the top-bar search is visual only
 - [ ] Add a `ChatMessage` type + mock conversation when the AI chat page is built
 - [ ] Replace the default favicon once an icon-only logo file exists
 
 ## Done
+
+### 2026-12-01: Study Planner
+- `StudyPlannerPage` (`/planner`) replaces the placeholder:
+  - **Header:** "Study Planner", "Plan your study sessions around your schedule.", primary "Add session".
+  - **Weekly summary:** Planned, Completed, Remaining (+ missed hours) and Sessions for the week shown, calculated from the session records. Completed uses the Overview's rule, so the totals match.
+  - **Weekly calendar** (≈ 70% from `xl`): Mon–Sun, 07:00–22:00 by default (From/To selects, "Show all hours" when a session is hidden), ‹ Today › navigation, today highlighted with a "now" line, past time shaded. Blocks show course code, title, times, duration and status in muted course colors. Completed, missed and overlapping sessions each look different.
+  - **Drag and drop:** drag a To Schedule item onto a day/time, move a block, resize its bottom edge. 15-min snapping, a live drop preview (red where not allowed), edge auto-scroll, Escape cancels, Undo toast. Drops that would overlap ask "Keep both / Cancel"; starts in the past are refused.
+  - **To Schedule panel** (≈ 30%, sticky): real materials, open assignments/projects, upcoming exams (as Revision) and custom tasks, grouped by course (collapsible), with type, estimate, complexity/priority and due/overdue info. Search, type filter, "Show scheduled", Add task, a Schedule button per item, delete for unscheduled custom tasks. Items disappear once a session links to them.
+  - **Forms:** clicking an empty slot (or Add session / Schedule) opens Add Study Session (course, material or own topic, date, start time, duration, notes) with validation and a live overlap warning ("Save anyway"). Clicking a block opens details: mark completed / not completed, Edit (or Reschedule for missed), Delete with confirmation.
+  - Responsive: below `xl` the panel moves under the calendar (with a jump button) and the calendar scrolls sideways inside its card.
+- Data: `RelatedItem` + `material`/`task`; new `StudyTask` type, `studyTasks` mock (empty) and `studyTaskService`; `StudySessionType` + `other`; services `createStudySession`, `updateStudySession`, `deleteStudySession`. `ss-01`/`ss-13` now link to the slides they review. Helpers `addDays`, `formatDuration`; `COURSE_ACCENT[…].soft`; `SESSION_TYPE_LABEL.other`.
+- New: `src/features/planner/` (2 hooks, 3 logic files, 9 components, layout). **No new dependencies** (own Pointer Events drag and drop, D-022).
+- Docs: ARCHITECTURE (route, services, data model, Study Planner feature, mock data), DESIGN_SYSTEM (Study Planner patterns, accent `soft`), DECISIONS D-022.
+- Verified: `npm run lint` ✅, `npm run build` ✅. Headless-Chrome test with real mouse events, 62/62 checks ✅:
+  - Summary equals an independent recount from the services (17 h planned / 4 h completed / 12 h remaining / 13 sessions this week); every session drawn; next week recalculates.
+  - Dragged "Week 11: Dynamic Programming I" to next Wed 10:00 → 10:00–11:00 session linked to the slides, item left the panel, preview shown while dragging. Moved it to Thu 14:00 (duration kept), resized to 15:30 (planned hours +0.5).
+  - Overlap: drop onto Mon 18:30 → dialog listing the other session; Cancel changes nothing; Keep both keeps both (notice, rings, label); Undo restores. Drop into the past → red preview, refused with a warning. A drag never opens details afterwards. Escape cancels a drag.
+  - Completing a current-week session added 1.5 h to Completed; the Overview then showed the same CS315 hours and the same total (5.5 h). Changes persisted after leaving and returning.
+  - Add form from an empty slot (date + 09:00 prefilled), errors for empty fields, past start and past-midnight end; created a custom-topic session with notes. Edit moved it to Sat 13:00–15:00 and cleared notes; editing into an overlap shows the warning and "Save anyway". Complete → not completed → delete (with confirmation).
+  - Schedule button prefills course/material/topic (2 h from the 2 h estimate); scheduled items move to "Already scheduled" in the form and show under "Show scheduled". Search, no-results + Clear, type filter, collapse/expand. Custom task: validation, badges, delete with confirmation, drag → 45-min session.
+  - Keyboard: Enter on a block opens details, Escape closes and unlocks scroll. Hour range hides/shows sessions.
+  - No horizontal page overflow at 1440, 1280, 1024, 820 and 375px; at 375px the "To schedule" button jumps to the panel and the form fits. Overview, My Courses, all 5 Course Details pages and Assignments still render; Lab 6 still lists its session. No console errors.
 
 ### 2026-11-30: Assignments page
 - `AssignmentsPage` (`/assignments`) replaces the placeholder:
