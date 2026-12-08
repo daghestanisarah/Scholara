@@ -12,6 +12,7 @@ import { CoursesToolbar } from '@/features/courses/CoursesToolbar'
 import { useCoursesData } from '@/features/courses/useCoursesData'
 import { buildCourseLookup, selectCourseWeek } from '@/features/overview/overviewSelectors'
 import { useNow } from '@/hooks/useNow'
+import { useSearchQueryParam } from '@/hooks/useSearchQueryParam'
 import { pluralize } from '@/lib/academics'
 import { NAV } from '@/routes/navigation'
 
@@ -21,6 +22,11 @@ export default function CoursesPage() {
   const { data, error } = useCoursesData()
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<CourseFilter>('all')
+  // Opened from the top-bar search's "See all" (`?q=`): search for it with nothing else hiding results
+  useSearchQueryParam((linkedQuery) => {
+    setQuery(linkedQuery)
+    setFilter('all')
+  })
 
   // One item per course, built with the same rules as the Overview's "This week by course"
   const items = useMemo(() => {

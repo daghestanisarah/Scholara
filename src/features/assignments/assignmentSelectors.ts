@@ -3,9 +3,11 @@
  * turned into one list item shape; nothing is copied or stored. Status,
  * "overdue", "due soon" and all counts are derived from the records and the time.
  */
+import { ClipboardList, FolderKanban, GraduationCap, ListChecks, type LucideIcon } from 'lucide-react'
 import type { BadgeTone } from '@/components/ui/Badge'
 import { ASSIGNMENT_TYPE_LABEL, EXAM_TYPE_LABEL } from '@/features/overview/overviewSelectors'
 import { isOverdue } from '@/lib/academics'
+import { matchesQuery, searchText } from '@/lib/search'
 import { calendarDaysBetween, formatDueIn, formatShortDate, formatTime } from '@/lib/dates'
 import type {
   Assignment,
@@ -32,6 +34,14 @@ export const ASSESSMENT_CATEGORY_LABEL: Record<AssessmentCategory, string> = {
   project: 'Project',
   quiz: 'Quiz',
   exam: 'Exam',
+}
+
+/** Icon per category (list rows and the top-bar search). */
+export const ASSESSMENT_CATEGORY_ICON: Record<AssessmentCategory, LucideIcon> = {
+  assignment: ClipboardList,
+  project: FolderKanban,
+  quiz: ListChecks,
+  exam: GraduationCap,
 }
 
 // ── Status ────────────────────────────────────────────────────────────
@@ -234,12 +244,15 @@ export function hasActiveFilters(filters: AssessmentFilters): boolean {
   return filters.query.trim() !== '' || filters.courseId !== 'all' || filters.category !== 'all'
 }
 
-/** Title search (every typed word must appear, case-insensitive) + course + category. */
+/** What a search looks through (also the top-bar search, D-029): title, type, course code and title. */
+export function assessmentSearchText(item: AssessmentListItem): string {
+  return searchText([item.title, item.typeLabel, item.course?.code, item.course?.title])
+}
+
+/** Search (every typed word must appear, shared rule in `lib/search`) + course + category. */
 export function matchesFilters(item: AssessmentListItem, filters: AssessmentFilters): boolean {
-  const words = filters.query.toLowerCase().split(/\s+/).filter(Boolean)
-  const title = item.title.toLowerCase()
   return (
-    words.every((word) => title.includes(word)) &&
+    matchesQuery(assessmentSearchText(item), filters.query) &&
     (filters.courseId === 'all' || item.courseId === filters.courseId) &&
     (filters.category === 'all' || item.category === filters.category)
   )

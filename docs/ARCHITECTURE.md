@@ -37,10 +37,10 @@ frontnd/
 │   │   └── layout/         # App shell & page structure (Logo, Sidebar, Topbar, NotificationBell, ProfileMenu, PageHeader, PlaceholderPage (unused now))
 │   ├── data/mock/          # Mock data, one file per entity (+ dateHelpers.ts)
 │   ├── services/           # Data-access functions; the ONLY place pages get data from
-│   ├── hooks/              # Reusable hooks (useActiveNavItem, useCurrentStudent (shared store), useNotifications (shared store), useDismiss, useNow, useTheme, useToast)
+│   ├── hooks/              # Reusable hooks (useActiveNavItem, useCurrentStudent (shared store), useNotifications (shared store), useDismiss, useNow, useSearchQueryParam (reads `?q=`), useTheme, useToast)
 │   ├── types/              # Data models, one file per entity, re-exported from index.ts
-│   ├── features/           # Larger page features grouped by page (overview/, courses/, courseDetail/, assignments/, planner/, materials/, assistant/, settings/, notifications/: cards, data hook, selectors)
-│   ├── lib/                # Pure helpers: cn(), dates.ts (formatting, day maths, addDays, formatDuration), academics.ts (isOverdue, complexity tones, percent), coursePace.ts (weekly pace status + risk score), courseAccent.ts (CourseColor → accent line/tile/soft classes), materialFiles.ts (upload rules: accepted types, 25 MB limit, file-signature check), theme.ts (theme preference, storage, resolve/apply), student.ts (display name with preferred name, academic-year labels), studyTimes.ts (time-of-day hour ranges, weekday order and labels), notificationTarget.ts (where a notification leads), avatarImage.ts (profile photo checks + square crop)
+│   ├── features/           # Larger page features grouped by page (overview/, courses/, courseDetail/, assignments/, planner/, materials/, assistant/, settings/, notifications/, search/: cards, data hook, selectors)
+│   ├── lib/                # Pure helpers: cn(), dates.ts (formatting, day maths, addDays, formatDuration), academics.ts (isOverdue, complexity tones, percent), coursePace.ts (weekly pace status + risk score), courseAccent.ts (CourseColor → accent line/tile/soft classes), materialFiles.ts (upload rules: accepted types, 25 MB limit, file-signature check), theme.ts (theme preference, storage, resolve/apply), student.ts (display name with preferred name, academic-year labels), studyTimes.ts (time-of-day hour ranges, weekday order and labels), itemPath.ts (the URL that opens a course, assignment/project/exam, material or task), notificationTarget.ts (where a notification leads), search.ts (shared word-matching rule, ranking and highlight ranges), avatarImage.ts (profile photo checks + square crop)
 │   └── assets/             # Images/SVGs imported from code
 ├── vite.config.ts          # Plugins (react, tailwindcss) + `@` alias
 ├── tsconfig*.json          # TS config (`@/*` path alias in tsconfig.app.json)
@@ -68,19 +68,20 @@ The empty `assets` folder contains a `.gitkeep` so it is kept in version control
 - Tree: `RootLayout` (keeps the theme in sync with the OS via `useTheme()`) → `AppLayout` (sidebar + top bar) → pages. `NotFoundPage` is the root `errorElement`, so unknown URLs and render errors show a full-screen 404 page (without the shell).
 - Pages that must **not** show the app shell (e.g. a future `/login`) go directly under `RootLayout`, next to the `AppLayout` entry.
 - Always link with `ROUTES.X` from `@/routes/paths`.
-- **Deep-link params** (D-027) use constants from `paths.ts` (`MATERIALS_COURSE_PARAM`, `MATERIALS_MATERIAL_PARAM`, `ASSIGNMENTS_ITEM_PARAM`). Opening a page with a details param shows the details once data has loaded; closing removes the param with `replace` (so Back doesn't reopen it); an unknown ID loads the page normally with a warning toast ("…is no longer available", auto-hides).
+- **Deep-link params** (D-027) use constants from `paths.ts` (`MATERIALS_COURSE_PARAM`, `MATERIALS_MATERIAL_PARAM`, `ASSIGNMENTS_ITEM_PARAM`). Build item URLs with `itemPath({ type, id })` (`lib/itemPath.ts`), which notifications and search share. Opening a page with a details param shows the details once data has loaded; closing removes the param with `replace` (so Back doesn't reopen it); an unknown ID loads the page normally with a warning toast ("…is no longer available", auto-hides).
+- **`?q=` search param** (D-029, `SEARCH_QUERY_PARAM`, link with `searchPagePath(page, query)`): My Courses, Assignments and Study Materials open with their search box filled in and every other filter/tab reset to All. Read by `hooks/useSearchQueryParam.ts` when the page opens and on later push/pop navigations that carry one (e.g. "See all" while already on the page); replace navigations (closing a dialog, changing a filter) don't re-apply it. Typing on the page doesn't update the URL.
 - There is **no Notifications page** (removed, D-027): `/notifications` shows the 404 page. Notifications live in the bell panel.
 
 | Path | `ROUTES` key | Page | Status |
 |---|---|---|---|
 | `/` | `OVERVIEW` | `HomePage` | **Built** (dashboard, see Overview feature) |
-| `/courses` | `COURSES` | `CoursesPage` | **Built** (course list, see My Courses feature) |
+| `/courses` | `COURSES` | `CoursesPage` | **Built** (course list, see My Courses feature). `?q=` fills the search box. |
 | `/courses/:courseId` | `COURSE_DETAIL` | `CourseDetailPage` | **Built** (one page for every course, see Course Details feature). Link with `courseDetailPath(course.id)` from `paths.ts`. Not in the sidebar; highlights My Courses. |
 | `/planner` | `PLANNER` | `StudyPlannerPage` | **Built** (weekly calendar with drag and drop, see Study Planner feature) |
-| `/assignments` | `ASSIGNMENTS` | `AssignmentsPage` | **Built** (see Assignments feature). `?item=<id>` (assignment, project or exam ID) opens that item's details whatever the tab or filters: link with `assignmentDetailsPath(id)`. |
+| `/assignments` | `ASSIGNMENTS` | `AssignmentsPage` | **Built** (see Assignments feature). `?item=<id>` (assignment, project or exam ID) opens that item's details whatever the tab or filters: link with `assignmentDetailsPath(id)`. `?q=` fills the search box (tab and filters reset). |
 | `/assistant` | `ASSISTANT` | `AiAssistantPage` | **Built** (chat with course/material context, demo responses until an AI provider is connected, see AI Assistant feature) |
-| `/materials` | `MATERIALS` | `StudyMaterialsPage` | **Built** (library, upload, Add to Study Planner, see Study Materials feature). `?course=<id>` preselects a course: link with `materialsPath(courseId)`. `?material=<id>` opens that material's details (`materialDetailsPath(id)`); both work together. |
-| `/settings` | `SETTINGS` | `SettingsPage` | **Built** (profile, appearance, study preferences, notifications, demo Moodle connection; see Settings feature). Warns before leaving with unsaved changes (`useBlocker` + `beforeunload`). A hash (`settingsPath(SETTINGS_ANCHOR.x)`: `#settings-profile`, `#settings-photo`, `#settings-notifications`) scrolls to and focuses that section or control once loaded. |
+| `/materials` | `MATERIALS` | `StudyMaterialsPage` | **Built** (library, upload, Add to Study Planner, see Study Materials feature). `?course=<id>` preselects a course: link with `materialsPath(courseId)`. `?material=<id>` opens that material's details (`materialDetailsPath(id)`); both work together. `?q=` fills the search box (course and type reset to all). |
+| `/settings` | `SETTINGS` | `SettingsPage` | **Built** (profile, appearance, study preferences, notifications, demo Moodle connection; see Settings feature). Warns before leaving with unsaved changes (`useBlocker` + `beforeunload`). A hash (`settingsPath(SETTINGS_ANCHOR.x)`: `#settings-profile`, `#settings-photo`, `#settings-appearance`, `#settings-study`, `#settings-notifications`, `#settings-moodle`) scrolls to and focuses that section or control once loaded. |
 
 ### Navigation config
 
@@ -93,7 +94,7 @@ The empty `assets` folder contains a `.gitkeep` so it is kept in version control
 | Part | Component | Behavior |
 |---|---|---|
 | Sidebar | `components/layout/Sidebar.tsx` | ≥ `lg` (1024px): fixed 256px column. Below `lg`: off-canvas drawer opened by the top bar's menu button. Closes on link click, Escape or backdrop click. Moves focus into the drawer, locks page scroll, and auto-closes if the window grows to desktop size. |
-| Top bar | `components/layout/Topbar.tsx` | Sticky. Breadcrumb ("Scholara › Section"), search field (≥ `lg`; icon button that reveals a search row below `lg`; **visual only for now**), `NotificationBell`, `ProfileMenu`. Owns which popover is open (only one at a time; any navigation closes it). |
+| Top bar | `components/layout/Topbar.tsx` | Sticky. Breadcrumb ("Scholara › Section"), `SearchCombobox` (field ≥ `lg`; below `lg` an icon button reveals a search row with its own combobox), `NotificationBell`, `ProfileMenu`. Owns which popover is open (search, bell or profile: only one at a time; any navigation closes it) and the search shortcut ("/" or Ctrl/⌘+K: focuses the desktop field, or opens the search row below `lg`; ignored while typing in a field, while a dialog or the menu drawer is open). |
 | Bell panel | `components/layout/NotificationBell.tsx` | Bell with unread dot (label includes the count) that toggles the notification panel: header with unread count + Mark all as read, All/Unread filter, rows grouped Today/Earlier, footer link to the notification settings. Clicking a row marks it read and opens what it is about (`lib/notificationTarget.ts`). Closes on Escape, outside click and route change; focus returns to the bell. |
 | Profile menu | `components/layout/ProfileMenu.tsx` | Avatar (photo or initials) + name (preferred name if set; shown ≥ `xl`). Popover: large avatar, name, email, a details list (student number, university, faculty, major, year, semester; empty ones hidden), a Theme row (Light/Dark/System), "Profile & settings" and "Change photo" (lands on the upload button). Closes on outside click / Escape (`useDismiss`) and route change. |
 | Content | `<main id="main-content">` | `max-w-7xl`, padding `px-4 py-6` → `sm:px-6` → `lg:px-8 lg:py-8`. A "Skip to content" link targets it. `ScrollRestoration` resets scroll on navigation. |
@@ -226,7 +227,7 @@ Derivation rules used by the Overview:
 | File | Role |
 |---|---|
 | `useCoursesData.ts` | Loads courses, sessions, assignments, projects, exams and progress **through the services** (in parallel). |
-| `courseFilters.ts` | Pure search/filter logic: `filterCourses(items, query, filter)`. Search = every typed word must appear in "code + title" (case-insensitive). Filter: `all` · `attention` (Behind or At risk) · `on_track`. |
+| `courseFilters.ts` | Pure search/filter logic: `filterCourses(items, query, filter)`. Search uses the shared rule (`lib/search.ts`) over `courseSearchText`: code, title, instructor. Filter: `all` · `attention` (Behind or At risk) · `on_track`. |
 | `CourseCard.tsx`, `CoursesToolbar.tsx` | Presentational: one linked card per course; search field + pace filter (segmented buttons with counts). |
 | `coursesLayout.ts`, `CoursesSkeleton.tsx` | Grid classes (1 column, 2 from `md`) and the loading layout. |
 
@@ -252,7 +253,7 @@ One page component serves every course: `useParams()` reads `courseId` and the h
 | File | Role |
 |---|---|
 | `useAssignmentsData.ts` | Loads courses, assignments, projects, exams and sessions **through the services** (in parallel). Exposes `addItem()` (saves via `createAssignment`/`createProject`, then appends the saved record) and `setTaskStatus()` (optimistic, reverts on failure). |
-| `assignmentSelectors.ts` | `toAssessmentItems` (assignments + projects + exams → one item shape with category, type label, course, days remaining, derived status, complexity), `sortAssessments`, `selectSummary`, `isDueSoon`, tab/filter matching, `selectRelatedSessions`, `dueText`, `itemDateText`. |
+| `assignmentSelectors.ts` | `toAssessmentItems` (assignments + projects + exams → one item shape with category, type label, course, days remaining, derived status, complexity), `sortAssessments`, `selectSummary`, `isDueSoon`, tab/filter matching (search uses the shared rule over `assessmentSearchText`: title, type label, course code and title), `ASSESSMENT_CATEGORY_ICON`, `selectRelatedSessions`, `dueText`, `itemDateText`. |
 | `assignmentForm.ts` | Add-form values, `validateAssignmentForm`, `parseDueDate`, `toNewAssessmentInput`. |
 | `AssignmentSummary`, `AssignmentsToolbar`, `AssignmentList`, `AddAssignmentModal`, `AssignmentDetailsModal`, `AssessmentBits`, `AssignmentsSkeleton` | Presentational. |
 
@@ -294,7 +295,7 @@ Rules (DECISIONS D-022):
 | File | Role |
 |---|---|
 | `useMaterialsData.ts` | Loads courses, materials and sessions **through the services**. Exposes `uploadFile`, `addLink`, `addNote`, `editMaterial`, `setStudyPlan`, `removeMaterial` (save first, then show the saved record; errors are thrown to the form). |
-| `materialSelectors.ts` | Format (`pdf`/`pptx`/`docx`/`note`/`link`) labels and icons, search + type filter, counts per course, newest-first sort, Study Planner status (`none` / `to_schedule` / `scheduled` from linked sessions). |
+| `materialSelectors.ts` | Format (`pdf`/`pptx`/`docx`/`note`/`link`) labels and icons, search (shared rule over `materialSearchText`: title, file name, type label, course code and title) + type filter, counts per course, newest-first sort, Study Planner status (`none` / `to_schedule` / `scheduled` from linked sessions). |
 | `materialForm.ts` | Add/edit validation: title (≤ 120), file (via `lib/materialFiles`), web address (`normalizeUrl`: http/https only, adds `https://`), note text (≤ 5000). |
 | `MaterialsToolbar`, `MaterialList`, `AddMaterialModal`, `EditMaterialModal`, `MaterialDetailsModal`, `AddToPlannerModal`, `MaterialsSkeleton` | Presentational. |
 
@@ -346,9 +347,28 @@ Rules (DECISIONS D-026):
 | File | Role |
 |---|---|
 | `hooks/useNotifications.ts` | The shared store (see Data flow). |
-| `lib/notificationTarget.ts` | `notificationTarget(n)`: the path a notification opens, or `null`. Type first: `schedule_update` → Study Planner. Then `relatedTo`: assignment/project/exam → `assignmentDetailsPath`, material → `materialDetailsPath`, task → Study Planner. `new_material` with only a course → that course's materials. Otherwise (e.g. study tips) `null`. |
+| `lib/notificationTarget.ts` | `notificationTarget(n)`: the path a notification opens, or `null`. Type first: `schedule_update` → Study Planner. Then `relatedTo` → `itemPath()` (assignment/project/exam → Assignments details, material → Study Materials details, task → Study Planner). `new_material` with only a course → that course's materials. Otherwise (e.g. study tips) `null`. |
 | `features/notifications/NotificationAction.tsx` | Makes a row clickable: a link (marks read + goes there), a "Mark as read" button (no destination, unread) or plain (no destination, read). Used by the bell panel and the Overview card. |
 | `features/notifications/notificationStyle.ts` | `NOTIFICATION_TYPE_STYLE`: icon + tile colors per type, shared by both lists. |
+
+### Search (`src/features/search/`, D-029)
+
+The top-bar search looks through courses, assignments/projects/exams, materials and the app's pages and Settings sections, entirely in the browser.
+
+| File | Role |
+|---|---|
+| `lib/search.ts` | Pure, shared with the page search boxes: `normalizeText` (lowercase, accents removed), `searchWords`, `matchesQuery` (every word must appear), `matchRank`, `rankMatches`, `highlightRanges`, `MIN_QUERY_LENGTH` (2). |
+| `searchEntries.ts` | `buildSearchIndex(data, now)` turns service data into entries (title, searchable text, course code, meta line, icon/tile, destination via `itemPath`), each list pre-sorted by its tie rule. Fixed entries for the sidebar pages and Settings sections (with keywords). `searchGroups(index, query)` matches, ranks and groups them (max 5 per group + a "See all N in …" option); `JUMP_TO_GROUP` for an empty query. |
+| `useSearchIndex.ts` | Loads courses, assignments, projects, exams and materials **through the services** each time the field is focused (`load()`), so items added since appear; older results stay while it reloads. |
+| `SearchCombobox.tsx` | The field (shared `Input` with a `trailing` clear button / shortcut hint) and the combobox behaviour: keys, `aria-activedescendant`, live result count, closing rules, choosing a result (clears the field, blurs, navigates). |
+| `SearchResults.tsx`, `SearchResultRow.tsx` | The dropdown (groups, "Searching…", "No results") and one option (icon tile, highlighted title, meta line, or a "See all" row). |
+| `useSearchShortcut.ts` | The "/" and Ctrl/⌘+K listener and the `⌘K` / `Ctrl K` hint label. |
+
+Rules:
+- **Match:** every typed word must appear in the item's searchable text, which is the **same text its page's search box uses** (`courseSearchText`, `assessmentSearchText`, `materialSearchText`), so "See all N" opens a page showing N rows. Queries under 2 characters only match course codes by prefix (Courses group only, no "See all").
+- **Rank within a group:** the query is the item's course code (spaces ignored) → title starts with the query → title contains it → matched only elsewhere. Ties: courses in enrollment order, assignments/exams by nearest date (before or after now), materials newest first, pages in sidebar order.
+- **Groups**, in this order, empty ones hidden: Courses · Assignments & exams · Materials · Pages & settings. While the data loads, pages are already searched and a "Searching…" row shows.
+- **Not searched yet:** study sessions and AI Assistant conversations (neither can be opened by a link yet).
 
 ### Connecting a real AI provider
 

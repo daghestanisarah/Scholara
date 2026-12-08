@@ -1,11 +1,12 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ChevronRight, Menu, Search } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
-import { Input } from '@/components/ui/Input'
 import { NotificationBell } from '@/components/layout/NotificationBell'
 import { ProfileMenu } from '@/components/layout/ProfileMenu'
 import { SIDEBAR_ID } from '@/components/layout/Sidebar'
+import { SearchCombobox } from '@/features/search/SearchCombobox'
+import { useSearchShortcut } from '@/features/search/useSearchShortcut'
 import { useActiveNavItem } from '@/hooks/useActiveNavItem'
 import { ROUTES } from '@/routes/paths'
 import type { Student } from '@/types'
@@ -16,9 +17,8 @@ interface TopbarProps {
   student: Student | null
 }
 
-const SEARCH_PLACEHOLDER = 'Search Scholara…'
-
-type Popover = 'notifications' | 'profile'
+/** The desktop and the mobile search each have their own dropdown. */
+type Popover = 'notifications' | 'profile' | 'search-desktop' | 'search-mobile'
 
 /** Sticky top bar: breadcrumb, search, notifications and profile. */
 export function Topbar({ onOpenMenu, menuOpen, student }: TopbarProps) {
@@ -30,11 +30,23 @@ export function Topbar({ onOpenMenu, menuOpen, student }: TopbarProps) {
   const setOpen = (name: Popover) => (open: boolean) =>
     setPopover(open ? { name, locationKey: location.key } : null)
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
+  const desktopSearchRef = useRef<HTMLInputElement>(null)
+  const mobileSearchRef = useRef<HTMLInputElement>(null)
 
-  // Search is visual only for now; results come with the search feature.
-  function handleSearch(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  const toggleMobileSearch = () => {
+    if (mobileSearchOpen && openPopover === 'search-mobile') setPopover(null)
+    setMobileSearchOpen(!mobileSearchOpen)
   }
+
+  // "/" or Ctrl/⌘+K: the desktop field when it's shown, otherwise the mobile search row.
+  // Not while the mobile menu drawer covers the page.
+  useSearchShortcut(() => {
+    if (menuOpen) return
+    const desktop = desktopSearchRef.current
+    if (desktop && desktop.offsetParent !== null) desktop.focus()
+    else if (mobileSearchOpen) mobileSearchRef.current?.focus()
+    else setMobileSearchOpen(true)
+  })
 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-surface">
@@ -65,15 +77,19 @@ export function Topbar({ onOpenMenu, menuOpen, student }: TopbarProps) {
           </ol>
         </nav>
 
-        <form role="search" onSubmit={handleSearch} className="hidden w-56 lg:block xl:w-72">
-          <Input type="search" icon={Search} placeholder={SEARCH_PLACEHOLDER} aria-label="Search" />
-        </form>
+        <SearchCombobox
+          variant="desktop"
+          open={openPopover === 'search-desktop'}
+          onOpenChange={setOpen('search-desktop')}
+          inputRef={desktopSearchRef}
+          className="hidden w-56 lg:block xl:w-72"
+        />
         <Button
           variant="ghost"
           icon={Search}
           aria-label="Search"
           aria-expanded={mobileSearchOpen}
-          onClick={() => setMobileSearchOpen((value) => !value)}
+          onClick={toggleMobileSearch}
           className="lg:hidden"
         />
 
@@ -85,9 +101,15 @@ export function Topbar({ onOpenMenu, menuOpen, student }: TopbarProps) {
       </div>
 
       {mobileSearchOpen && (
-        <form role="search" onSubmit={handleSearch} className="border-t border-line px-4 py-3 sm:px-6 lg:hidden">
-          <Input type="search" icon={Search} placeholder={SEARCH_PLACEHOLDER} aria-label="Search" autoFocus />
-        </form>
+        <SearchCombobox
+          variant="mobile"
+          open={openPopover === 'search-mobile'}
+          onOpenChange={setOpen('search-mobile')}
+          inputRef={mobileSearchRef}
+          onChoose={() => setMobileSearchOpen(false)}
+          autoFocus
+          className="border-t border-line px-4 py-3 sm:px-6 lg:hidden"
+        />
       )}
     </header>
   )

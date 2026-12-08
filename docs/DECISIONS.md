@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## D-029: Top-bar search runs in the browser over the services; one shared matching rule (2026-12-08)
+**Decision:**
+- The top-bar search loads courses, assignments, projects, exams and materials **through the services** each time the field is focused and searches them in memory (`features/search/`), together with fixed entries for the sidebar pages and Settings sections. Results are grouped (Courses · Assignments & exams · Materials · Pages & settings), max 5 per group, with "See all N in …" for more.
+- **One matching rule** in `lib/search.ts`, also used by the My Courses, Assignments and Study Materials search boxes: case-insensitive, accents ignored, every typed word must appear in the item's searchable text. Each kind's searchable text is defined once next to its selectors (`courseSearchText`: code, title, instructor; `assessmentSearchText`: title, type label, course code and title; `materialSearchText`: title, file name, type label, course code and title) and used by both the page and the dropdown, so "See all N" opens a page showing exactly N rows. This widened the Assignments search (it was title only) and the My Courses search (instructor added).
+- **Ranking** within a group: query = the item's course code → title starts with the query → title contains it → matched elsewhere. Ties: enrollment order (courses), nearest date (assignments/exams), newest (materials). Queries under 2 characters only match course codes.
+- `?q=` (`SEARCH_QUERY_PARAM`) opens those three pages with the search box filled and their tab/filters reset to All; it is read on load and on push/pop navigations, never written while typing.
+- `lib/itemPath.ts` builds an item's URL for both notifications and search.
+- Shortcut "/" and Ctrl/⌘+K, ignored while typing in a field or while a dialog or the menu drawer is open.
+- Study sessions and AI conversations aren't searched yet: neither can be opened by a link (a `?conversation=` deep link is in Next up).
+**Why:** With a few dozen mock records a client-side search is instant and needs no backend; going through the services keeps it working when they call a real API (a backend search endpoint could replace `useSearchIndex` later). One rule and one searchable text per kind keep the dropdown and the pages from disagreeing. Ranking by code and title start puts the obvious match first.
+**Alternatives considered:** A fuzzy-search library (new dependency; typo tolerance isn't needed for codes and titles); keeping the pages' narrower searches ("See all" counts would not match); writing `?q=` while typing on the pages (extra history entries, not needed).
+
 ## D-028: Profile photo processed in the browser, applied on its own (2026-12-08)
 **Decision:** The student can upload a profile photo in Settings → Profile. `lib/avatarImage.ts` checks it (JPG/PNG/WebP by extension **and** file signature, ≤ 5 MB), center-crops it to a square and resizes it to 256×256 on a canvas, then exports a data URL: WebP when the browser can encode it, otherwise JPEG 0.85 (the result is checked, because some Safari versions silently return PNG for WebP). `updateStudentAvatar` / `removeStudentAvatar` save it (mock: in memory) and the shared student store publishes it, so every `Avatar` updates at once. The photo applies immediately with a toast, as an exception to the Profile form's Save changes rule; removing asks for confirmation.
 **Why:** A small square image (≈ 10–25 KB) is all the UI needs, and doing the work in the browser keeps the mock honest (nothing is uploaded) while giving a backend a ready-to-store file later. Checking the signature stops renamed files. Tying the photo to Save changes would be confusing: the preview already shows the new photo.

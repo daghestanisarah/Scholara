@@ -27,6 +27,7 @@ import {
 import { MaterialsSkeleton } from '@/features/materials/MaterialsSkeleton'
 import { MaterialsToolbar } from '@/features/materials/MaterialsToolbar'
 import { useMaterialsData } from '@/features/materials/useMaterialsData'
+import { useSearchQueryParam } from '@/hooks/useSearchQueryParam'
 import { useToast } from '@/hooks/useToast'
 import { pluralize } from '@/lib/academics'
 import { NAV } from '@/routes/navigation'
@@ -64,6 +65,12 @@ export default function StudyMaterialsPage() {
     setSyncedCourseParam(courseParam)
     setCourseFilter(courseParam ?? 'all')
   }
+  // Opened from the top-bar search's "See all" (`?q=`): search for it in all courses and types
+  useSearchQueryParam((linkedQuery) => {
+    setQuery(linkedQuery)
+    setFormat('all')
+    setCourseFilter('all')
+  })
   const [openDialog, setOpenDialog] = useState<Dialog | null>(null)
   const { toast, showToast, dismissToast } = useToast()
 

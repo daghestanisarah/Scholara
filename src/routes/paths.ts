@@ -48,10 +48,27 @@ export function assignmentDetailsPath(itemId: string): string {
 export const SETTINGS_ANCHOR = {
   profile: 'settings-profile',
   photo: 'settings-photo',
+  appearance: 'settings-appearance',
+  study: 'settings-study',
   notifications: 'settings-notifications',
+  moodle: 'settings-moodle',
 } as const
 
 /** Settings scrolled to (and focused on) one section or control. */
 export function settingsPath(anchor: (typeof SETTINGS_ANCHOR)[keyof typeof SETTINGS_ANCHOR]): string {
   return `${ROUTES.SETTINGS}#${anchor}`
+}
+
+/**
+ * Search parameter My Courses, Assignments and Study Materials read their search box from when the
+ * page opens (the top-bar search's "See all" rows, D-029). The URL isn't updated while typing.
+ */
+export const SEARCH_QUERY_PARAM = 'q'
+
+/** A list page opened with its search box filled in, e.g. `/assignments?q=lab`. */
+export function searchPagePath(
+  page: typeof ROUTES.COURSES | typeof ROUTES.ASSIGNMENTS | typeof ROUTES.MATERIALS,
+  query: string,
+): string {
+  return `${page}?${SEARCH_QUERY_PARAM}=${encodeURIComponent(query.trim())}`
 }

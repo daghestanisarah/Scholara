@@ -4,7 +4,7 @@ Update this file after completing each major task. Newest entries at the top of 
 
 ## Current status
 
-**Phase:** Notifications moved into the bell panel, richer profile menu, profile photo → waiting for instructions.
+**Phase:** Top-bar search built (grouped results across courses, assignments, materials and pages) → waiting for instructions.
 
 ## Next up
 
@@ -24,12 +24,34 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] The production bundle passed 500 kB (608 kB now, warning only). Consider route-level code splitting (`React.lazy` per page) — a small architectural change, ask first
 - [ ] **Connect a real AI provider** (needs the backend; the key must stay on the server): replace `requestAssistantReply()`/`getAssistantStatus()` in `services/assistantService.ts` (steps in ARCHITECTURE → "Connecting a real AI provider"). The backend also needs the materials' real content (mock Moodle materials have no file) to answer about them.
 - [ ] AI Assistant follow-ups (suggestions, not started): an "Ask AI" button on Study Materials / Course Details that opens the assistant with that material selected (e.g. `?material=` in the URL); streaming replies; copy/regenerate a reply; search in the history
-- [ ] Define search behavior (scope, results UI); the top-bar search is visual only
+- [ ] `?conversation=` deep link for AI Assistant conversations (then make them searchable in the top-bar search)
+- [ ] Search follow-ups (suggestions): study sessions in search (needs the planner to open a session from a link, incl. its week); a backend search endpoint could replace `useSearchIndex` once there is a real API
 - [ ] Replace the default favicon once an icon-only logo file exists
 - [ ] `components/layout/PlaceholderPage.tsx` is unused now that every route is built; delete it if no new placeholder pages are planned (not deleted without approval)
 - [ ] Notification follow-ups (suggestions): real-time arrival (needs a backend), "mark as unread", notifications for student-added items
 
 ## Done
+
+### 2026-12-08: Top-bar search
+- **Search dropdown** (`features/search/`, D-029): replaces the visual-only fields (desktop and the mobile search row). WAI-ARIA combobox on the shared `Input` (new `trailing` slot: "Clear search" ✕ button, `⌘K`/`Ctrl K` hint). Groups Courses · Assignments & exams · Materials · Pages & settings (max 5 each, "See all N in …" beyond), icon tiles, highlighted title (`<mark>`), meta line (course · type · date · Overdue in danger), "Jump to" pages on an empty focus, "Searching…" while loading, "No results for “…”" with a hint, polite live result count. 480px under the field on desktop; full width under the search row on phones.
+- **Keyboard:** ↑/↓ (wrapping), Enter, Escape closes then clears, Tab leaves; "/" and Ctrl/⌘+K focus it from anywhere (not in fields, dialogs or the open menu drawer; on phones they open the search row). Choosing a result clears and blurs the field, closes the mobile row and navigates. Closes on outside click and route change; exclusive with the bell and profile menu (Topbar's popover state).
+- **Data:** loaded through the services on every focus (`useSearchIndex`), so added assignments and uploaded materials appear without a reload.
+- **Shared matching** (`lib/search.ts`): every word must appear, case and accents ignored. Ranking: course code → title starts with → title contains → elsewhere; ties by enrollment order / nearest date / newest. 1-character queries match course codes only.
+- **Page searches now use the same rule and the same text as the dropdown** (`courseSearchText`, `assessmentSearchText`, `materialSearchText`): Assignments now also matches type and course (was title only), My Courses also matches the instructor. `?q=` (`SEARCH_QUERY_PARAM`, `searchPagePath`) opens My Courses, Assignments and Study Materials with the search filled and tab/filters reset (`hooks/useSearchQueryParam.ts`).
+- **Shared destination helper** `lib/itemPath.ts`, used by `notificationTarget` and search. `SETTINGS_ANCHOR` gained appearance, study and moodle. `ASSESSMENT_CATEGORY_ICON` moved to `assignmentSelectors.ts` (shared by list rows and search).
+
+**Verified**
+- `npm run lint` ✅, `npm run build` ✅ (619 kB, existing size warning).
+- New suite (headless Chrome), 138/138:
+  - Unit checks of `lib/search.ts` + the index: "cs315" ranks the CS315 course first (and its assessments by code); "heap" finds the CS301 lab and the heaps slides; "database midterm" finds only the CS315 midterm; "normalization" finds the slides and the exercise; "theme" → Settings › Appearance; "xyz" → nothing; extra spaces, caps and accents don't matter; rank tiers; highlight ranges (incl. accented titles); 1-character rule; max 5 + "See all".
+  - Every kind opens the right place: course page (Enter), assignment and exam details, material details, Settings › Appearance (focused), a page.
+  - "See all" count = rows on the page for "database midterm", "cs315" and "lab" in all three groups; "See all" while on Assignments with the Overdue tab and a course filter → search filled, tab and filter back to All, N rows; typing on the page and closing a dialog don't re-apply `?q=`; `?q=` on Materials resets course/type; instructors searchable on My Courses.
+  - A new assignment (service and the real Add form) and an uploaded material show up without a reload; the uploaded one opens.
+  - Jump-to list on empty focus; "Searching…" then results; no-results message; clear button keeps focus.
+  - Keyboard only: "/", Ctrl+K, ⌘+K, arrows with wrapping, hover sets the active option, Escape twice, Tab; "/" in another field types a slash; shortcut ignored in a dialog and with the drawer open.
+  - Attributes: `role=combobox`, `aria-expanded`, `aria-controls` → listbox, `aria-autocomplete=list`, `aria-activedescendant` + `aria-selected`, labelled groups, live count, `aria-keyshortcuts`, `role=search` wrapper.
+  - Light + dark at 1440, 1024 and 375: dropdown inside the screen (480px right-aligned; 8px margins on phones), no horizontal scroll; contrast mark ≥ 8.5:1, muted text on the active row 4.53:1 light / 6.34:1 dark. Search ↔ bell ↔ profile menu exclusive; outside click and route change close it. No console errors.
+- Regression: bell suite 146/146 (one earlier run stopped on a timing race at a row click; two re-runs passed fully), Settings suite 112/112, light/dark sweep 192/215: the failures are the known light-mode contrast issues (same 4.44 / 4.33 / 4.27–4.35 values) plus the planner Undo timing flake (passed 3/3 on its own).
 
 ### 2026-12-08: Notifications in the bell panel, richer profile menu, profile photo
 **A. Notifications page removed → bell panel (D-027)**

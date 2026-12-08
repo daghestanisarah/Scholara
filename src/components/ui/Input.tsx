@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { Field } from './Field'
@@ -7,10 +7,12 @@ import { fieldControlClasses, useFieldIds, type FieldOwnProps } from './fieldCon
 export interface InputProps extends ComponentProps<'input'>, FieldOwnProps {
   /** Lucide icon inside the field on the left (e.g. Search, Mail). */
   icon?: LucideIcon
+  /** Small controls inside the field on the right (e.g. a clear button or a shortcut hint). */
+  trailing?: ReactNode
 }
 
 /** Text input with optional label, leading icon, hint and error message. */
-export function Input({ label, hint, error, icon: Icon, id, className, ...props }: InputProps) {
+export function Input({ label, hint, error, icon: Icon, trailing, id, className, ...props }: InputProps) {
   const field = useFieldIds(id, { hint, error })
 
   return (
@@ -22,7 +24,14 @@ export function Input({ label, hint, error, icon: Icon, id, className, ...props 
             aria-hidden="true"
           />
         )}
-        <input {...field.controlProps} className={cn('h-10', fieldControlClasses(error), Icon && 'pl-9')} {...props} />
+        <input
+          {...field.controlProps}
+          className={cn('h-10', fieldControlClasses(error), Icon && 'pl-9', trailing != null && 'pr-14')}
+          {...props}
+        />
+        {trailing != null && (
+          <div className="absolute inset-y-0 right-1.5 flex items-center gap-1">{trailing}</div>
+        )}
       </div>
     </Field>
   )

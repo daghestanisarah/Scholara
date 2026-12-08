@@ -1,4 +1,5 @@
-import { assignmentDetailsPath, materialDetailsPath, materialsPath, ROUTES } from '@/routes/paths'
+import { itemPath } from '@/lib/itemPath'
+import { materialsPath, ROUTES } from '@/routes/paths'
 import type { AppNotification } from '@/types'
 
 /**
@@ -9,21 +10,7 @@ import type { AppNotification } from '@/types'
  */
 export function notificationTarget(notification: Pick<AppNotification, 'type' | 'relatedTo' | 'courseId'>): string | null {
   if (notification.type === 'schedule_update') return ROUTES.PLANNER
-
-  const related = notification.relatedTo
-  if (related) {
-    switch (related.type) {
-      case 'assignment':
-      case 'project':
-      case 'exam':
-        return assignmentDetailsPath(related.id)
-      case 'material':
-        return materialDetailsPath(related.id)
-      case 'task':
-        return ROUTES.PLANNER
-    }
-  }
-
+  if (notification.relatedTo) return itemPath(notification.relatedTo)
   if (notification.type === 'new_material' && notification.courseId) return materialsPath(notification.courseId)
   return null
 }

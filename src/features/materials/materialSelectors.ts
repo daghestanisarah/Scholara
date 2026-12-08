@@ -3,7 +3,8 @@
  * material records (no copies are stored).
  */
 import { FileText, FileType, Link2, NotebookPen, Presentation, type LucideIcon } from 'lucide-react'
-import { formatFileSize } from '@/features/courseDetail/courseDetailSelectors'
+import { formatFileSize, MATERIAL_TYPE_LABEL } from '@/features/courseDetail/courseDetailSelectors'
+import { matchesQuery, searchText } from '@/lib/search'
 import type { Course, CourseMaterial, ID, MaterialType, StudySession } from '@/types'
 
 // ── Format (what the "Material type" filter and the icon use) ─────────
@@ -80,26 +81,25 @@ export function hasActiveMaterialFilters(filters: MaterialFilters): boolean {
   return filters.query.trim() !== '' || filters.courseId !== 'all' || filters.format !== 'all'
 }
 
-/** Search = every typed word appears in the title, file name, course code or course title. */
+/** What a search looks through (also the top-bar search, D-029): title, file name, type, course code and title. */
+export function materialSearchText(material: CourseMaterial, course: Course | undefined): string {
+  return searchText([
+    material.title,
+    material.kind === 'file' ? material.fileName : undefined,
+    MATERIAL_TYPE_LABEL[material.type],
+    course?.code,
+    course?.title,
+  ])
+}
+
+/** Search (every typed word must appear, shared rule in `lib/search`) + material type. */
 export function matchesSearchAndFormat(
   material: CourseMaterial,
   filters: Pick<MaterialFilters, 'query' | 'format'>,
   course: Course | undefined,
 ): boolean {
   if (filters.format !== 'all' && materialFormat(material) !== filters.format) return false
-  const haystack = [
-    material.title,
-    material.kind === 'file' ? material.fileName : '',
-    course?.code ?? '',
-    course?.title ?? '',
-  ]
-    .join(' ')
-    .toLowerCase()
-  return filters.query
-    .toLowerCase()
-    .split(/\s+/)
-    .filter(Boolean)
-    .every((word) => haystack.includes(word))
+  return matchesQuery(materialSearchText(material, course), filters.query)
 }
 
 /** Newest first. */
