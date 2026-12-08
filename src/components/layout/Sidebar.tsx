@@ -41,7 +41,7 @@ export function Sidebar({ open, onClose, unreadCount, student }: SidebarProps) {
       <div
         aria-hidden="true"
         className={cn(
-          'fixed inset-0 z-40 bg-ink/30 transition-opacity duration-200 lg:hidden',
+          'fixed inset-0 z-40 bg-backdrop transition-opacity duration-200 lg:hidden',
           open ? 'opacity-100' : 'pointer-events-none opacity-0',
         )}
       />
@@ -142,7 +142,7 @@ function SidebarLink({ item, onNavigate, badge }: SidebarLinkProps) {
           />
           <span className="truncate">{item.label}</span>
           {badge > 0 && (
-            <span className="ml-auto min-w-5 rounded-full bg-primary-600 px-1.5 text-center text-xs leading-5 font-semibold text-white tabular-nums">
+            <span className="ml-auto min-w-5 rounded-full bg-primary-fill px-1.5 text-center text-xs leading-5 font-semibold text-white tabular-nums">
               {badge}
               <span className="sr-only"> unread</span>
             </span>

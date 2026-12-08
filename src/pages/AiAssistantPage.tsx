@@ -29,6 +29,7 @@ import { RenameConversationModal } from '@/features/assistant/RenameConversation
 import { useAssistantData } from '@/features/assistant/useAssistantData'
 import { useCurrentStudent } from '@/hooks/useCurrentStudent'
 import { useNow } from '@/hooks/useNow'
+import { displayFirstName } from '@/lib/student'
 import { NAV } from '@/routes/navigation'
 import type { AssistantAction, ChatContext, ID, ResponseStyle } from '@/types'
 
@@ -253,7 +254,7 @@ export default function AiAssistantPage() {
               onRetry={() => retryReply(active.id)}
             />
           ) : (
-            <ChatWelcome firstName={student?.firstName} context={context} onPick={handleSuggestedPrompt} />
+            <ChatWelcome firstName={student ? displayFirstName(student) : undefined} context={context} onPick={handleSuggestedPrompt} />
           )}
 
           <ChatComposer

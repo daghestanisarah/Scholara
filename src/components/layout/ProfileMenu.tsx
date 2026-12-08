@@ -2,8 +2,12 @@ import { useCallback, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Bell, ChevronDown, UserRound, type LucideIcon } from 'lucide-react'
 import { Avatar } from '@/components/ui/Avatar'
+import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { useDismiss } from '@/hooks/useDismiss'
+import { useTheme } from '@/hooks/useTheme'
 import { cn } from '@/lib/cn'
+import { academicYearLabel, displayFullName } from '@/lib/student'
+import { THEME_OPTIONS } from '@/lib/theme'
 import { ROUTES } from '@/routes/paths'
 import type { Student } from '@/types'
 
@@ -13,6 +17,7 @@ export function ProfileMenu({ student }: { student: Student | null }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const panelId = useId()
   const close = useCallback(() => setOpen(false), [])
+  const theme = useTheme()
 
   useDismiss(containerRef, open, close)
 
@@ -21,7 +26,7 @@ export function ProfileMenu({ student }: { student: Student | null }) {
     return <div aria-hidden="true" className="size-9 rounded-full bg-line" />
   }
 
-  const fullName = `${student.firstName} ${student.lastName}`
+  const fullName = displayFullName(student)
 
   return (
     <div ref={containerRef} className="relative">
@@ -37,7 +42,7 @@ export function ProfileMenu({ student }: { student: Student | null }) {
         <span className="hidden text-left xl:block">
           <span className="block text-sm leading-5 font-medium text-ink">{fullName}</span>
           <span className="block text-xs text-ink-muted">
-            {student.major} · Year {student.academicYear}
+            {student.major} · {academicYearLabel(student.academicYear)}
           </span>
         </span>
         <ChevronDown
@@ -58,6 +63,16 @@ export function ProfileMenu({ student }: { student: Student | null }) {
               <p className="truncate text-xs text-ink-muted">{student.email}</p>
               <p className="truncate text-xs text-ink-muted">{student.studentNumber}</p>
             </div>
+          </div>
+          <div className="mb-1.5 flex items-center justify-between gap-3 border-b border-line px-2.5 pb-2.5">
+            <span className="text-sm text-ink">Theme</span>
+            <SegmentedControl
+              label="Theme"
+              options={THEME_OPTIONS}
+              value={theme.preference}
+              onChange={theme.setPreference}
+              iconOnly
+            />
           </div>
           <MenuLink to={ROUTES.SETTINGS} icon={UserRound} onSelect={close}>
             Profile & settings

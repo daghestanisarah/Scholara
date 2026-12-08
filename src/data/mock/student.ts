@@ -27,5 +27,7 @@ export const mockStudent: Student = {
     dailyStudyHours: 3,
     preferredStudyTimes: ['morning', 'evening'],
     maxSessionMinutes: 90,
+    // Every day: the planner's mock schedule has sessions on all seven days, Saturday included
+    studyDays: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'],
   },
 }

@@ -43,12 +43,26 @@ Defined in `src/index.css`. Each one becomes Tailwind utilities (`bg-*`, `text-*
 | `primary-300` | `#8CA0C4` | Charts, decorative only (not for text) |
 | `primary-400` | `#5B74A3` | Charts, decorative only (not for text) |
 | `primary-500` | `#3D5A8F` | **Focus outlines**, focused input border |
-| `primary-600` | `#263F70` | **Brand:** primary buttons, active nav text/indicator, links, key brand elements |
+| `primary-600` | `#263F70` | **Brand:** active nav text/indicator, links, key brand text. (Filled backgrounds use the `primary-fill` tokens below.) |
 | `primary-700` | `#1F3460` | Hover of primary-600, text on `primary-50` |
 | `primary-800` | `#192A4E` | Pressed state |
 | `primary-900` | `#121F3A` | Rare dark accents |
 
 Navy is for **primary buttons, active navigation, links and important brand elements**. Don't use navy for large background areas; keep the interface light.
+
+### Fill tokens (filled backgrounds with white text)
+
+Used **only** for solid fills that carry `text-white`: primary/danger buttons, the avatar, the sidebar count badge, the planner's today pill, the Today's-plan "Now" item, the user's chat bubble and the `Switch` track. They exist because, in dark mode, `primary-600` becomes a light periwinkle **text** color that can't also hold white text (see Dark mode).
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `primary-fill` | `#263F70` | `#4D6BAB` | Primary button, avatar, badges, pills |
+| `primary-fill-hover` | `#1F3460` | `#5674B4` | Hover |
+| `primary-fill-active` | `#192A4E` | `#435F9C` | Pressed |
+| `danger-fill` | `#B4413C` | `#C0504A` | Danger button |
+| `danger-fill-hover` | `#A23A36` | `#B04540` | Hover |
+| `danger-fill-active` | `#8F3330` | `#A03D39` | Pressed |
+| `backdrop` | `ink` at 30% | near-black at 60% | Modal and mobile-drawer backdrop (`backdrop:bg-backdrop`, `bg-backdrop`) |
 
 ### Neutrals
 
@@ -91,6 +105,64 @@ A muted accent per course, from the course's `color` key in the data. Mapping in
 | `rose` | Dusty rose | `course-rose` `#AB7883` | `course-rose-soft` `#F7EEF0` |
 
 Use them **sparingly**: a 4px top line on a course card, an icon tile (soft bg + accent icon), or a planner study block (soft bg + 4px accent bar, text stays `ink`). **Never for text** (they are not AA for text) and never as large backgrounds.
+
+## Dark mode
+
+**How it works** (D-025): the theme only **redefines the existing tokens** in a `:root[data-theme='dark']` block in `src/index.css`. Components keep using `bg-surface`, `text-ink`, `text-primary-600` etc. and switch automatically. **Don't add `dark:` classes to components.** The `dark` variant exists (`@custom-variant dark`) only for a rare case a token can't cover; so far there are none.
+
+- Preference: `light` · `dark` · `system` (default). `system` follows the OS setting live.
+- Stored in `localStorage` under `scholara-theme` (`src/lib/theme.ts`, read/write wrapped in try/catch). An inline script in `index.html` sets `data-theme` on `<html>` before the first paint, so there's no flash of the wrong theme. `color-scheme` is set to match, so native controls (scrollbars, date pickers, selects) follow.
+- Change it with `useTheme()` (`src/hooks/useTheme.ts`): `{ preference, resolvedTheme, setPreference }`. All users of the hook stay in sync (Settings → Appearance and the profile menu's Theme row), and so do other tabs.
+- **New tokens need a dark value**, and its contrast must be checked against `surface` and `canvas`.
+
+### Dark token values
+
+| Token | Dark | | Token | Dark |
+|---|---|---|---|---|
+| `canvas` | `#0F1522` | | `primary-50` | `#1F2C4B` |
+| `surface` | `#182133` | | `primary-100` | `#2D3F6B` |
+| `ink` | `#E6EAF2` | | `primary-200` | `#3E5488` |
+| `ink-muted` | `#A0AABD` | | `primary-300` | `#5871A8` |
+| `line` | `#2B3650` | | `primary-400` | `#7189C2` |
+| `line-strong` | `#3D4A66` | | `primary-500` | `#8AA4DE` (focus outline) |
+| `success` / `-soft` | `#5DC596` / `#16302A` | | `primary-600` | `#9DB5EC` (links, active nav) |
+| `warning` / `-soft` | `#E3AD5E` / `#33280F` | | `primary-700` | `#B5C8F3` |
+| `danger` / `-soft` | `#F2908A` / `#3B1E22` | | `primary-800` | `#C9D7F6` |
+| `course-blue` / `-soft` | `#7F9FC8` / `#1B2A42` | | `primary-900` | `#E1E8FA` |
+| `course-lavender` / `-soft` | `#A699D8` / `#272444` | | `course-sand` / `-soft` | `#D0A672` / `#33291C` |
+| `course-sage` / `-soft` | `#86B193` / `#1A2F28` | | `course-rose` / `-soft` | `#CF919E` / `#36232B` |
+
+The `primary` scale is **inverted** in dark mode (50 = darkest tint, 900 = lightest), so "light navy background + navy text" pairs like `bg-primary-50 text-primary-700` keep working. Shadows become plain black at higher opacity (`shadow-card` 30%, `shadow-overlay` up to 60%), since navy-tinted shadows vanish on a dark canvas.
+
+### Contrast (measured)
+
+WCAG ratios computed by script from the token values (2026-12-08). Text needs 4.5:1, UI boundaries 3:1.
+
+| Pair (dark mode) | Ratio |
+|---|---|
+| `ink` on `surface` / `canvas` | 13.35 / 15.14 |
+| `ink-muted` on `surface` / `canvas` | 6.89 / 7.80 |
+| `primary-600` text on `surface` / `primary-50` / `canvas` | 7.86 / 6.75 / 8.91 |
+| `primary-700` text on `surface` / `primary-50` / `canvas` | 9.60 / 8.24 / 10.88 |
+| `success` on `surface` / `success-soft` | 7.59 / 6.64 |
+| `warning` on `surface` / `warning-soft` | 7.98 / 7.17 |
+| `danger` on `surface` / `danger-soft` | 7.00 / 6.55 |
+| Focus outline `primary-500` vs `surface` / `canvas` | 6.48 / 7.34 |
+| Focused input border `primary-500` vs `surface` (the soft `primary-100` ring beside it is 1.56, decorative) | 6.48 |
+| Text selection (`primary-900` on `primary-100`) | 8.42 |
+| Course icon on its soft tile | 5.28–6.36 |
+| `ink` on course soft tints (planner blocks) | 11.76–12.25 |
+| Course accent line on `surface` | 5.90–7.19 |
+| `ink-muted` on planner today tint / past-day shade | 6.51 / 7.65 |
+| `surface` vs `canvas` (cards are separated by `line` borders, as in light: 1.05) | 1.13 |
+| `line-strong` vs `surface` | 1.82 |
+
+| Fill tokens with white text | Light | Dark | Dark fill vs `surface` |
+|---|---|---|---|
+| `primary-fill` / `-hover` / `-active` | 10.36 / 12.22 / 14.16 | 5.24 / 4.61 / 6.26 | 3.07 / 3.49 / 2.57 |
+| `danger-fill` / `-hover` / `-active` | 5.58 / 6.57 / 7.82 | 4.68 / 5.57 / 6.52 | 3.44 / 2.89 / 2.47 |
+
+Why separate fill tokens: white text on `primary-600` needs a luminance ≤ 0.183, while `primary-600` as text on `surface` needs ≥ 0.243. No single dark value can do both.
 
 ## Typography
 
@@ -159,6 +231,8 @@ Very soft and navy-tinted. **Borders do most of the separation**; shadows only a
 | `shadow-raised` | Hover state of clickable cards (`Card interactive`), sticky headers |
 | `shadow-overlay` | Modals, popovers, dropdowns, toasts |
 
+Dark mode uses black shadows at higher opacity (see Dark mode).
+
 No shadows on buttons or inputs.
 
 ## Course Details patterns
@@ -214,6 +288,19 @@ No shadows on buttons or inputs.
 - **Segmented filter:** the `SegmentedControl` component: `role="group"` of buttons with `aria-pressed`, inside a white `rounded-control` frame with `p-1`. Selected = `bg-primary-50 text-primary-700`; others muted with `hover:bg-canvas`. Show a count next to each label.
 - **Search field:** `Input` with the `Search` icon and an `aria-label`; filters instantly as you type. A "no results" state uses `EmptyState` + a secondary "Clear" button.
 
+## Settings patterns
+
+- **Layout:** `PageHeader`, then stacked section cards (`SettingsSection`: `h2` + muted description, content, optional footer). Content is at most `max-w-3xl`. From `lg`, a sticky section nav (1/4 width, `top-24`) sits to the left with scroll-spy: the section being read gets the active-nav style (`bg-primary-50 text-primary-600` + 4px bar) and `aria-current`. Clicking a link scrolls to the section and moves focus to its heading. Below `lg` there's no nav, just the cards.
+- **Save behaviour (D-026):**
+  - **Applies immediately** with a "Saved" toast: switches, single-choice controls (theme), and selects that act like a switch (reminder lead days). If the save fails, the control goes back to its old value and a danger toast explains.
+  - **Saved with a button:** forms with several related fields (Profile, Study preferences). Footer: "You have unsaved changes." on the left, ghost **Cancel** (restores the saved values) and primary **Save changes**, both disabled until something changes.
+  - **Validation:** field errors appear only **after the first Save attempt**, then update live as you type. On a failed attempt, focus moves to the first invalid field.
+  - **Leaving with unsaved changes:** an in-app link opens a "Leave without saving?" `ConfirmModal` naming the section; "Stay on this page" has focus. Reloading or closing the tab shows the browser's own warning.
+- **Toggle chips** (`features/settings/ToggleChip.tsx`): multi-select chips with `aria-pressed` for times of day and study days. Pressed = `primary-50` background, `primary-200` border, `primary-700` text (styled like the Study Materials course chips); invalid groups get a `danger` border on the unpressed chips plus an error line.
+- **Locked options:** shown as a disabled `Switch` with a reason (e.g. "Overdue alerts: Always on, so nothing slips through"), never just hidden.
+- **Demo notices:** a small `bg-primary-50 text-primary-700` box with an `Info` icon, for features that only change mock data (Moodle).
+- **Loading:** `SettingsSkeleton` (static `bg-line` blocks). **Error:** a Card with `EmptyState` and a "Try again" button.
+
 ## Interaction states
 
 - **Focus:** every focusable element gets a 2px `primary-500` outline with 2px offset via a global `:focus-visible` rule (in `index.css`). Inputs use a soft ring (`ring-primary-100` + `primary-500` border) instead. Never remove focus styles without a replacement.
@@ -238,7 +325,7 @@ All in `src/components/`. Import with `@/components/ui/Button` etc. Named export
 | `Input` | `ui/Input.tsx` | `label`, `hint`, `error`, `icon` (Lucide, left); all native input props | 40px tall, matching `md` buttons. Wires up `id`/`htmlFor`, `aria-invalid` and `aria-describedby` automatically. |
 | `Card` | `ui/Card.tsx` | `padding`: `none` · `sm` · `md` (default) · `lg`; `tone`: `default` · `brand`; `interactive` (hover lift) | White surface, `border-line`, `rounded-card`, `shadow-card`. `tone="brand"` = light navy (`bg-primary-50`, `border-primary-100`) for **the single most important card on a page** (e.g. Today’s study plan); put white rows inside it. |
 | `CardHeader` | `ui/Card.tsx` | `title`, `description?`, `action?` | Title row inside a Card (`text-h3` title, muted description, right-aligned action). |
-| `Avatar` | `ui/Avatar.tsx` | `name`, `size`: `sm` 32px · `md` 36px (default) · `lg` 48px | Navy circle with white initials. Decorative (`aria-hidden`), so always show or label the name nearby. |
+| `Avatar` | `ui/Avatar.tsx` | `name`, `size`: `sm` 32px · `md` 36px (default) · `lg` 48px | Navy circle (`bg-primary-fill`) with white initials. Decorative (`aria-hidden`), so always show or label the name nearby. |
 | `Logo` | `layout/Logo.tsx` | `className` (set height only) | Renders the official logo image unmodified. Sidebar uses `h-24`. |
 | `PageHeader` | `layout/PageHeader.tsx` | `title`, `description?`, `eyebrow?` (small muted line above, e.g. date), `variant`: `default` · `hero`, `actions?` | **Start every page with it.** `h1` in `text-h1`, muted description (max `max-w-2xl`), actions right-aligned (stacked on mobile). |
 | `PlaceholderPage` | `layout/PlaceholderPage.tsx` | `page` (a `NAV` entry), `plannedFeatures` | Temporary "coming soon" content. Remove when a page is built. |
@@ -251,9 +338,11 @@ All in `src/components/`. Import with `@/components/ui/Button` etc. Named export
 | `Select` | `ui/Select.tsx` | `label`, `hint`, `error`; all native select props; `<option>`/`<optgroup>` children | Native select styled like `Input` (40px, chevron on the right). Without a visible label, pass `aria-label`. |
 | `Textarea` | `ui/Textarea.tsx` | `label`, `hint`, `error`, `rows` (default 4); native props | Same border/focus as `Input`, vertical resize. |
 | `Field` | `ui/Field.tsx` (+ `ui/fieldControl.ts`) | `id`, `label`, `hint`, `error` | Shared label → control → hint/error wrapper used by `Input`, `Select`, `Textarea`. `fieldControlClasses()` and `useFieldIds()` hold the shared classes and aria wiring. |
-| `SegmentedControl` | `ui/SegmentedControl.tsx` | `options` (`value`, `label`, `count?`), `value`, `onChange`, `label` (aria), `fullWidth`, `gridOnMobile`, `disabled` | One-of-many toggle buttons with `aria-pressed` (filters, tabs, status pickers). `gridOnMobile` shows 4+ options as a 2×2 grid on phones. |
-| `Modal` | `ui/Modal.tsx` | `open`, `onClose`, `title`, `description?`, `footer?`, `size`: `md` (512px) · `lg` (672px) | Native `<dialog>` (`showModal`): focus trap, Escape, focus return. Panel `rounded-overlay` + `shadow-overlay`, `bg-ink/30` backdrop, header with close button, scrollable body, footer buttons right-aligned (stacked on phones). Locks page scroll. Content renders only while open; `data-autofocus` marks the first field. |
-| `ConfirmModal` | `ui/ConfirmModal.tsx` | `open`, `title`, `children` (text), `confirmLabel`, `cancelLabel?`, `confirmVariant?` (`primary` default, `danger` for deletes), `onCancel`, `onConfirm` (async; spinner until it settles) | Small yes/no dialog built on `Modal`; Cancel gets focus. Used for planner overlaps, removing To Schedule items and deleting materials. |
+| `SegmentedControl` | `ui/SegmentedControl.tsx` | `options` (`value`, `label`, `count?`, `icon?`), `value`, `onChange`, `label` (aria), `fullWidth`, `gridOnMobile`, `disabled`, `iconOnly` | One-of-many toggle buttons with `aria-pressed` (filters, tabs, status pickers, theme). `gridOnMobile` shows 4+ options as a 2×2 grid on phones. `icon` shows a Lucide icon before the label; `iconOnly` hides the label visually (it becomes the button's `aria-label` and tooltip), e.g. the profile menu's Theme row. |
+| `Modal` | `ui/Modal.tsx` | `open`, `onClose`, `title`, `description?`, `footer?`, `size`: `md` (512px) · `lg` (672px) | Native `<dialog>` (`showModal`): focus trap, Escape, focus return. Panel `rounded-overlay` + `shadow-overlay`, `backdrop` token backdrop, header with close button, scrollable body, footer buttons right-aligned (stacked on phones). Locks page scroll. Content renders only while open; `data-autofocus` marks the first field. |
+| `ConfirmModal` | `ui/ConfirmModal.tsx` | `open`, `title`, `children` (text), `confirmLabel`, `cancelLabel?`, `confirmVariant?` (`primary` default, `danger` for deletes), `onCancel`, `onConfirm` (async; spinner until it settles) | Small yes/no dialog built on `Modal`; Cancel gets focus. Used for planner overlaps, removing To Schedule items, deleting materials, disconnecting Moodle and the "Leave without saving?" warning. |
+| `Switch` | `ui/Switch.tsx` | `checked`, `onChange(checked)`, `label`, `description?`, `disabled?`, `disabledReason?` | On/off setting that **applies immediately**. A `role="switch"` button with `aria-checked`; label on the left (clickable), track on the right. On = `primary-fill` track with a `surface` thumb; off = `canvas` track, `line-strong` border, `ink-muted` thumb. Disabled = 60% opacity; give `disabledReason` (shown under the label) so it's clear why, e.g. "Always on". |
+| `Toast` | `ui/Toast.tsx` (+ `hooks/useToast.ts`) | `toast` (`tone`: `success` · `danger`, `message`, `action?` `{ label, onClick }`), `onDismiss` | One message at a time, fixed bottom-center (full width on phones), `shadow-overlay`, close button. Success = `role="status"`, auto-hides after 8s; danger = `role="alert"`, stays until dismissed. `useToast()` returns `{ toast, showToast, dismissToast }`. Used by the Study Planner (with Undo) and Settings ("Saved"). |
 
 Helper: `cn()` (`src/lib/cn.ts`) joins conditional class names.
 
@@ -269,15 +358,17 @@ When adding a component, build it from these tokens, match the existing sizing (
 - **Nav item:** 40px tall, `rounded-control`, `text-sm font-medium`, `size-5` icon, `gap-3`.
   - **Active:** `bg-primary-50` + `text-primary-600` text/icon + a 4px navy bar on the left edge.
   - **Inactive:** `text-ink-muted`; hover `bg-canvas text-ink`.
-  - **Count badge:** navy pill (`bg-primary-600 text-white text-xs`), e.g. unread notifications.
+  - **Count badge:** navy pill (`bg-primary-fill text-white text-xs`), e.g. unread notifications.
 - **Top bar:** 64px, white, `border-b border-line`, sticky. Breadcrumb in `text-sm` (parent muted, current `font-medium text-ink`).
 - **Notification indicator:** 8px `bg-danger` dot with a white ring on the bell icon.
 - **Popovers/menus:** `rounded-overlay border border-line bg-surface shadow-overlay p-1.5`. Items are 36px tall, `rounded-control`, hover `bg-canvas`.
-- **Mobile drawer backdrop:** `bg-ink/30`. Drawer slides in over 200ms (the only motion in the shell).
+- **Profile menu Theme row:** below the user info, a "Theme" label with an icon-only `SegmentedControl` (Sun · Moon · Monitor = Light · Dark · System). Same `useTheme()` state as Settings → Appearance.
+- **Mobile drawer backdrop:** `bg-backdrop`. Drawer slides in over 200ms (the only motion in the shell).
 - **Loading placeholders:** static `bg-line` blocks in the shape of the content (no shimmer animation).
 
 ## Open items
 
 - **Logo variants:** a transparent-background PNG/SVG, a horizontal version (mark + wordmark side by side) for the sidebar/top bar, and an icon-only mark for the favicon. Also, the logo's navy appears slightly darker than `#263F70`; confirm the official brand hex with the designer.
 - **Favicon:** still the default Vite icon (`public/favicon.svg`). Replace once an icon-only logo file exists. Don't create one.
-- **Dark mode:** not planned for v1.
+- **Logo in dark mode:** the logo PNG has a white background, so it shows as a white box in the dark sidebar. Needs a transparent or dark-background version from the designer. The logo and its container were intentionally **not** changed.
+- **Light-mode contrast (found during the dark-mode audit, unchanged):** `success` text on `success-soft` badges is 4.44:1; `ink-muted` on the `primary-50` brand card is 4.33:1; muted times inside planner blocks on course soft tints are 4.27–4.35:1. All just under 4.5:1. Proposed fix: darken `success` slightly and use `ink` for those times; needs approval because it changes the light look.

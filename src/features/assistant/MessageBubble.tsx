@@ -50,7 +50,7 @@ export function MessageBubble({ message, context }: MessageBubbleProps) {
     return (
       <li className="flex flex-col items-end pl-8 sm:pl-16">
         <span className="sr-only">You said:</span>
-        <div className="max-w-prose rounded-card rounded-br-md bg-primary-600 px-4 py-2.5 text-base break-words text-white">
+        <div className="max-w-prose rounded-card rounded-br-md bg-primary-fill px-4 py-2.5 text-base break-words text-white">
           <p className="whitespace-pre-wrap">{message.content}</p>
         </div>
         <p className="mt-1 max-w-prose text-right text-xs text-ink-muted">

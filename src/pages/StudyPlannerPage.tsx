@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import { CircleAlert, CircleCheck, Plus, TriangleAlert, X } from 'lucide-react'
+import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { CircleAlert, Plus } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { Toast } from '@/components/ui/Toast'
 import { buildCourseLookup, statusWhenNotCompleted } from '@/features/overview/overviewSelectors'
 import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { CustomTaskModal } from '@/features/planner/CustomTaskModal'
@@ -44,6 +45,7 @@ import { useCalendarDrag, type DropResult } from '@/features/planner/useCalendar
 import { usePlannerData } from '@/features/planner/usePlannerData'
 import { WeekCalendar } from '@/features/planner/WeekCalendar'
 import { useNow } from '@/hooks/useNow'
+import { useToast } from '@/hooks/useToast'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
 import { cn } from '@/lib/cn'
 import { addDays, formatDuration, formatShortDate, formatTime, startOfDay, startOfWeek } from '@/lib/dates'
@@ -52,11 +54,7 @@ import type { NewStudySessionInput } from '@/services/studySessionService'
 import type { ID, StudySession } from '@/types'
 
 const PANEL_HEADING_ID = 'to-schedule'
-/** Success messages disappear after this long (warnings and errors stay until closed). */
-const FEEDBACK_TIMEOUT_MS = 8000
-
 interface Feedback {
-  id: number
   tone: 'success' | 'warning' | 'danger'
   message: string
   /** Offered after a drag, so a slip of the mouse is easy to reverse. */
@@ -99,18 +97,20 @@ export default function StudyPlannerPage() {
   const [pendingDrop, setPendingDrop] = useState<{ result: DropResult; conflicts: StudySession[] } | null>(null)
   /** Custom task to delete, or material to take off the "To Schedule" list. */
   const [itemToRemove, setItemToRemove] = useState<PlannerItem | null>(null)
-  const [feedback, setFeedbackState] = useState<Feedback | null>(null)
-  const feedbackCount = useRef(0)
+  const { toast, showToast, dismissToast } = useToast()
   const gridRef = useRef<HTMLDivElement>(null)
 
-  const setFeedback = (next: Omit<Feedback, 'id'> | null) =>
-    setFeedbackState(next && { ...next, id: ++feedbackCount.current })
-
-  useEffect(() => {
-    if (feedback?.tone !== 'success') return
-    const timer = window.setTimeout(() => setFeedbackState(null), FEEDBACK_TIMEOUT_MS)
-    return () => window.clearTimeout(timer)
-  }, [feedback])
+  /** Shows a toast; `undo` adds an "Undo" button (offered after a drag). */
+  const setFeedback = (next: Feedback | null) => {
+    const undo = next?.undo
+    showToast(
+      next && {
+        tone: next.tone,
+        message: next.message,
+        action: undo ? { label: 'Undo', onClick: () => void runUndo(undo) } : undefined,
+      },
+    )
+  }
 
   const days = useMemo(() => weekDays(weekStart), [weekStart])
   const courseLookup = useMemo(() => buildCourseLookup(data?.courses ?? []), [data?.courses])
@@ -380,41 +380,7 @@ export default function StudyPlannerPage() {
         </div>
       )}
 
-      {feedback && (
-        <div
-          role={feedback.tone === 'success' ? 'status' : 'alert'}
-          className={cn(
-            'fixed inset-x-4 bottom-4 z-40 flex items-start gap-3 rounded-control border px-4 py-3 text-sm shadow-overlay sm:right-6 sm:left-auto sm:max-w-md',
-            feedback.tone === 'success' && 'border-success-soft bg-surface text-ink',
-            feedback.tone === 'warning' && 'border-warning-soft bg-warning-soft text-warning',
-            feedback.tone === 'danger' && 'border-danger-soft bg-danger-soft text-danger',
-          )}
-        >
-          {feedback.tone === 'success' ? (
-            <CircleCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success" />
-          ) : (
-            <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          )}
-          <p className="min-w-0 flex-1">{feedback.message}</p>
-          {feedback.undo && (
-            <button
-              type="button"
-              onClick={() => feedback.undo && void runUndo(feedback.undo)}
-              className="shrink-0 rounded-md px-1.5 font-medium text-primary-600 transition-colors hover:bg-primary-50 hover:text-primary-700"
-            >
-              Undo
-            </button>
-          )}
-          <button
-            type="button"
-            aria-label="Dismiss"
-            onClick={() => setFeedback(null)}
-            className="shrink-0 rounded-md p-0.5 transition-colors hover:bg-canvas"
-          >
-            <X aria-hidden="true" className="size-4" />
-          </button>
-        </div>
-      )}
+      <Toast toast={toast} onDismiss={dismissToast} />
 
       <SessionFormModal
         key={formKey}

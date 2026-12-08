@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* `dark:` variant for the rare case a token swap isn't enough (keyed to the theme attribute, not the OS). */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
 /*
  * Scholara design tokens (Tailwind CSS v4, CSS-first config).
  * Every token becomes utility classes, e.g. `bg-primary-600`, `text-ink-muted`,
@@ -47,6 +50,13 @@
   --color-primary-800: #192a4e; /* pressed */
   --color-primary-900: #121f3a;
 
+  /* Filled navy backgrounds under white text (primary buttons, avatar, count badge, today pill,
+     the student's chat bubble). Separate from primary-600, which is also link/active TEXT:
+     in dark mode no single color can be both (see DESIGN_SYSTEM.md → Dark mode). */
+  --color-primary-fill: #263f70;
+  --color-primary-fill-hover: #1f3460;
+  --color-primary-fill-active: #192a4e;
+
   /* ── Neutrals ──────────────────────────────────────────────── */
   --color-canvas: #f7f8fa; /* page background, subtle fills */
   --color-surface: #ffffff; /* cards, panels, inputs */
@@ -62,6 +72,13 @@
   --color-warning-soft: #fbf3e4;
   --color-danger: #b4413c;
   --color-danger-soft: #fbedec;
+  /* Filled danger background under white text (danger buttons). */
+  --color-danger-fill: #b4413c;
+  --color-danger-fill-hover: #a23a36;
+  --color-danger-fill-active: #8f3330;
+
+  /* Dimmed layer behind modals and the mobile sidebar drawer (stays dark in both themes). */
+  --color-backdrop: rgb(32 41 56 / 0.3);
 
   /* ── Course accents (decorative only: thin lines and icon tiles, never text) ──
      Mapped from the data's `CourseColor` keys in src/lib/courseAccent.ts. */
@@ -87,9 +104,73 @@
   --shadow-overlay: 0 2px 6px 0 rgb(32 41 56 / 0.06), 0 16px 40px -8px rgb(32 41 56 / 0.18);
 }
 
+/*
+ * Dark theme: the same tokens with dark values, so every utility (bg-surface, text-ink, …)
+ * switches without `dark:` classes. Set by `data-theme="dark"` on <html>
+ * (index.html script before React renders, then src/lib/theme.ts).
+ * Contrast table: docs/DESIGN_SYSTEM.md → Dark mode.
+ */
+:root[data-theme='dark'] {
+  --color-primary-50: #1f2c4b; /* selected/active backgrounds */
+  --color-primary-100: #2d3f6b;
+  --color-primary-200: #3e5488;
+  --color-primary-300: #5871a8;
+  --color-primary-400: #7189c2;
+  --color-primary-500: #8aa4de; /* focus rings */
+  --color-primary-600: #9db5ec; /* link / active text (periwinkle) */
+  --color-primary-700: #b5c8f3; /* hover text, text on primary-50 */
+  --color-primary-800: #c9d7f6;
+  --color-primary-900: #e1e8fa;
+
+  --color-primary-fill: #4d6bab; /* white text 5.2:1, 3.1:1 against surface */
+  --color-primary-fill-hover: #5674b4;
+  --color-primary-fill-active: #435f9c;
+
+  --color-canvas: #0f1522;
+  --color-surface: #182133;
+  --color-ink: #e6eaf2;
+  --color-ink-muted: #a0aabd;
+  --color-line: #2b3650;
+  --color-line-strong: #3d4a66;
+
+  --color-success: #5dc596;
+  --color-success-soft: #16302a;
+  --color-warning: #e3ad5e;
+  --color-warning-soft: #33280f;
+  --color-danger: #f2908a;
+  --color-danger-soft: #3b1e22;
+  --color-danger-fill: #c0504a;
+  --color-danger-fill-hover: #b04540;
+  --color-danger-fill-active: #a03d39;
+
+  --color-backdrop: rgb(5 8 16 / 0.6);
+
+  --color-course-blue: #7f9fc8;
+  --color-course-blue-soft: #1b2a42;
+  --color-course-lavender: #a699d8;
+  --color-course-lavender-soft: #272444;
+  --color-course-sage: #86b193;
+  --color-course-sage-soft: #1a2f28;
+  --color-course-sand: #d0a672;
+  --color-course-sand-soft: #33291c;
+  --color-course-rose: #cf919e;
+  --color-course-rose-soft: #36232b;
+
+  /* Shadows barely show on dark surfaces; borders do the separating. */
+  --shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.3);
+  --shadow-raised: 0 1px 2px 0 rgb(0 0 0 / 0.3), 0 4px 12px -2px rgb(0 0 0 / 0.4);
+  --shadow-overlay: 0 2px 6px 0 rgb(0 0 0 / 0.4), 0 16px 40px -8px rgb(0 0 0 / 0.6);
+}
+
 @layer base {
   html {
     @apply bg-canvas font-sans text-ink antialiased;
+    /* Native controls (selects, date/time pickers, scrollbars) follow the theme */
+    color-scheme: light;
+  }
+
+  html[data-theme='dark'] {
+    color-scheme: dark;
   }
 
   /* App UI body text is 14px. Use text-base for long-form reading (summaries, chat). */

@@ -1,0 +1,175 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { Button } from '@/components/ui/Button'
+import { Input } from '@/components/ui/Input'
+import { Select } from '@/components/ui/Select'
+import { formatDuration } from '@/lib/dates'
+import { STUDY_TIME_RANGES, STUDY_TIMES, studyTimeHours, WEEKDAY_LABEL, WEEKDAYS } from '@/lib/studyTimes'
+import type { StudyPreferences } from '@/types'
+import {
+  DAILY_HOURS_MAX,
+  DAILY_HOURS_MIN,
+  DAILY_HOURS_STEP,
+  preferencesToValues,
+  samePreferences,
+  SESSION_LENGTH_OPTIONS,
+  toPreferences,
+  validatePreferences,
+  type PreferencesValues,
+} from './settingsForm'
+import { SettingsSection } from './SettingsSection'
+import { ToggleChip } from './ToggleChip'
+
+interface StudyPreferencesSectionProps {
+  preferences: StudyPreferences
+  /** Saves; shows its own toast and throws on failure. */
+  onSave: (preferences: StudyPreferences) => Promise<void>
+  onDirtyChange: (dirty: boolean) => void
+}
+
+const FORM_ID = 'settings-study-form'
+
+/** Daily target, preferred times, session length and study days, saved with "Save changes". */
+export function StudyPreferencesSection({ preferences, onSave, onDirtyChange }: StudyPreferencesSectionProps) {
+  const saved = preferencesToValues(preferences)
+  const [values, setValues] = useState<PreferencesValues>(saved)
+  const [submitted, setSubmitted] = useState(false)
+  const [saving, setSaving] = useState(false)
+
+  const dirty = !samePreferences(values, saved)
+  const errors = submitted ? validatePreferences(values) : {}
+
+  useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange])
+
+  const toggle = <T extends string>(list: T[], item: T) =>
+    list.includes(item) ? list.filter((value) => value !== item) : [...list, item]
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault()
+    setSubmitted(true)
+    const found = validatePreferences(values)
+    const firstInvalid = (['dailyStudyHours', 'preferredStudyTimes', 'maxSessionMinutes', 'studyDays'] as const).find(
+      (field) => found[field],
+    )
+    if (firstInvalid) {
+      document.getElementById(`study-${firstInvalid}`)?.focus()
+      return
+    }
+    setSaving(true)
+    try {
+      const next = toPreferences(values)
+      await onSave(next)
+      setValues(preferencesToValues(next))
+      setSubmitted(false)
+    } catch {
+      // The toast explains it; the changes stay in the form
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const cancel = () => {
+    setValues(saved)
+    setSubmitted(false)
+  }
+
+  return (
+    <SettingsSection
+      id="settings-study"
+      title="Study preferences"
+      description="Your study schedule will use these to plan sessions around your day."
+      footer={
+        <>
+          {dirty && <p className="text-xs text-ink-muted sm:mr-auto">You have unsaved changes.</p>}
+          <Button variant="ghost" onClick={cancel} disabled={!dirty || saving}>
+            Cancel
+          </Button>
+          <Button type="submit" form={FORM_ID} disabled={!dirty} loading={saving}>
+            Save changes
+          </Button>
+        </>
+      }
+    >
+      <form id={FORM_ID} onSubmit={handleSubmit} noValidate className="space-y-6">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input
+            id="study-dailyStudyHours"
+            label="Daily study target (hours)"
+            type="number"
+            inputMode="decimal"
+            min={DAILY_HOURS_MIN}
+            max={DAILY_HOURS_MAX}
+            step={DAILY_HOURS_STEP}
+            value={values.dailyStudyHours}
+            onChange={(event) => setValues((current) => ({ ...current, dailyStudyHours: event.target.value }))}
+            error={errors.dailyStudyHours}
+            hint={`Between ${DAILY_HOURS_MIN} and ${DAILY_HOURS_MAX} hours, in half hours.`}
+          />
+          <Select
+            id="study-maxSessionMinutes"
+            label="Longest focused session"
+            value={values.maxSessionMinutes}
+            onChange={(event) => setValues((current) => ({ ...current, maxSessionMinutes: event.target.value }))}
+            error={errors.maxSessionMinutes}
+            hint="Longer study blocks are split with breaks."
+          >
+            {SESSION_LENGTH_OPTIONS.map((minutes) => (
+              <option key={minutes} value={String(minutes)}>
+                {formatDuration(minutes)}
+              </option>
+            ))}
+          </Select>
+        </div>
+
+        <fieldset aria-describedby={errors.preferredStudyTimes ? 'study-times-error' : undefined}>
+          <legend className="mb-1.5 text-sm font-medium text-ink">Preferred study times</legend>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {STUDY_TIMES.map((time, index) => (
+              <ToggleChip
+                key={time}
+                id={index === 0 ? 'study-preferredStudyTimes' : undefined}
+                pressed={values.preferredStudyTimes.includes(time)}
+                onToggle={() =>
+                  setValues((current) => ({ ...current, preferredStudyTimes: toggle(current.preferredStudyTimes, time) }))
+                }
+                label={STUDY_TIME_RANGES[time].label}
+                hint={studyTimeHours(time)}
+                invalid={Boolean(errors.preferredStudyTimes)}
+              />
+            ))}
+          </div>
+          {errors.preferredStudyTimes ? (
+            <p id="study-times-error" className="mt-1.5 text-xs text-danger">
+              {errors.preferredStudyTimes}
+            </p>
+          ) : (
+            <p className="mt-1.5 text-xs text-ink-muted">Choose one or more.</p>
+          )}
+        </fieldset>
+
+        <fieldset aria-describedby={errors.studyDays ? 'study-days-error' : undefined}>
+          <legend className="mb-1.5 text-sm font-medium text-ink">Study days</legend>
+          <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
+            {WEEKDAYS.map((day, index) => (
+              <ToggleChip
+                key={day}
+                id={index === 0 ? 'study-studyDays' : undefined}
+                pressed={values.studyDays.includes(day)}
+                onToggle={() => setValues((current) => ({ ...current, studyDays: toggle(current.studyDays, day) }))}
+                label={WEEKDAY_LABEL[day].short}
+                ariaLabel={WEEKDAY_LABEL[day].long}
+                invalid={Boolean(errors.studyDays)}
+              />
+            ))}
+          </div>
+          {errors.studyDays ? (
+            <p id="study-days-error" className="mt-1.5 text-xs text-danger">
+              {errors.studyDays}
+            </p>
+          ) : (
+            <p className="mt-1.5 text-xs text-ink-muted">Choose one or more.</p>
+          )}
+        </fieldset>
+      </form>
+    </SettingsSection>
+  )
+}

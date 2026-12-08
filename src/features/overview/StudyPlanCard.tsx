@@ -115,7 +115,7 @@ function SessionRow({ session, courseLabel, now, upcomingDay, onToggleCompleted 
             className={cn(
               'flex size-6 items-center justify-center rounded-full border-2 transition-colors',
               completed
-                ? 'border-primary-600 bg-primary-600 text-white'
+                ? 'border-primary-fill bg-primary-fill text-white'
                 : 'border-line-strong bg-surface hover:border-primary-500',
             )}
           >

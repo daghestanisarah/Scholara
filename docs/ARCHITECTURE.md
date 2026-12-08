@@ -21,11 +21,11 @@ Runtime: Node.js 26 LTS (installed via nvm), npm 11.
 frontnd/
 ├── CLAUDE.md               # Rules for Claude Code sessions
 ├── docs/                   # Permanent project documentation
-├── index.html              # HTML entry (title, Inter font link)
+├── index.html              # HTML entry (title, Inter font link, inline no-flash theme script)
 ├── public/                 # Static files served as-is (favicon, brand/scholara-logo.png)
 ├── src/
 │   ├── main.tsx            # App entry: mounts <RouterProvider>, imports index.css
-│   ├── index.css           # Tailwind import + design tokens (@theme)
+│   ├── index.css           # Tailwind import + design tokens (@theme) + dark token overrides ([data-theme='dark'])
 │   ├── routes/
 │   │   ├── router.tsx      # Route tree (createBrowserRouter)
 │   │   ├── paths.ts        # ROUTES constants (use these, not raw strings)
@@ -37,10 +37,10 @@ frontnd/
 │   │   └── layout/         # App shell & page structure (Logo, Sidebar, Topbar, ProfileMenu, PageHeader, PlaceholderPage)
 │   ├── data/mock/          # Mock data, one file per entity (+ dateHelpers.ts)
 │   ├── services/           # Data-access functions; the ONLY place pages get data from
-│   ├── hooks/              # Reusable hooks (useActiveNavItem, useCurrentStudent, useUnreadNotificationCount, useDismiss)
+│   ├── hooks/              # Reusable hooks (useActiveNavItem, useCurrentStudent (shared store), useUnreadNotificationCount, useDismiss, useNow, useTheme, useToast)
 │   ├── types/              # Data models, one file per entity, re-exported from index.ts
-│   ├── features/           # Larger page features grouped by page (overview/, courses/, courseDetail/, assignments/, planner/, materials/, assistant/: cards, data hook, selectors)
-│   ├── lib/                # Pure helpers: cn(), dates.ts (formatting, day maths, addDays, formatDuration), academics.ts (isOverdue, complexity tones, percent), coursePace.ts (weekly pace status + risk score), courseAccent.ts (CourseColor → accent line/tile/soft classes), materialFiles.ts (upload rules: accepted types, 25 MB limit, file-signature check)
+│   ├── features/           # Larger page features grouped by page (overview/, courses/, courseDetail/, assignments/, planner/, materials/, assistant/, settings/: cards, data hook, selectors)
+│   ├── lib/                # Pure helpers: cn(), dates.ts (formatting, day maths, addDays, formatDuration), academics.ts (isOverdue, complexity tones, percent), coursePace.ts (weekly pace status + risk score), courseAccent.ts (CourseColor → accent line/tile/soft classes), materialFiles.ts (upload rules: accepted types, 25 MB limit, file-signature check), theme.ts (theme preference, storage, resolve/apply), student.ts (display name with preferred name, academic-year labels), studyTimes.ts (time-of-day hour ranges, weekday order and labels)
 │   └── assets/             # Images/SVGs imported from code
 ├── vite.config.ts          # Plugins (react, tailwindcss) + `@` alias
 ├── tsconfig*.json          # TS config (`@/*` path alias in tsconfig.app.json)
@@ -65,7 +65,7 @@ The empty `assets` folder contains a `.gitkeep` so it is kept in version control
 ## Routing
 
 - Defined in `src/routes/router.tsx` using `createBrowserRouter` + `<RouterProvider>` (in `main.tsx`).
-- Tree: `RootLayout` → `AppLayout` (sidebar + top bar) → pages. `NotFoundPage` is the root `errorElement`, so unknown URLs and render errors show a full-screen 404 page (without the shell).
+- Tree: `RootLayout` (keeps the theme in sync with the OS via `useTheme()`) → `AppLayout` (sidebar + top bar) → pages. `NotFoundPage` is the root `errorElement`, so unknown URLs and render errors show a full-screen 404 page (without the shell).
 - Pages that must **not** show the app shell (e.g. a future `/login`) go directly under `RootLayout`, next to the `AppLayout` entry.
 - Always link with `ROUTES.X` from `@/routes/paths`.
 
@@ -79,7 +79,7 @@ The empty `assets` folder contains a `.gitkeep` so it is kept in version control
 | `/assistant` | `ASSISTANT` | `AiAssistantPage` | **Built** (chat with course/material context, demo responses until an AI provider is connected, see AI Assistant feature) |
 | `/materials` | `MATERIALS` | `StudyMaterialsPage` | **Built** (library, upload, Add to Study Planner, see Study Materials feature). `?course=<id>` preselects a course: link with `materialsPath(courseId)` from `paths.ts`. |
 | `/notifications` | `NOTIFICATIONS` | `NotificationsPage` | Placeholder |
-| `/settings` | `SETTINGS` | `SettingsPage` | Placeholder |
+| `/settings` | `SETTINGS` | `SettingsPage` | **Built** (profile, appearance, study preferences, notifications, demo Moodle connection; see Settings feature). Warns before leaving with unsaved changes (`useBlocker` + `beforeunload`). |
 
 ### Navigation config
 
@@ -93,10 +93,10 @@ The empty `assets` folder contains a `.gitkeep` so it is kept in version control
 |---|---|---|
 | Sidebar | `components/layout/Sidebar.tsx` | ≥ `lg` (1024px): fixed 256px column. Below `lg`: off-canvas drawer opened by the top bar's menu button. Closes on link click, Escape or backdrop click. Moves focus into the drawer, locks page scroll, and auto-closes if the window grows to desktop size. |
 | Top bar | `components/layout/Topbar.tsx` | Sticky. Breadcrumb ("Scholara › Section"), search field (≥ `lg`; icon button that reveals a search row below `lg`; **visual only for now**), bell with unread dot (links to Notifications), `ProfileMenu`. |
-| Profile menu | `components/layout/ProfileMenu.tsx` | Avatar + name (name shown ≥ `xl`), popover with email/student number and links. Closes on outside click / Escape (`useDismiss`). |
+| Profile menu | `components/layout/ProfileMenu.tsx` | Avatar + name (preferred name if set; shown ≥ `xl`), popover with email/student number, a Theme row (Light/Dark/System) and links. Closes on outside click / Escape (`useDismiss`). |
 | Content | `<main id="main-content">` | `max-w-7xl`, padding `px-4 py-6` → `sm:px-6` → `lg:px-8 lg:py-8`. A "Skip to content" link targets it. `ScrollRestoration` resets scroll on navigation. |
 
-`AppLayout` loads the student and unread count once (`useCurrentStudent`, `useUnreadNotificationCount`) and passes them to the sidebar and top bar. **Every page starts with `<PageHeader />`** (the page's only `h1`).
+`AppLayout` reads the student and unread count (`useCurrentStudent`, `useUnreadNotificationCount`) and passes them to the sidebar and top bar. **Every page starts with `<PageHeader />`** (the page's only `h1`).
 
 ## Data flow (mock now, API later)
 
@@ -104,6 +104,10 @@ The empty `assets` folder contains a `.gitkeep` so it is kept in version control
 Page / component  →  service function (src/services)  →  mock data (src/data/mock)
                                                      ↘  (later) fetch() to backend API
 ```
+
+**Shared client state** (no library, D-025/D-026): two small module-level stores read with `useSyncExternalStore`:
+- `hooks/useCurrentStudent.ts`: loads the student once through `getCurrentStudent()`; `setCurrentStudent(student)` (called by Settings after a save) updates every user at once, so the greeting, profile menu and AI Assistant welcome show a new preferred name immediately.
+- `hooks/useTheme.ts`: the theme preference (`localStorage` key `scholara-theme`, via `lib/theme.ts`). Listens to the OS `prefers-color-scheme` change (for `system`) and the `storage` event (other tabs). The inline script in `index.html` applies the stored theme before React loads.
 
 - Pages/components **never import mock data directly**. They call service functions.
 - Service functions should be `async` and return typed data (e.g. `getCourses(): Promise<Course[]>`), even with mocks. Swapping in the real API then changes nothing above the service layer.
@@ -113,7 +117,9 @@ Page / component  →  service function (src/services)  →  mock data (src/data
 
 | File | Functions |
 |---|---|
-| `studentService.ts` | `getCurrentStudent()` |
+| `studentService.ts` | `getCurrentStudent()`. **Write**, in-memory mock: `updateStudentProfile(patch)` (trims; an empty `preferredName` clears it) and `updateStudyPreferences(prefs)` (rejects without at least one time of day and one study day) |
+| `notificationSettingsService.ts` | `getNotificationSettings()`; **write**: `updateNotificationSettings(patch)` (overdue alerts are always kept on). Stored only; reminders don't read these settings yet. |
+| `moodleService.ts` | **Demo only, nothing is fetched.** `getMoodleConnection()`, `syncMoodle()` (updates `lastSyncedAt` and the course count after ~1.2 s; rejects if not connected), `connectMoodle({ siteUrl, username })`, `disconnectMoodle()` (keeps the site address). Never takes or stores a password. |
 | `courseService.ts` | `getCourses()`, `getCourseById(id)` |
 | `assignmentService.ts` | `getAssignments()`, `getAssignmentsByCourse(courseId)`, `createAssignment(input)` and `updateAssignmentStatus(id, status)`: **write**, in-memory mock (lasts until reload) |
 | `projectService.ts` | `getProjects()`, `getProjectsByCourse(courseId)`, `createProject(input)` and `updateProjectStatus(id, status)`: **write**, in-memory mock |
@@ -136,7 +142,9 @@ Types live in `src/types/` (one file per entity). Import them from the barrel wi
 
 | Entity (type) | File | What it represents | Key fields |
 |---|---|---|---|
-| `Student` | `student.ts` | The signed-in student | `enrolledCourseIds`, `preferences` (daily hours, preferred times, max session length), `currentWeek` |
+| `Student` | `student.ts` | The signed-in student | `preferredName?`, `academicYear` (`AcademicYear`: 1–6 or `'postgraduate'`), `enrolledCourseIds`, `preferences` (`StudyPreferences`: daily hours, preferred times, max session length, `studyDays`), `currentWeek` |
+| `NotificationSettings` | `notificationSettings.ts` | Which notifications the student wants | `enabledTypes` (per `NotificationType`), `reminderLeadDays` (per `Complexity`), `emailEnabled` |
+| `MoodleConnection` | `moodle.ts` | The (demo) Moodle link | `status` (`connected` \| `disconnected`), `siteUrl?`, `username?`, `lastSyncedAt?`, `syncedCourseCount` |
 | `Course` | `course.ts` | An enrolled course | `code`, `instructor`, `color` (`CourseColor` key), `meetings` (weekly class timetable), `moodleCourseId` |
 | `Assignment` | `assignment.ts` | Graded coursework | `courseId`, `type`, `dueDate`, `status`, `complexity`, `priority`, `estimatedHours`, `weight`, `grade?` |
 | `Project` | `project.ts` | Long-running project with milestones | `courseId`, `status`, `complexity`, `teamMembers`, `milestones[]` |
@@ -312,6 +320,23 @@ Rules (DECISIONS D-024):
 - **Honesty:** while `getAssistantStatus().connected` is false, the chat shows a permanent demo notice, and every demo reply carries a "Demo response" badge.
 - Conversations are kept in memory until reload (the history card says so).
 
+### Settings (`src/features/settings/`)
+
+| File | Role |
+|---|---|
+| `useSettingsData.ts` | Loads the student, notification settings and Moodle connection **through the services** (`retry` on error). `saveProfile` / `savePreferences` also call `setCurrentStudent` so the whole app updates. `saveNotifications(patch)` is optimistic and reverts + rethrows on failure. `syncNow`, `connect`, `disconnect`. |
+| `settingsForm.ts` | Pure form logic: values ↔ data, validation (profile, study preferences, Moodle connect), limits (`PROFILE_MAX_LENGTH`, daily hours 0.5–8 in 0.5 steps, `SESSION_LENGTH_OPTIONS`), dirty checks. |
+| `settingsSections.ts` | Section IDs and labels in page order (used by the cards and the side nav). |
+| `SettingsSection`, `ProfileSection`, `AppearanceSection`, `StudyPreferencesSection`, `NotificationsSection`, `MoodleSection`, `ConnectMoodleModal`, `ToggleChip`, `SettingsNav` (sticky, scroll-spy), `SettingsSkeleton`, `settingsLayout.ts` | Presentational. |
+
+Rules (DECISIONS D-026):
+- **Save behaviour:** switches, the theme and the lead-day selects apply immediately with a "Saved" toast. Profile and Study preferences use Save changes / Cancel; errors appear after the first Save attempt.
+- **Unsaved changes:** `SettingsPage` collects each form's dirty state (`onDirtyChange`) and blocks in-app navigation with `useBlocker` (a "Leave without saving?" dialog), plus `beforeunload` for reloads.
+- **Profile** is typed in by the student for now (Moodle could fill it later). `preferredName` is shown in the Overview greeting, the profile menu and the AI Assistant welcome (`displayFirstName` / `displayFullName` in `lib/student.ts`).
+- **Notifications:** overdue alerts and in-app delivery are always on (shown as disabled switches with a reason). Email is stored but nothing is sent until there's a server.
+- **Moodle** is a demo: only site address + username, never a password.
+- Everything is in memory until reload, like the other mock writes. The theme is the exception (`localStorage`).
+
 ### Connecting a real AI provider
 
 Only `src/services/assistantService.ts` changes:
@@ -325,7 +350,9 @@ Only `src/services/assistantService.ts` changes:
 
 | File | Contents |
 |---|---|
-| `student.ts` | 1 fictional student (Lina Haddad, 3rd-year CS, fictional "Northbridge University") |
+| `student.ts` | 1 fictional student (Lina Haddad, 3rd-year CS, fictional "Northbridge University"), studies all 7 days by default, no preferred name |
+| `notificationSettings.ts` | All notification types on, reminder lead days Low 2 / Medium 4 / High 7, email off |
+| `moodleConnection.ts` | Connected to `https://moodle.example.edu` as `lina.haddad`, synced 2 hours ago, 5 courses |
 | `courses.ts` | 5 courses: CS301 Data Structures & Algorithms, CS315 Database Systems, CS340 Software Engineering, CS360 Computer Networks, MATH250 Linear Algebra |
 | `assignments.ts` | 13 assignments (2–3 per course): every status, every complexity, 1 overdue |
 | `projects.ts` | 3 projects: team (in progress), individual (in progress), pair (not started) |

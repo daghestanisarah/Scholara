@@ -68,7 +68,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
       onClick={(event) => {
         if (pressStartedOnBackdrop.current && event.target === event.currentTarget) onClose()
       }}
-      className="m-0 h-full max-h-none w-full max-w-none items-center justify-center bg-transparent p-4 backdrop:bg-ink/30 open:flex sm:p-6"
+      className="m-0 h-full max-h-none w-full max-w-none items-center justify-center bg-transparent p-4 backdrop:bg-backdrop open:flex sm:p-6"
     >
       {open && (
         <div

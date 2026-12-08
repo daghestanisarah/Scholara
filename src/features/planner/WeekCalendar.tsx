@@ -163,7 +163,7 @@ export function WeekCalendar({
                     <p
                       className={cn(
                         'mx-auto mt-0.5 flex size-7 items-center justify-center rounded-full text-sm font-semibold tabular-nums',
-                        today ? 'bg-primary-600 text-white' : 'text-ink',
+                        today ? 'bg-primary-fill text-white' : 'text-ink',
                       )}
                     >
                       {day.getDate()}

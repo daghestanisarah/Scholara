@@ -1,17 +1,208 @@
-import { PlaceholderPage } from '@/components/layout/PlaceholderPage'
+import { useEffect, useState } from 'react'
+import { useBlocker } from 'react-router-dom'
+import { CircleAlert, RotateCcw } from 'lucide-react'
+import { PageHeader } from '@/components/layout/PageHeader'
+import { Button } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
+import { ConfirmModal } from '@/components/ui/ConfirmModal'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Toast } from '@/components/ui/Toast'
+import { AppearanceSection } from '@/features/settings/AppearanceSection'
+import { ConnectMoodleModal } from '@/features/settings/ConnectMoodleModal'
+import { MoodleSection } from '@/features/settings/MoodleSection'
+import { NotificationsSection } from '@/features/settings/NotificationsSection'
+import { ProfileSection } from '@/features/settings/ProfileSection'
+import { SettingsNav } from '@/features/settings/SettingsNav'
+import { settingsLayout } from '@/features/settings/settingsLayout'
+import { SettingsSkeleton } from '@/features/settings/SettingsSkeleton'
+import { StudyPreferencesSection } from '@/features/settings/StudyPreferencesSection'
+import { useSettingsData } from '@/features/settings/useSettingsData'
+import { useNow } from '@/hooks/useNow'
+import { useToast } from '@/hooks/useToast'
+import { THEME_OPTIONS } from '@/lib/theme'
 import { NAV } from '@/routes/navigation'
+import type { NotificationSettingsPatch } from '@/services/notificationSettingsService'
 
-/** Settings (temporary placeholder until this section is built). */
+/**
+ * Settings: profile, appearance, study preferences, notifications and the (demo) Moodle connection.
+ * Save rule (D-026): switches and single-choice controls apply at once with a "Saved" toast;
+ * Profile and Study preferences save with "Save changes" (Cancel restores the saved values).
+ */
 export default function SettingsPage() {
+  const { data, error, retry, saveProfile, savePreferences, saveNotifications, syncNow, connect, disconnect } =
+    useSettingsData()
+  const now = useNow()
+  const { toast, showToast, dismissToast } = useToast()
+  const [profileDirty, setProfileDirty] = useState(false)
+  const [studyDirty, setStudyDirty] = useState(false)
+  const [syncing, setSyncing] = useState(false)
+  const [dialog, setDialog] = useState<'connect' | 'disconnect' | null>(null)
+  const [connectKey, setConnectKey] = useState(0)
+  const dirty = profileDirty || studyDirty
+
+  // Warn before leaving the page (in-app links) or the site (reload, close) with unsaved changes
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) => dirty && currentLocation.pathname !== nextLocation.pathname,
+  )
+  useEffect(() => {
+    if (!dirty) return
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [dirty])
+
+  const header = <PageHeader title={NAV.settings.label} description="Your profile, study preferences, notifications and Moodle connection." />
+
+  if (error) {
+    return (
+      <>
+        {header}
+        <Card>
+          <EmptyState icon={CircleAlert} title="Something went wrong" description={error} />
+          <div className="flex justify-center pb-4">
+            <Button variant="secondary" size="sm" icon={RotateCcw} onClick={retry}>
+              Try again
+            </Button>
+          </div>
+        </Card>
+      </>
+    )
+  }
+
+  if (!data) {
+    return (
+      <>
+        {header}
+        <SettingsSkeleton />
+      </>
+    )
+  }
+
+  const saved = (message = 'Saved.') => showToast({ tone: 'success', message })
+  const failed = (message: string) => showToast({ tone: 'danger', message })
+
+  const handleNotifications = (patch: NotificationSettingsPatch) => {
+    saveNotifications(patch).then(
+      () => saved(),
+      () => failed('Your notification settings could not be saved. Please try again.'),
+    )
+  }
+
+  const unsavedSections = [profileDirty && 'Profile', studyDirty && 'Study preferences'].filter(Boolean).join(' and ')
+
   return (
-    <PlaceholderPage
-      page={NAV.settings}
-      plannedFeatures={[
-        'Profile and academic information',
-        'Study preferences: daily hours, preferred times, session length',
-        'Notification and reminder preferences',
-        'Moodle account connection',
-      ]}
-    />
+    <>
+      {header}
+
+      <div className={settingsLayout.grid}>
+        <SettingsNav className={settingsLayout.nav} />
+
+        <div className={settingsLayout.content}>
+          <ProfileSection
+            student={data.student}
+            onDirtyChange={setProfileDirty}
+            onSave={async (patch) => {
+              try {
+                await saveProfile(patch)
+                saved('Saved your profile.')
+              } catch (caught) {
+                failed('Your profile could not be saved. Please try again.')
+                throw caught
+              }
+            }}
+          />
+
+          <AppearanceSection
+            onChanged={(preference) =>
+              saved(`Saved. Theme: ${THEME_OPTIONS.find((option) => option.value === preference)?.label ?? preference}.`)
+            }
+          />
+
+          <StudyPreferencesSection
+            preferences={data.student.preferences}
+            onDirtyChange={setStudyDirty}
+            onSave={async (preferences) => {
+              try {
+                await savePreferences(preferences)
+                saved('Saved your study preferences.')
+              } catch (caught) {
+                failed('Your study preferences could not be saved. Please try again.')
+                throw caught
+              }
+            }}
+          />
+
+          <NotificationsSection settings={data.notifications} now={now} onChange={handleNotifications} />
+
+          <MoodleSection
+            moodle={data.moodle}
+            now={now}
+            syncing={syncing}
+            onSync={async () => {
+              setSyncing(true)
+              try {
+                await syncNow()
+                saved('Sync finished. Demo: no data was downloaded.')
+              } catch {
+                failed('Moodle could not be synced. Please try again.')
+              } finally {
+                setSyncing(false)
+              }
+            }}
+            onDisconnect={() => setDialog('disconnect')}
+            onConnect={() => {
+              setConnectKey((key) => key + 1)
+              setDialog('connect')
+            }}
+          />
+        </div>
+      </div>
+
+      <ConnectMoodleModal
+        key={connectKey}
+        open={dialog === 'connect'}
+        defaultSiteUrl={data.moodle.siteUrl}
+        onClose={() => setDialog(null)}
+        onSubmit={async (input) => {
+          await connect(input)
+          setDialog(null)
+          saved('Moodle connected (demo).')
+        }}
+      />
+
+      <ConfirmModal
+        open={dialog === 'disconnect'}
+        title="Disconnect Moodle?"
+        confirmLabel="Disconnect"
+        confirmVariant="danger"
+        onCancel={() => setDialog(null)}
+        onConfirm={async () => {
+          try {
+            await disconnect()
+            saved('Moodle disconnected.')
+          } catch {
+            failed('Moodle could not be disconnected. Please try again.')
+          }
+          setDialog(null)
+        }}
+      >
+        <p>Scholara will stop syncing your courses, assignments and materials from Moodle.</p>
+        <p>Everything already in Scholara stays, including your own notes and uploads. You can connect again at any time.</p>
+      </ConfirmModal>
+
+      <ConfirmModal
+        open={blocker.state === 'blocked'}
+        title="Leave without saving?"
+        confirmLabel="Leave without saving"
+        cancelLabel="Stay on this page"
+        confirmVariant="danger"
+        onCancel={() => blocker.reset?.()}
+        onConfirm={async () => blocker.proceed?.()}
+      >
+        <p>You have unsaved changes in {unsavedSections || 'your settings'}. If you leave now, they will be lost.</p>
+      </ConfirmModal>
+
+      <Toast toast={toast} onDismiss={dismissToast} />
+    </>
   )
 }

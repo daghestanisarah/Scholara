@@ -23,6 +23,7 @@ import { useOverviewData } from '@/features/overview/useOverviewData'
 import { useNow } from '@/hooks/useNow'
 import { pluralize } from '@/lib/academics'
 import { formatLongDate, getGreeting } from '@/lib/dates'
+import { displayFirstName } from '@/lib/student'
 import type { StudySession } from '@/types'
 
 /** Overview (dashboard): the student's day at a glance. Layout: see overviewLayout.ts. */
@@ -68,7 +69,7 @@ export default function HomePage() {
       <PageHeader
         variant="hero"
         eyebrow={formatLongDate(now)}
-        title={`${getGreeting(now)}, ${data.student.firstName}`}
+        title={`${getGreeting(now)}, ${displayFirstName(data.student)}`}
         description={subtitle}
       />
 

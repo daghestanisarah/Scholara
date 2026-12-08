@@ -4,25 +4,55 @@ Update this file after completing each major task. Newest entries at the top of 
 
 ## Current status
 
-**Phase:** AI Assistant built (demo responses) → waiting for instructions.
+**Phase:** Dark mode + Settings page built → waiting for instructions.
 
 ## Next up
 
+- [ ] **Logo in dark mode:** the logo PNG has a white background and shows as a white box in the dark sidebar. Get a transparent/dark-background variant from the designer (the logo and its container were deliberately not changed)
 - [ ] Get logo variants from the designer (transparent bg, horizontal, icon-only for the favicon)
+- [ ] **Light-mode contrast (existing, found in the dark-mode audit; needs approval because it changes the light look):** `success` on `success-soft` badges 4.44:1, `ink-muted` on the `primary-50` brand card 4.33:1, muted times in planner blocks on course tints 4.27–4.35:1 (target 4.5:1)
+- [ ] Make reminders actually use the notification settings (enabled types, lead days per complexity); today they are only stored
+- [ ] Settings changes (profile, study preferences, notification settings, Moodle demo state) are kept in memory only, like other mock writes; the theme persists in `localStorage`
+- [ ] Use `studyDays` / preferred times / longest session when the planner suggests sessions (once suggestions exist)
+- [ ] Real Moodle connection (backend + Moodle token/OAuth flow; never a password in the frontend), then fill the profile from Moodle
 - [ ] Add further UI components as pages need them and document them
 - [ ] Session changes (create/move/resize/edit/complete/delete), custom study tasks, added assignments/projects, assignment status changes, **added materials, uploaded files, "Add to Study Planner"** and **AI Assistant conversations** are kept in memory only (reset on reload) until a backend exists
 - [ ] Student-added items: no way to edit or delete them yet; `weight`/`estimatedHours` are 0 ("not set"); exams can't be added (D-021)
 - [ ] Consider moving shared selectors/labels (`ASSIGNMENT_TYPE_LABEL`, `sessionStatusBadge`, `sessionHours`, `MATERIAL_TYPE_LABEL`, `formatFileSize`, `CourseLabel`, …) from `features/overview`, `features/courseDetail` and `features/assignments` to `src/lib/` / `components/`, since five pages now use them
 - [ ] Study Planner follow-ups (suggestions, not started): show the class timetable (`Course.meetings`) as faint blocks so sessions avoid lectures; drag and drop on touch screens (today: tap → form); recurring sessions; let the student edit custom tasks
 - [ ] Study Materials follow-ups (suggestions, not started): summaries for uploads (needs the AI feature); Moodle sync for real files; sort options (name, course, size); upload several files at once
-- [ ] The production bundle passed 500 kB (564 kB, warning only). Consider route-level code splitting (`React.lazy` per page) — a small architectural change, ask first
+- [ ] The production bundle passed 500 kB (596 kB after Settings, warning only). Consider route-level code splitting (`React.lazy` per page) — a small architectural change, ask first
 - [ ] **Connect a real AI provider** (needs the backend; the key must stay on the server): replace `requestAssistantReply()`/`getAssistantStatus()` in `services/assistantService.ts` (steps in ARCHITECTURE → "Connecting a real AI provider"). The backend also needs the materials' real content (mock Moodle materials have no file) to answer about them.
 - [ ] AI Assistant follow-ups (suggestions, not started): an "Ask AI" button on Study Materials / Course Details that opens the assistant with that material selected (e.g. `?material=` in the URL); streaming replies; copy/regenerate a reply; search in the history
-- [ ] Build the remaining pages one by one (Notifications, Settings)
+- [ ] Build the remaining page: Notifications
 - [ ] Define search behavior (scope, results UI); the top-bar search is visual only
 - [ ] Replace the default favicon once an icon-only logo file exists
 
 ## Done
+
+### 2026-12-08: Dark mode + Settings page
+**Part A: dark mode (D-025)**
+- `:root[data-theme='dark']` block in `index.css` redefines every color token (`primary` scale inverted, dark canvas/surface, lighter status and course colors, black shadows). Components don't use `dark:` classes. `@custom-variant dark` exists for exceptions (none used).
+- New tokens: `primary-fill` / `danger-fill` (+ hover/active) for filled backgrounds with white text (Button, Avatar, sidebar count badge, Today's-plan "Now" item, planner today pill, user chat bubble), and `backdrop` (Modal + mobile drawer). In dark mode, buttons stay navy with white text, and `primary-600` becomes the periwinkle link/active-text color.
+- Preference Light / Dark / System (default System), stored in `localStorage` (`scholara-theme`); no-flash inline script in `index.html`; `color-scheme` follows the theme. `lib/theme.ts` + `hooks/useTheme.ts` (shared store; follows OS changes live; syncs tabs). `RootLayout` keeps System in sync on every page.
+- Profile menu: compact Theme row (Sun / Moon / Monitor). `SegmentedControl` got optional `icon` and `iconOnly`.
+- Logo untouched (white box in dark mode → Next up).
+- Contrast table added to DESIGN_SYSTEM.md.
+
+**Part B: Settings page (D-026)**
+- `SettingsPage` (`/settings`) replaces the placeholder: Profile, Appearance, Study preferences, Notifications & reminders, Moodle connection; sticky scroll-spy section nav from `lg`; loading skeleton; error state with "Try again".
+- Save rule: switches, theme and lead-day selects apply immediately ("Saved" toast, revert + danger toast on failure); Profile and Study preferences use Save changes / Cancel with errors after the first attempt; "Leave without saving?" dialog (`useBlocker`) and `beforeunload` warning.
+- Profile entered by hand (with note), optional **preferred name** used in the Overview greeting, profile menu and AI Assistant welcome right after saving (shared student store). Academic year 1–6 + Postgraduate.
+- Study preferences: daily target 0.5–8 h (half hours), time-of-day chips with hour ranges (`lib/studyTimes.ts`), longest session 30–120 min, study days Mon–Sun (default all 7), at least one time and one day.
+- Notifications: grouped switches (overdue alerts locked on), lead days per complexity (2/4/7) with a live example, In-app (always on), Email (stored; "Sent once Scholara is connected to a server").
+- Moodle (demo): status, site, username, last synced + course count; Sync now (loading → toast); Disconnect (confirmation); Connect (site + username, demo notice). **No password field anywhere.**
+- New: `Switch`, `Toast` + `useToast` (extracted from the planner; Undo still works), `types/notificationSettings.ts`, `types/moodle.ts`, two mocks, `notificationSettingsService.ts`, `moodleService.ts`, write functions in `studentService.ts`, `lib/student.ts`, `features/settings/` (14 files). **No new dependencies.**
+
+**Verified**
+- `npm run lint` ✅, `npm run build` ✅ (596 kB, existing size warning).
+- Contrast script: every dark token pair ≥ 4.5:1 for text (table in DESIGN_SYSTEM.md); white on fill tokens 4.61–14.16:1.
+- Light/dark sweep (headless Chrome), 195/215: every route incl. Settings and a 404, light + dark, 1440 + 375 px; profile menu, drawer, assignment details/add modals, material details, planner drag preview, overlap dialog, toast + Undo, Settings errors/toast/Moodle dialogs. Dark mode passes everything (contrast, no white boxes except the logo, no overflow, visible focus). No flash on reload; System follows a live OS change; theme syncs between Settings and the profile menu; persists across reloads. The 20 failures are all the **existing light-mode** contrast issues listed in Next up (unchanged by this work).
+- Settings suite, 112/112: every Profile/Study path (Save disabled when clean, errors only after submit, focus to the first invalid field, live re-validation, max lengths, half-hour step, no time/day, Cancel restores), preferred name in greeting + menu + assistant straight after saving, unsaved-changes dialog (Stay, Escape, Leave discards) and `beforeunload`, switches/selects persisting across navigation, locked switches, lead-day example line, Moodle sync/disconnect/connect + validation + no password input, scroll-spy + nav focus, Tab reaches every control with a visible focus ring, Space toggles a switch, Enter submits; light + dark at 1440 and 375 px with no overflow; no console errors.
 
 ### 2026-12-04: AI Assistant
 - `AiAssistantPage` (`/assistant`) replaces the placeholder:

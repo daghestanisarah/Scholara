@@ -13,6 +13,26 @@ Template:
 
 ---
 
+## D-026: Settings: immediate vs. explicit saving, profile typed in by hand, shared Toast (2026-12-08)
+**Decision:**
+- **Save behaviour:** switches, the theme and single-choice selects (reminder lead days) apply immediately with a "Saved" toast, and go back to the old value if the save fails. Forms with several related fields (Profile, Study preferences) use **Save changes** (disabled until something changes) + ghost **Cancel** (restores the saved values). Field errors appear only after the first Save attempt. Leaving with unsaved changes asks first (`useBlocker` dialog; `beforeunload` for reloads).
+- **Profile is entered by the student** for now (with an optional `preferredName` used in the greeting, profile menu and AI Assistant welcome). Later Moodle could fill it in.
+- **Overdue alerts and in-app notifications are always on**, shown as disabled switches with the reason. Email is a stored preference only.
+- `academicYear` is `1–6 | 'postgraduate'`. `studyDays` was added to `StudyPreferences` (default: all 7 days).
+- **Moodle connection is a demo**: site address + username only. Scholara never asks for or stores a Moodle password (a real link would use Moodle's token/OAuth flow on a backend).
+- The planner's toast was **extracted** to `components/ui/Toast.tsx` + `hooks/useToast.ts` and reused by Settings (the planner's Undo action still works).
+- The current student is a **shared store** (`useCurrentStudent` + `setCurrentStudent`, `useSyncExternalStore`), so a saved name shows everywhere at once.
+**Why:** Toggles that need a Save button feel broken, while half-typed forms that save on every keystroke would save invalid data. Showing errors only after a submit avoids shouting at students while they type. Locked options stay visible so it's clear they exist. A store was the smallest way to update the shell after a save without a state library.
+**Alternatives considered:** One page-wide Save button (easy to miss changes in other sections); autosave everywhere (saves invalid intermediate values); Context for the student (would re-render the whole app shell and needs a provider); hiding overdue alerts (students wouldn't know they're on).
+
+## D-025: Dark mode by redefining tokens, separate fill tokens, preference in localStorage (2026-12-08)
+**Decision:**
+- Dark mode **redefines the existing color tokens** inside `:root[data-theme='dark']` in `index.css`. Components don't use `dark:` classes (the variant exists for rare exceptions; none are used).
+- New **fill tokens** (`primary-fill`, `danger-fill` + `-hover`/`-active`) for solid backgrounds with white text (buttons, avatar, badges, today pill, chat bubble). In dark mode `primary-600` becomes a light periwinkle **text** color, while fills stay a medium navy with white text. Also a `backdrop` token for modal/drawer backdrops.
+- Preference `light | dark | system` (default `system`), stored in `localStorage` under `scholara-theme` (access wrapped in try/catch). An inline script in `index.html` applies it before the first paint (no flash); `color-scheme` matches the theme. `useTheme()` is a module store (`useSyncExternalStore`) that follows OS changes live and syncs across tabs.
+**Why:** Swapping token values keeps every component unchanged and makes it impossible to forget a `dark:` class. One `primary-600` value can't be both readable text on a dark surface and a background for white text (it would need luminance ≥ 0.243 and ≤ 0.183 at once), hence the separate fill tokens. `localStorage` is the simplest persistence until there's a backend; the theme is a per-device choice anyway.
+**Alternatives considered:** `dark:` classes in every component (hundreds of edits, easy to miss); `prefers-color-scheme` only (no manual choice); making primary buttons periwinkle with dark text in dark mode (rejected: buttons should stay navy with white text in both themes); storing the theme in the mock student (lost on reload, and it would flash).
+
 ## D-024: AI Assistant: a replaceable assistant service, transparent demo replies, context stored as IDs (2026-12-04)
 **Decision:**
 1. All replies come from **one function**, `requestAssistantReply()` in `services/assistantService.ts`, plus `getAssistantStatus()`. Today they delegate to `demoAssistant.ts`; connecting a real model means calling Scholara's own backend there (which holds the API key). The chat UI only knows the request/reply shapes, so it doesn't change. No API keys or provider SDKs in the frontend.
