@@ -1,9 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { CircleAlert, CircleCheck, ClipboardCheck, Plus, SearchX, X } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { Toast } from '@/components/ui/Toast'
 import { AddAssignmentModal } from '@/features/assignments/AddAssignmentModal'
 import { AssignmentDetailsModal } from '@/features/assignments/AssignmentDetailsModal'
 import { AssignmentList } from '@/features/assignments/AssignmentList'
@@ -26,8 +28,10 @@ import { AssignmentsToolbar } from '@/features/assignments/AssignmentsToolbar'
 import { AssignmentSummary } from '@/features/assignments/AssignmentSummary'
 import { useAssignmentsData, type NewAssessmentInput } from '@/features/assignments/useAssignmentsData'
 import { useNow } from '@/hooks/useNow'
+import { useToast } from '@/hooks/useToast'
 import { pluralize } from '@/lib/academics'
 import { NAV } from '@/routes/navigation'
+import { ASSIGNMENTS_ITEM_PARAM } from '@/routes/paths'
 
 /** Assignments: every assignment, project and exam, with filters, details and an Add form. */
 export default function AssignmentsPage() {
@@ -40,6 +44,10 @@ export default function AssignmentsPage() {
   /** Changes every time the Add form opens, so it starts empty. */
   const [addFormKey, setAddFormKey] = useState(0)
   const [addedTitle, setAddedTitle] = useState<string | null>(null)
+  const { toast, showToast, dismissToast } = useToast()
+  // `?item=<id>` (e.g. from a notification) opens that item's details, whatever the tab or filters
+  const [searchParams, setSearchParams] = useSearchParams()
+  const linkedId = searchParams.get(ASSIGNMENTS_ITEM_PARAM)
 
   // One sorted list of every item; everything below is derived from it
   const items = useMemo(
@@ -54,7 +62,8 @@ export default function AssignmentsPage() {
     ASSESSMENT_TABS.map((option) => [option, filtered.filter((item) => matchesTab(item, option)).length]),
   ) as Record<AssessmentTab, number>
 
-  const selected = items.find((item) => item.key === selectedKey)
+  const linkedItem = linkedId ? items.find((item) => item.ref.id === linkedId) : undefined
+  const selected = items.find((item) => item.key === selectedKey) ?? linkedItem
   const relatedSessions = selected && data ? selectRelatedSessions(data.sessions, selected.ref) : []
 
   const openAddForm = () => {
@@ -72,6 +81,29 @@ export default function AssignmentsPage() {
   }
 
   const clearFilters = () => setFilters(NO_FILTERS)
+
+  /** Removes `?item=` without adding a history entry, so Back doesn't reopen the details. */
+  const clearLinkedItem = () => {
+    if (!searchParams.has(ASSIGNMENTS_ITEM_PARAM)) return
+    const params = new URLSearchParams(searchParams)
+    params.delete(ASSIGNMENTS_ITEM_PARAM)
+    setSearchParams(params, { replace: true })
+  }
+
+  const closeDetails = () => {
+    setSelectedKey(null)
+    clearLinkedItem()
+  }
+
+  // A link to an item that no longer exists: say so and load the page normally
+  const linkIsUnknown = Boolean(data && linkedId && !linkedItem)
+  useEffect(() => {
+    if (!linkIsUnknown) return
+    showToast({ tone: 'warning', message: 'That item is no longer available.', autoHide: true })
+    const params = new URLSearchParams(searchParams)
+    params.delete(ASSIGNMENTS_ITEM_PARAM)
+    setSearchParams(params, { replace: true })
+  }, [linkIsUnknown, searchParams, setSearchParams, showToast])
 
   const header = (
     <PageHeader
@@ -200,9 +232,11 @@ export default function AssignmentsPage() {
         item={selected}
         sessions={relatedSessions}
         now={now}
-        onClose={() => setSelectedKey(null)}
+        onClose={closeDetails}
         onStatusChange={setTaskStatus}
       />
+
+      <Toast toast={toast} onDismiss={dismissToast} />
     </>
   )
 }

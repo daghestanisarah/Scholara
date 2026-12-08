@@ -1,5 +1,4 @@
 import {
-  Bell,
   BookOpen,
   CalendarDays,
   ClipboardCheck,
@@ -69,13 +68,6 @@ export const NAV = {
     icon: Library,
     description: 'Course files, links and personal notes, organized by course.',
     section: 'learning',
-  },
-  notifications: {
-    label: 'Notifications',
-    path: ROUTES.NOTIFICATIONS,
-    icon: Bell,
-    description: 'Reminders, new materials, grades and schedule updates in one place.',
-    section: 'account',
   },
   settings: {
     label: 'Settings',

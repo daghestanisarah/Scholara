@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { Bell, ChevronRight, Menu, Search } from 'lucide-react'
+import { Link, useLocation } from 'react-router-dom'
+import { ChevronRight, Menu, Search } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
+import { NotificationBell } from '@/components/layout/NotificationBell'
 import { ProfileMenu } from '@/components/layout/ProfileMenu'
 import { SIDEBAR_ID } from '@/components/layout/Sidebar'
 import { useActiveNavItem } from '@/hooks/useActiveNavItem'
@@ -12,16 +13,22 @@ import type { Student } from '@/types'
 interface TopbarProps {
   onOpenMenu: () => void
   menuOpen: boolean
-  unreadCount: number
   student: Student | null
 }
 
 const SEARCH_PLACEHOLDER = 'Search Scholara…'
 
+type Popover = 'notifications' | 'profile'
+
 /** Sticky top bar: breadcrumb, search, notifications and profile. */
-export function Topbar({ onOpenMenu, menuOpen, unreadCount, student }: TopbarProps) {
+export function Topbar({ onOpenMenu, menuOpen, student }: TopbarProps) {
   const activeItem = useActiveNavItem()
-  const navigate = useNavigate()
+  const location = useLocation()
+  // Only one popover at a time. It belongs to the page it was opened on, so any navigation closes it.
+  const [popover, setPopover] = useState<{ name: Popover; locationKey: string } | null>(null)
+  const openPopover = popover?.locationKey === location.key ? popover.name : null
+  const setOpen = (name: Popover) => (open: boolean) =>
+    setPopover(open ? { name, locationKey: location.key } : null)
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
 
   // Search is visual only for now; results come with the search feature.
@@ -70,24 +77,11 @@ export function Topbar({ onOpenMenu, menuOpen, unreadCount, student }: TopbarPro
           className="lg:hidden"
         />
 
-        <div className="relative">
-          <Button
-            variant="ghost"
-            icon={Bell}
-            aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
-            onClick={() => navigate(ROUTES.NOTIFICATIONS)}
-          />
-          {unreadCount > 0 && (
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute top-2 right-2 size-2 rounded-full bg-danger ring-2 ring-surface"
-            />
-          )}
-        </div>
+        <NotificationBell open={openPopover === 'notifications'} onOpenChange={setOpen('notifications')} />
 
         <div aria-hidden="true" className="hidden h-6 w-px bg-line sm:block" />
 
-        <ProfileMenu student={student} />
+        <ProfileMenu student={student} open={openPopover === 'profile'} onOpenChange={setOpen('profile')} />
       </div>
 
       {mobileSearchOpen && (

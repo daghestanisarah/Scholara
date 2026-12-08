@@ -7,7 +7,6 @@ import CourseDetailPage from '@/pages/CourseDetailPage'
 import CoursesPage from '@/pages/CoursesPage'
 import HomePage from '@/pages/HomePage'
 import NotFoundPage from '@/pages/NotFoundPage'
-import NotificationsPage from '@/pages/NotificationsPage'
 import SettingsPage from '@/pages/SettingsPage'
 import StudyMaterialsPage from '@/pages/StudyMaterialsPage'
 import StudyPlannerPage from '@/pages/StudyPlannerPage'
@@ -35,7 +34,6 @@ export const router = createBrowserRouter([
           { path: ROUTES.ASSIGNMENTS, element: <AssignmentsPage /> },
           { path: ROUTES.ASSISTANT, element: <AiAssistantPage /> },
           { path: ROUTES.MATERIALS, element: <StudyMaterialsPage /> },
-          { path: ROUTES.NOTIFICATIONS, element: <NotificationsPage /> },
           { path: ROUTES.SETTINGS, element: <SettingsPage /> },
         ],
       },

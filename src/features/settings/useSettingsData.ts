@@ -2,28 +2,26 @@ import { useCallback, useEffect, useState } from 'react'
 import { setCurrentStudent } from '@/hooks/useCurrentStudent'
 import { connectMoodle, disconnectMoodle, getMoodleConnection, syncMoodle, type ConnectMoodleInput } from '@/services/moodleService'
 import {
-  getNotificationSettings,
-  updateNotificationSettings,
-  type NotificationSettingsPatch,
-} from '@/services/notificationSettingsService'
-import {
   getCurrentStudent,
+  removeStudentAvatar,
+  updateStudentAvatar,
   updateStudentProfile,
   updateStudyPreferences,
   type StudentProfilePatch,
 } from '@/services/studentService'
-import type { MoodleConnection, NotificationSettings, Student, StudyPreferences } from '@/types'
+import type { MoodleConnection, Student, StudyPreferences } from '@/types'
 
 export interface SettingsData {
   student: Student
-  notifications: NotificationSettings
   moodle: MoodleConnection
 }
 
 /**
  * Loads Settings through the services and exposes its save actions.
- * Profile and study-preference saves publish the saved student to `useCurrentStudent()`,
+ * Profile, study-preference and photo saves publish the saved student to `useCurrentStudent()`,
  * so the top bar and profile menu update at once. Failures are thrown for the caller's toast.
+ * Notification settings are not here: they live in the shared notification store
+ * (`useNotificationStore` / `saveNotificationSettings`), so the bell updates at once too.
  */
 export function useSettingsData() {
   const [data, setData] = useState<SettingsData | null>(null)
@@ -32,9 +30,9 @@ export function useSettingsData() {
 
   useEffect(() => {
     let active = true
-    Promise.all([getCurrentStudent(), getNotificationSettings(), getMoodleConnection()])
-      .then(([student, notifications, moodle]) => {
-        if (active) setData({ student, notifications, moodle })
+    Promise.all([getCurrentStudent(), getMoodleConnection()])
+      .then(([student, moodle]) => {
+        if (active) setData({ student, moodle })
       })
       .catch(() => {
         if (active) setError('Your settings could not be loaded.')
@@ -65,21 +63,9 @@ export function useSettingsData() {
     [saveStudent],
   )
 
-  /** Applies at once; reverts and re-throws if saving fails. */
-  const saveNotifications = useCallback(
-    async (patch: NotificationSettingsPatch) => {
-      const previous = data?.notifications
-      setData((current) => current && { ...current, notifications: { ...current.notifications, ...patch } })
-      try {
-        const saved = await updateNotificationSettings(patch)
-        setData((current) => current && { ...current, notifications: saved })
-      } catch (caught) {
-        if (previous) setData((current) => current && { ...current, notifications: previous })
-        throw caught
-      }
-    },
-    [data],
-  )
+  /** The photo applies on its own, not with the profile form's Save button (D-028). */
+  const saveAvatar = useCallback(async (dataUrl: string) => saveStudent(await updateStudentAvatar(dataUrl)), [saveStudent])
+  const removeAvatar = useCallback(async () => saveStudent(await removeStudentAvatar()), [saveStudent])
 
   const setMoodle = useCallback((moodle: MoodleConnection) => {
     setData((current) => current && { ...current, moodle })
@@ -89,5 +75,5 @@ export function useSettingsData() {
   const connect = useCallback(async (input: ConnectMoodleInput) => setMoodle(await connectMoodle(input)), [setMoodle])
   const disconnect = useCallback(async () => setMoodle(await disconnectMoodle()), [setMoodle])
 
-  return { data, error, retry, saveProfile, savePreferences, saveNotifications, syncNow, connect, disconnect }
+  return { data, error, retry, saveProfile, savePreferences, saveAvatar, removeAvatar, syncNow, connect, disconnect }
 }

@@ -188,3 +188,8 @@
     @apply bg-primary-100 text-primary-900;
   }
 }
+
+/* Tallest a top-bar popover may get (bell panel): about 70% of the screen, scrolling inside. */
+@utility max-h-popover {
+  max-height: min(70vh, 40rem);
+}

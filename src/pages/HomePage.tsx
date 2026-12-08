@@ -20,6 +20,7 @@ import {
 import { RemindersCard } from '@/features/overview/RemindersCard'
 import { StudyPlanCard } from '@/features/overview/StudyPlanCard'
 import { useOverviewData } from '@/features/overview/useOverviewData'
+import { useNotifications } from '@/hooks/useNotifications'
 import { useNow } from '@/hooks/useNow'
 import { pluralize } from '@/lib/academics'
 import { formatLongDate, getGreeting } from '@/lib/dates'
@@ -30,6 +31,9 @@ import type { StudySession } from '@/types'
 export default function HomePage() {
   const now = useNow()
   const { data, error, setSessionStatus } = useOverviewData()
+  // Shared with the bell: reading one anywhere, or switching a type off in Settings, updates both
+  const { notifications, unreadCount, loaded: notificationsLoaded } = useNotifications()
+  const latestNotifications = useMemo(() => selectLatestNotifications(notifications), [notifications])
 
   const view = useMemo(() => {
     if (!data) return null
@@ -41,8 +45,6 @@ export default function HomePage() {
       exams: selectUpcomingExams(data.exams, now),
       deadlinesThisWeek: countDeadlinesWithin(allDeadlines, 7),
       courseWeek: selectCourseWeek(data.progress, data.sessions, data.assignments, data.projects, data.exams, courses, now),
-      notifications: selectLatestNotifications(data.notifications),
-      unreadCount: data.notifications.filter((notification) => !notification.read).length,
     }
   }, [data, now])
 
@@ -89,8 +91,9 @@ export default function HomePage() {
 
         {/* Row 4 */}
         <RemindersCard
-          notifications={view.notifications}
-          unreadCount={view.unreadCount}
+          notifications={latestNotifications}
+          loaded={notificationsLoaded}
+          unreadCount={unreadCount}
           courses={view.courses}
           now={now}
           className={OVERVIEW_GRID.full}

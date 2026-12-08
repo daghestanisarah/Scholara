@@ -43,3 +43,21 @@ export function updateStudyPreferences(preferences: StudyPreferences): Promise<S
   mockStudent.preferences = structuredClone(preferences)
   return mockResponse(mockStudent)
 }
+
+/**
+ * Saves a profile photo (a small square image as a data URL, made in the browser by
+ * `cropToSquareDataUrl`). Mock: in memory until reload. Later: an upload to the backend.
+ */
+export function updateStudentAvatar(dataUrl: string): Promise<Student> {
+  if (!/^data:image\/(webp|jpeg|png);base64,/.test(dataUrl)) {
+    return Promise.reject(new Error('The photo must be a WebP, JPEG or PNG image'))
+  }
+  mockStudent.avatarUrl = dataUrl
+  return mockResponse(mockStudent)
+}
+
+/** Removes the profile photo (the initials are shown again). Mock: in memory. */
+export function removeStudentAvatar(): Promise<Student> {
+  delete mockStudent.avatarUrl
+  return mockResponse(mockStudent)
+}

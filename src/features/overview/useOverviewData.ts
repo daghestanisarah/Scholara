@@ -2,13 +2,11 @@ import { useCallback, useEffect, useState } from 'react'
 import { getAssignments } from '@/services/assignmentService'
 import { getCourses } from '@/services/courseService'
 import { getExams } from '@/services/examService'
-import { getNotifications } from '@/services/notificationService'
 import { getProjects } from '@/services/projectService'
 import { getCurrentStudent } from '@/services/studentService'
 import { getStudyProgress } from '@/services/studyProgressService'
 import { getStudySessions, updateStudySessionStatus } from '@/services/studySessionService'
 import type {
-  AppNotification,
   Assignment,
   Course,
   Exam,
@@ -28,7 +26,6 @@ export interface OverviewData {
   projects: Project[]
   exams: Exam[]
   progress: StudyProgress[]
-  notifications: AppNotification[]
 }
 
 /**
@@ -49,11 +46,10 @@ export function useOverviewData() {
       getProjects(),
       getExams(),
       getStudyProgress(),
-      getNotifications(),
     ])
-      .then(([student, courses, sessions, assignments, projects, exams, progress, notifications]) => {
+      .then(([student, courses, sessions, assignments, projects, exams, progress]) => {
         if (active) {
-          setData({ student, courses, sessions, assignments, projects, exams, progress, notifications })
+          setData({ student, courses, sessions, assignments, projects, exams, progress })
         }
       })
       .catch(() => {

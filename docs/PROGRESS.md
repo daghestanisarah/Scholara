@@ -4,15 +4,15 @@ Update this file after completing each major task. Newest entries at the top of 
 
 ## Current status
 
-**Phase:** Dark mode + Settings page built → waiting for instructions.
+**Phase:** Notifications moved into the bell panel, richer profile menu, profile photo → waiting for instructions.
 
 ## Next up
 
 - [ ] **Logo in dark mode:** the logo PNG has a white background and shows as a white box in the dark sidebar. Get a transparent/dark-background variant from the designer (the logo and its container were deliberately not changed)
 - [ ] Get logo variants from the designer (transparent bg, horizontal, icon-only for the favicon)
 - [ ] **Light-mode contrast (existing, found in the dark-mode audit; needs approval because it changes the light look):** `success` on `success-soft` badges 4.44:1, `ink-muted` on the `primary-50` brand card 4.33:1, muted times in planner blocks on course tints 4.27–4.35:1 (target 4.5:1)
-- [ ] Make reminders actually use the notification settings (enabled types, lead days per complexity); today they are only stored
-- [ ] Settings changes (profile, study preferences, notification settings, Moodle demo state) are kept in memory only, like other mock writes; the theme persists in `localStorage`
+- [ ] Make reminders actually use the lead days per complexity (enabled types already hide notifications in the bell and Overview); notifications are still fixed mock data
+- [ ] Settings changes (profile, study preferences, notification settings, Moodle demo state), notification read states and the **profile photo** are kept in memory only, like other mock writes (a reload brings back the mock data and removes the photo). A real backend will store them; the photo is already a small 256×256 WebP/JPEG ready to upload. The theme persists in `localStorage`
 - [ ] Use `studyDays` / preferred times / longest session when the planner suggests sessions (once suggestions exist)
 - [ ] Real Moodle connection (backend + Moodle token/OAuth flow; never a password in the frontend), then fill the profile from Moodle
 - [ ] Add further UI components as pages need them and document them
@@ -21,14 +21,47 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] Consider moving shared selectors/labels (`ASSIGNMENT_TYPE_LABEL`, `sessionStatusBadge`, `sessionHours`, `MATERIAL_TYPE_LABEL`, `formatFileSize`, `CourseLabel`, …) from `features/overview`, `features/courseDetail` and `features/assignments` to `src/lib/` / `components/`, since five pages now use them
 - [ ] Study Planner follow-ups (suggestions, not started): show the class timetable (`Course.meetings`) as faint blocks so sessions avoid lectures; drag and drop on touch screens (today: tap → form); recurring sessions; let the student edit custom tasks
 - [ ] Study Materials follow-ups (suggestions, not started): summaries for uploads (needs the AI feature); Moodle sync for real files; sort options (name, course, size); upload several files at once
-- [ ] The production bundle passed 500 kB (596 kB after Settings, warning only). Consider route-level code splitting (`React.lazy` per page) — a small architectural change, ask first
+- [ ] The production bundle passed 500 kB (608 kB now, warning only). Consider route-level code splitting (`React.lazy` per page) — a small architectural change, ask first
 - [ ] **Connect a real AI provider** (needs the backend; the key must stay on the server): replace `requestAssistantReply()`/`getAssistantStatus()` in `services/assistantService.ts` (steps in ARCHITECTURE → "Connecting a real AI provider"). The backend also needs the materials' real content (mock Moodle materials have no file) to answer about them.
 - [ ] AI Assistant follow-ups (suggestions, not started): an "Ask AI" button on Study Materials / Course Details that opens the assistant with that material selected (e.g. `?material=` in the URL); streaming replies; copy/regenerate a reply; search in the history
-- [ ] Build the remaining page: Notifications
 - [ ] Define search behavior (scope, results UI); the top-bar search is visual only
 - [ ] Replace the default favicon once an icon-only logo file exists
+- [ ] `components/layout/PlaceholderPage.tsx` is unused now that every route is built; delete it if no new placeholder pages are planned (not deleted without approval)
+- [ ] Notification follow-ups (suggestions): real-time arrival (needs a backend), "mark as unread", notifications for student-added items
 
 ## Done
+
+### 2026-12-08: Notifications in the bell panel, richer profile menu, profile photo
+**A. Notifications page removed → bell panel (D-027)**
+- Deleted `NotificationsPage`, its route, `ROUTES.NOTIFICATIONS`, `NAV.notifications`, the sidebar's unread badge and `useUnreadNotificationCount`. `/notifications` now shows the 404 page; the sidebar's Account group holds only Settings; the profile menu has no Notifications link.
+- New `components/layout/NotificationBell.tsx`: bell (`aria-expanded`/`aria-controls`, count in the label, red dot) toggling a panel with "N unread", Mark all as read, All/Unread filter, rows grouped Today/Earlier (type tile, bold unread title, 2-line message, course code + accent dot, relative time, unread dot and tint), empty state and a "Notification settings" footer link. 384px anchored right; full width under the top bar on phones; `max-h-popover` utility. Top bar keeps one popover open at a time; any navigation closes it.
+- Shared store `hooks/useNotifications.ts` (notifications + notification settings); `markNotificationRead` / `markAllNotificationsRead` services. Bell, panel, Overview card and Settings → Notifications all read and write through it. Types switched off are hidden; overdue always shows.
+- `lib/notificationTarget.ts` (type first: schedule updates → planner) used by the panel and the Overview card (rows now clickable via `features/notifications/NotificationAction.tsx`; "View all" removed; shared `NOTIFICATION_TYPE_STYLE`). notif-05 now links to the Week 11 slides.
+- Deep links: `?item=<id>` on Assignments and `?material=<id>` on Study Materials (with `?course=`); closing removes the param (replace); unknown IDs → auto-hiding warning toast (`Toast` got `autoHide`). The Materials course filter now also follows `?course=` changes while on the page.
+
+**B. Profile menu:** larger header (photo or initials, name, email), details list (student number, university, faculty, major, year, semester; empty hidden; tooltips), Theme row, "Profile & settings" and "Change photo" (lands on the upload button via `/settings#settings-photo`). 288px.
+
+**C. Profile photo (D-028):** `Avatar` got `src` (falls back to initials) and `xl`. Settings → Profile: upload (hidden input), remove (confirmation), hint, inline errors, "Processing…" state. `lib/avatarImage.ts` checks extension + signature + 5 MB, center-crops and resizes to 256×256 and exports WebP (JPEG fallback). `updateStudentAvatar` / `removeStudentAvatar` publish through the student store, so the top bar, menu and Settings update at once. Applies immediately, outside the form's Save rule.
+
+**Verified**
+- `npm run lint` ✅, `npm run build` ✅ (608 kB, existing size warning).
+- New suite (headless Chrome), 146/146:
+  - Target helper for every type.
+  - `/notifications` shows 404; no sidebar item or menu link remains.
+  - Bell count 5 matches the services; panel contents, size and position.
+  - Open/close by click, Escape (focus returns), outside click and route change; bell ↔ profile menu exclusive; All/Unread filter.
+  - Overdue/exam/project/grade rows open the Assignments details (even with a hiding tab); the material row opens the Materials details; schedule update → planner; read study tip not clickable.
+  - Closing a deep-linked modal cleans the URL; Back returns to the Overview without reopening it.
+  - Unknown `?item=` / `?material=` → toast that auto-hides, URL cleaned (course param kept).
+  - Overview rows open targets and mark read; Mark all as read updates badge, panel and Overview together.
+  - Switching Deadline/Exam reminders off in Settings drops the bell to 3 → 2 at once and hides them from the panel and Overview (overdue stays); switches reflect the store after navigating; back on → 5.
+  - "Notification settings" lands on the focused section.
+  - Profile menu shows every detail and the theme row works; "Change photo" focuses the upload button.
+  - Photo: GIF, renamed text file and 6 MB file rejected with messages; PNG 400×200 → 256×256 WebP, center crop verified by pixel colors, shown in top bar, menu and Settings (80px); JPG and WebP also upload; the form doesn't become dirty; Remove with confirmation brings the initials back.
+  - Keyboard: Enter opens, Tab reaches the rows, Escape returns focus, Enter on a row navigates.
+  - Light + dark at 1440 and 375: panel and menu inside the screen (panel 8px margins on phones), unread tint in both themes, no horizontal scroll. No console errors.
+- Contrast on the unread tint: `ink-muted` 4.53:1 (light) / 6.28:1 (dark); title ≥ 12:1; unread dot ≥ 7:1.
+- Regression: Settings suite 112/112; light/dark sweep 194/215. The 20 failures are the existing light-mode contrast issues; the one other failure (dark planner Undo) was a timing flake, and a re-run with polling passed 3/3.
 
 ### 2026-12-08: Dark mode + Settings page
 **Part A: dark mode (D-025)**

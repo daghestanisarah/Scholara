@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useBlocker } from 'react-router-dom'
+import { useBlocker, useLocation } from 'react-router-dom'
 import { CircleAlert, RotateCcw } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
@@ -17,6 +17,7 @@ import { settingsLayout } from '@/features/settings/settingsLayout'
 import { SettingsSkeleton } from '@/features/settings/SettingsSkeleton'
 import { StudyPreferencesSection } from '@/features/settings/StudyPreferencesSection'
 import { useSettingsData } from '@/features/settings/useSettingsData'
+import { retryNotifications, saveNotificationSettings, useNotificationStore } from '@/hooks/useNotifications'
 import { useNow } from '@/hooks/useNow'
 import { useToast } from '@/hooks/useToast'
 import { THEME_OPTIONS } from '@/lib/theme'
@@ -29,8 +30,17 @@ import type { NotificationSettingsPatch } from '@/services/notificationSettingsS
  * Profile and Study preferences save with "Save changes" (Cancel restores the saved values).
  */
 export default function SettingsPage() {
-  const { data, error, retry, saveProfile, savePreferences, saveNotifications, syncNow, connect, disconnect } =
+  const { data, error: settingsError, retry: retrySettings, saveProfile, savePreferences, saveAvatar, removeAvatar, syncNow, connect, disconnect } =
     useSettingsData()
+  // Notification settings come from the shared store, so a switch here updates the bell and the Overview at once
+  const { settings: notificationSettings, error: notificationsError } = useNotificationStore()
+  const error = settingsError ?? (notificationsError ? 'Your settings could not be loaded.' : null)
+  const ready = Boolean(data && notificationSettings)
+  const retry = () => {
+    retrySettings()
+    retryNotifications()
+  }
+  const location = useLocation()
   const now = useNow()
   const { toast, showToast, dismissToast } = useToast()
   const [profileDirty, setProfileDirty] = useState(false)
@@ -51,6 +61,18 @@ export default function SettingsPage() {
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])
 
+  // Links like /settings#settings-notifications (bell panel) or #settings-photo (profile menu):
+  // once the page has loaded, scroll there and move keyboard focus to that section's heading or control
+  useEffect(() => {
+    const anchor = decodeURIComponent(location.hash.slice(1))
+    if (!ready || !anchor) return
+    const target = document.getElementById(anchor)
+    if (!target) return
+    target.scrollIntoView({ block: target.tagName === 'SECTION' ? 'start' : 'center' })
+    const focusTarget = document.getElementById(`${anchor}-heading`) ?? target
+    focusTarget.focus({ preventScroll: true })
+  }, [ready, location.hash, location.key])
+
   const header = <PageHeader title={NAV.settings.label} description="Your profile, study preferences, notifications and Moodle connection." />
 
   if (error) {
@@ -69,7 +91,7 @@ export default function SettingsPage() {
     )
   }
 
-  if (!data) {
+  if (!data || !notificationSettings) {
     return (
       <>
         {header}
@@ -82,7 +104,7 @@ export default function SettingsPage() {
   const failed = (message: string) => showToast({ tone: 'danger', message })
 
   const handleNotifications = (patch: NotificationSettingsPatch) => {
-    saveNotifications(patch).then(
+    saveNotificationSettings(patch).then(
       () => saved(),
       () => failed('Your notification settings could not be saved. Please try again.'),
     )
@@ -101,6 +123,24 @@ export default function SettingsPage() {
           <ProfileSection
             student={data.student}
             onDirtyChange={setProfileDirty}
+            onUploadPhoto={async (dataUrl) => {
+              try {
+                await saveAvatar(dataUrl)
+                saved('Photo updated.')
+              } catch (caught) {
+                failed('Your photo could not be saved. Please try again.')
+                throw caught
+              }
+            }}
+            onRemovePhoto={async () => {
+              try {
+                await removeAvatar()
+                saved('Photo removed.')
+              } catch (caught) {
+                failed('Your photo could not be removed. Please try again.')
+                throw caught
+              }
+            }}
             onSave={async (patch) => {
               try {
                 await saveProfile(patch)
@@ -132,7 +172,7 @@ export default function SettingsPage() {
             }}
           />
 
-          <NotificationsSection settings={data.notifications} now={now} onChange={handleNotifications} />
+          <NotificationsSection settings={notificationSettings} now={now} onChange={handleNotifications} />
 
           <MoodleSection
             moodle={data.moodle}

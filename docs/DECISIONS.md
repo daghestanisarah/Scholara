@@ -13,6 +13,20 @@ Template:
 
 ---
 
+## D-028: Profile photo processed in the browser, applied on its own (2026-12-08)
+**Decision:** The student can upload a profile photo in Settings → Profile. `lib/avatarImage.ts` checks it (JPG/PNG/WebP by extension **and** file signature, ≤ 5 MB), center-crops it to a square and resizes it to 256×256 on a canvas, then exports a data URL: WebP when the browser can encode it, otherwise JPEG 0.85 (the result is checked, because some Safari versions silently return PNG for WebP). `updateStudentAvatar` / `removeStudentAvatar` save it (mock: in memory) and the shared student store publishes it, so every `Avatar` updates at once. The photo applies immediately with a toast, as an exception to the Profile form's Save changes rule; removing asks for confirmation.
+**Why:** A small square image (≈ 10–25 KB) is all the UI needs, and doing the work in the browser keeps the mock honest (nothing is uploaded) while giving a backend a ready-to-store file later. Checking the signature stops renamed files. Tying the photo to Save changes would be confusing: the preview already shows the new photo.
+**Alternatives considered:** An image-cropping library (new dependency, not needed for a center crop); storing the original file (large, inconsistent shapes); always JPEG (bigger than WebP where WebP works).
+
+## D-027: Notifications only in the bell panel; one shared notification store; deep-link params (2026-12-08)
+**Decision:**
+- The Notifications page is **removed** (`/notifications` shows the 404 page). Notifications are listed only in a dropdown panel under the top-bar bell; the Overview keeps its "Latest reminders and updates" card (without "View all").
+- Clicking a notification marks it read and opens what it's about, using one helper (`lib/notificationTarget.ts`) for the panel and the Overview card. The **type is checked first**: `schedule_update` always opens the Study Planner (even with a `relatedTo`); then assignment/project/exam → Assignments details, material → Study Materials details, task → Study Planner, `new_material` with only a course → that course's materials. Others (study tips) only get marked read.
+- A shared store (`hooks/useNotifications.ts`, same pattern as the student store) holds the notifications **and** the notification settings. The bell, the panel, the Overview card and Settings → Notifications all read and write through it, so reading a notification or switching a type off updates every place at once. Types switched off are hidden everywhere; overdue alerts always show.
+- Deep-link params with constants in `paths.ts`: `?item=<id>` on Assignments and `?material=<id>` on Study Materials (works with `?course=`). The details open once data has loaded, whatever the tabs or filters; closing removes the param with `replace`; an unknown ID shows an auto-hiding warning toast.
+**Why:** A full page duplicated what a dropdown does better for a handful of notifications, and the bell is reachable from every page. One store avoids three copies of the same data drifting apart. URL params make notification targets work from anywhere, survive a reload and keep Back sensible.
+**Alternatives considered:** Keeping the page as "View all" (two places to maintain); passing the item via router state (lost on reload, not linkable); React Context for notifications (needs a provider and re-renders the shell).
+
 ## D-026: Settings: immediate vs. explicit saving, profile typed in by hand, shared Toast (2026-12-08)
 **Decision:**
 - **Save behaviour:** switches, the theme and single-choice selects (reminder lead days) apply immediately with a "Saved" toast, and go back to the old value if the save fails. Forms with several related fields (Profile, Study preferences) use **Save changes** (disabled until something changes) + ghost **Cancel** (restores the saved values). Field errors appear only after the first Save attempt. Leaving with unsaved changes asks first (`useBlocker` dialog; `beforeunload` for reloads).

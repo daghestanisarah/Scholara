@@ -59,6 +59,7 @@ export const mockNotifications: AppNotification[] = [
     read: false,
     priority: 'low',
     courseId: 'course-cs301',
+    relatedTo: { type: 'material', id: 'mat-cs301-w11-slides' },
   },
   {
     id: 'notif-06',

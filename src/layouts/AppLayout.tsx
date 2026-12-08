@@ -4,7 +4,6 @@ import { Sidebar } from '@/components/layout/Sidebar'
 import { Topbar } from '@/components/layout/Topbar'
 import { useActiveNavItem } from '@/hooks/useActiveNavItem'
 import { useCurrentStudent } from '@/hooks/useCurrentStudent'
-import { useUnreadNotificationCount } from '@/hooks/useUnreadNotificationCount'
 import { ROUTES } from '@/routes/paths'
 
 /** Matches Tailwind's `lg` breakpoint, where the sidebar becomes permanent. */
@@ -18,7 +17,6 @@ export default function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
   const closeMenu = useCallback(() => setMenuOpen(false), [])
   const student = useCurrentStudent()
-  const unreadCount = useUnreadNotificationCount()
   const activeItem = useActiveNavItem()
 
   // Browser tab title follows the current section
@@ -56,13 +54,12 @@ export default function AppLayout() {
         Skip to content
       </a>
 
-      <Sidebar open={menuOpen} onClose={closeMenu} unreadCount={unreadCount} student={student} />
+      <Sidebar open={menuOpen} onClose={closeMenu} student={student} />
 
       <div className="flex min-h-screen flex-col lg:pl-64">
         <Topbar
           onOpenMenu={() => setMenuOpen(true)}
           menuOpen={menuOpen}
-          unreadCount={unreadCount}
           student={student}
         />
         <main

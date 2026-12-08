@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { Logo } from '@/components/layout/Logo'
 import { useDismiss } from '@/hooks/useDismiss'
 import { cn } from '@/lib/cn'
-import { NAV, NAV_ITEMS, NAV_SECTIONS, type NavItem } from '@/routes/navigation'
+import { NAV_ITEMS, NAV_SECTIONS, type NavItem } from '@/routes/navigation'
 import { ROUTES } from '@/routes/paths'
 import type { Student } from '@/types'
 
@@ -15,7 +15,6 @@ interface SidebarProps {
   /** Drawer state on screens below `lg`. Ignored on desktop, where the sidebar is always visible. */
   open: boolean
   onClose: () => void
-  unreadCount: number
   student: Student | null
 }
 
@@ -24,7 +23,7 @@ interface SidebarProps {
  * Desktop (≥ lg): fixed 256px column on the left.
  * Tablet/mobile: off-canvas drawer opened from the top bar's menu button.
  */
-export function Sidebar({ open, onClose, unreadCount, student }: SidebarProps) {
+export function Sidebar({ open, onClose, student }: SidebarProps) {
   const panelRef = useRef<HTMLElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
 
@@ -81,11 +80,7 @@ export function Sidebar({ open, onClose, unreadCount, student }: SidebarProps) {
               <ul className="space-y-0.5">
                 {NAV_ITEMS.filter((item) => item.section === section.id).map((item) => (
                   <li key={item.path}>
-                    <SidebarLink
-                      item={item}
-                      onNavigate={onClose}
-                      badge={item.path === NAV.notifications.path ? unreadCount : 0}
-                    />
+                    <SidebarLink item={item} onNavigate={onClose} />
                   </li>
                 ))}
               </ul>
@@ -104,11 +99,9 @@ export function Sidebar({ open, onClose, unreadCount, student }: SidebarProps) {
 interface SidebarLinkProps {
   item: NavItem
   onNavigate: () => void
-  /** Count shown as a pill on the right (0 = hidden). */
-  badge: number
 }
 
-function SidebarLink({ item, onNavigate, badge }: SidebarLinkProps) {
+function SidebarLink({ item, onNavigate }: SidebarLinkProps) {
   const Icon = item.icon
 
   return (
@@ -141,12 +134,6 @@ function SidebarLink({ item, onNavigate, badge }: SidebarLinkProps) {
             )}
           />
           <span className="truncate">{item.label}</span>
-          {badge > 0 && (
-            <span className="ml-auto min-w-5 rounded-full bg-primary-fill px-1.5 text-center text-xs leading-5 font-semibold text-white tabular-nums">
-              {badge}
-              <span className="sr-only"> unread</span>
-            </span>
-          )}
         </>
       )}
     </NavLink>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CircleAlert, CircleCheck, FolderOpen, SearchX, Upload, X } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { Toast } from '@/components/ui/Toast'
 import { AddMaterialModal } from '@/features/materials/AddMaterialModal'
 import { AddToPlannerModal } from '@/features/materials/AddToPlannerModal'
 import { EditMaterialModal } from '@/features/materials/EditMaterialModal'
@@ -26,9 +27,10 @@ import {
 import { MaterialsSkeleton } from '@/features/materials/MaterialsSkeleton'
 import { MaterialsToolbar } from '@/features/materials/MaterialsToolbar'
 import { useMaterialsData } from '@/features/materials/useMaterialsData'
+import { useToast } from '@/hooks/useToast'
 import { pluralize } from '@/lib/academics'
 import { NAV } from '@/routes/navigation'
-import { MATERIALS_COURSE_PARAM, ROUTES } from '@/routes/paths'
+import { MATERIALS_COURSE_PARAM, MATERIALS_MATERIAL_PARAM, ROUTES } from '@/routes/paths'
 import type { CourseMaterial, ID } from '@/types'
 
 /** One dialog at a time (they never stack). */
@@ -54,8 +56,42 @@ export default function StudyMaterialsPage() {
   const [format, setFormat] = useState<MaterialFormat | 'all'>('all')
   // Starts from `?course=…` (Course Details links to one course's materials). Kept in state so the
   // list updates at once; the URL is only kept in sync so the filtered view can be shared or reloaded.
-  const [courseFilter, setCourseFilter] = useState<ID | 'all'>(() => searchParams.get(MATERIALS_COURSE_PARAM) ?? 'all')
-  const [dialog, setDialog] = useState<Dialog | null>(null)
+  const courseParam = searchParams.get(MATERIALS_COURSE_PARAM)
+  const [courseFilter, setCourseFilter] = useState<ID | 'all'>(courseParam ?? 'all')
+  // A new link while already on this page (e.g. from the bell) moves the filter too
+  const [syncedCourseParam, setSyncedCourseParam] = useState(courseParam)
+  if (courseParam !== syncedCourseParam) {
+    setSyncedCourseParam(courseParam)
+    setCourseFilter(courseParam ?? 'all')
+  }
+  const [openDialog, setOpenDialog] = useState<Dialog | null>(null)
+  const { toast, showToast, dismissToast } = useToast()
+
+  // `?material=<id>` (e.g. from a notification) shows that material's details until another dialog
+  // opens; works together with `?course=`. Closing removes it (replace: Back doesn't reopen it).
+  const linkedId = searchParams.get(MATERIALS_MATERIAL_PARAM)
+  const linkedExists = Boolean(linkedId && data?.materials.some((material) => material.id === linkedId))
+  const dialog: Dialog | null = openDialog ?? (linkedId && linkedExists ? { name: 'details', id: linkedId } : null)
+
+  const clearLinkedMaterial = useCallback(() => {
+    if (!searchParams.has(MATERIALS_MATERIAL_PARAM)) return
+    const params = new URLSearchParams(searchParams)
+    params.delete(MATERIALS_MATERIAL_PARAM)
+    setSearchParams(params, { replace: true })
+  }, [searchParams, setSearchParams])
+
+  const setDialog = (next: Dialog | null) => {
+    setOpenDialog(next)
+    if (next === null) clearLinkedMaterial()
+  }
+
+  // A link to a material that no longer exists: say so and show the library as usual
+  const linkIsUnknown = Boolean(data && linkedId && !linkedExists)
+  useEffect(() => {
+    if (!linkIsUnknown) return
+    showToast({ tone: 'warning', message: 'That material is no longer available.', autoHide: true })
+    clearLinkedMaterial()
+  }, [linkIsUnknown, clearLinkedMaterial, showToast])
   /** Changes every time a form opens, so it starts from fresh values. */
   const [formKey, setFormKey] = useState(0)
   const [notice, setNotice] = useState<Notice | null>(null)
@@ -334,6 +370,8 @@ export default function StudyMaterialsPage() {
         )}
         <p>This can’t be undone.</p>
       </ConfirmModal>
+
+      <Toast toast={toast} onDismiss={dismissToast} />
     </>
   )
 }

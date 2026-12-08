@@ -8,6 +8,8 @@ export interface ToastMessage {
   message: string
   /** Optional text button, e.g. "Undo". */
   action?: { label: string; onClick: () => void }
+  /** Hide after a few seconds like a success toast (e.g. a minor warning). */
+  autoHide?: boolean
 }
 
 interface ToastProps {

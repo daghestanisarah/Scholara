@@ -52,7 +52,7 @@ Navy is for **primary buttons, active navigation, links and important brand elem
 
 ### Fill tokens (filled backgrounds with white text)
 
-Used **only** for solid fills that carry `text-white`: primary/danger buttons, the avatar, the sidebar count badge, the planner's today pill, the Today's-plan "Now" item, the user's chat bubble and the `Switch` track. They exist because, in dark mode, `primary-600` becomes a light periwinkle **text** color that can't also hold white text (see Dark mode).
+Used **only** for solid fills that carry `text-white`: primary/danger buttons, the avatar, the planner's today pill, the Today's-plan "Now" item, the user's chat bubble and the `Switch` track. They exist because, in dark mode, `primary-600` becomes a light periwinkle **text** color that can't also hold white text (see Dark mode).
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
@@ -293,12 +293,15 @@ No shadows on buttons or inputs.
 - **Layout:** `PageHeader`, then stacked section cards (`SettingsSection`: `h2` + muted description, content, optional footer). Content is at most `max-w-3xl`. From `lg`, a sticky section nav (1/4 width, `top-24`) sits to the left with scroll-spy: the section being read gets the active-nav style (`bg-primary-50 text-primary-600` + 4px bar) and `aria-current`. Clicking a link scrolls to the section and moves focus to its heading. Below `lg` there's no nav, just the cards.
 - **Save behaviour (D-026):**
   - **Applies immediately** with a "Saved" toast: switches, single-choice controls (theme), and selects that act like a switch (reminder lead days). If the save fails, the control goes back to its old value and a danger toast explains.
+  - **Exception, the profile photo** (D-028): it sits inside the Profile card but applies on its own as soon as it's processed ("Photo updated" toast), independent of the form's Save changes / Cancel. Remove asks for confirmation first.
   - **Saved with a button:** forms with several related fields (Profile, Study preferences). Footer: "You have unsaved changes." on the left, ghost **Cancel** (restores the saved values) and primary **Save changes**, both disabled until something changes.
   - **Validation:** field errors appear only **after the first Save attempt**, then update live as you type. On a failed attempt, focus moves to the first invalid field.
   - **Leaving with unsaved changes:** an in-app link opens a "Leave without saving?" `ConfirmModal` naming the section; "Stay on this page" has focus. Reloading or closing the tab shows the browser's own warning.
 - **Toggle chips** (`features/settings/ToggleChip.tsx`): multi-select chips with `aria-pressed` for times of day and study days. Pressed = `primary-50` background, `primary-200` border, `primary-700` text (styled like the Study Materials course chips); invalid groups get a `danger` border on the unpressed chips plus an error line.
 - **Locked options:** shown as a disabled `Switch` with a reason (e.g. "Overdue alerts: Always on, so nothing slips through"), never just hidden.
 - **Demo notices:** a small `bg-primary-50 text-primary-700` box with an `Info` icon, for features that only change mock data (Moodle).
+- **Profile photo control:** at the top of the Profile card: `xl` avatar with a `ring-4 ring-primary-50`, secondary `sm` "Upload photo" (opens a hidden file input; spinner + "Processing…" while working) and ghost `sm` "Remove" (only with a photo). Hint "JPG, PNG or WebP, up to 5 MB. Cropped to a square."; problems appear in `text-xs text-danger` under it (`role="alert"`).
+- **Anchors:** links can open Settings at `#settings-profile`, `#settings-photo` or `#settings-notifications`; the page scrolls there and focuses the section heading (or the upload button).
 - **Loading:** `SettingsSkeleton` (static `bg-line` blocks). **Error:** a Card with `EmptyState` and a "Try again" button.
 
 ## Interaction states
@@ -325,10 +328,10 @@ All in `src/components/`. Import with `@/components/ui/Button` etc. Named export
 | `Input` | `ui/Input.tsx` | `label`, `hint`, `error`, `icon` (Lucide, left); all native input props | 40px tall, matching `md` buttons. Wires up `id`/`htmlFor`, `aria-invalid` and `aria-describedby` automatically. |
 | `Card` | `ui/Card.tsx` | `padding`: `none` · `sm` · `md` (default) · `lg`; `tone`: `default` · `brand`; `interactive` (hover lift) | White surface, `border-line`, `rounded-card`, `shadow-card`. `tone="brand"` = light navy (`bg-primary-50`, `border-primary-100`) for **the single most important card on a page** (e.g. Today’s study plan); put white rows inside it. |
 | `CardHeader` | `ui/Card.tsx` | `title`, `description?`, `action?` | Title row inside a Card (`text-h3` title, muted description, right-aligned action). |
-| `Avatar` | `ui/Avatar.tsx` | `name`, `size`: `sm` 32px · `md` 36px (default) · `lg` 48px | Navy circle (`bg-primary-fill`) with white initials. Decorative (`aria-hidden`), so always show or label the name nearby. |
+| `Avatar` | `ui/Avatar.tsx` | `name`, `src?` (photo URL or data URL), `size`: `sm` 32px · `md` 36px (default) · `lg` 48px · `xl` 80px (Settings) | Navy circle (`bg-primary-fill`) with white initials, or the photo (`object-cover`, `alt=""`) when `src` is set; falls back to the initials if the photo fails to load. Decorative (`aria-hidden`), so always show or label the name nearby. Pass `student.avatarUrl` wherever the student's avatar appears. |
 | `Logo` | `layout/Logo.tsx` | `className` (set height only) | Renders the official logo image unmodified. Sidebar uses `h-24`. |
 | `PageHeader` | `layout/PageHeader.tsx` | `title`, `description?`, `eyebrow?` (small muted line above, e.g. date), `variant`: `default` · `hero`, `actions?` | **Start every page with it.** `h1` in `text-h1`, muted description (max `max-w-2xl`), actions right-aligned (stacked on mobile). |
-| `PlaceholderPage` | `layout/PlaceholderPage.tsx` | `page` (a `NAV` entry), `plannedFeatures` | Temporary "coming soon" content. Remove when a page is built. |
+| `PlaceholderPage` | `layout/PlaceholderPage.tsx` | `page` (a `NAV` entry), `plannedFeatures` | Temporary "coming soon" content. **Unused now** (every route is built); can be deleted. |
 | `Sidebar`, `Topbar`, `ProfileMenu` | `layout/` | — | App shell, used only by `AppLayout`. See ARCHITECTURE.md → App shell. |
 
 | `Badge` | `ui/Badge.tsx` | `tone`: `neutral` (default) · `primary` · `success` · `warning` · `danger` | Small status label, `rounded-md`, `text-xs font-medium`. Always text, never color alone. Complexity → tone via `COMPLEXITY_TONE` (`lib/academics.ts`). |
@@ -342,7 +345,7 @@ All in `src/components/`. Import with `@/components/ui/Button` etc. Named export
 | `Modal` | `ui/Modal.tsx` | `open`, `onClose`, `title`, `description?`, `footer?`, `size`: `md` (512px) · `lg` (672px) | Native `<dialog>` (`showModal`): focus trap, Escape, focus return. Panel `rounded-overlay` + `shadow-overlay`, `backdrop` token backdrop, header with close button, scrollable body, footer buttons right-aligned (stacked on phones). Locks page scroll. Content renders only while open; `data-autofocus` marks the first field. |
 | `ConfirmModal` | `ui/ConfirmModal.tsx` | `open`, `title`, `children` (text), `confirmLabel`, `cancelLabel?`, `confirmVariant?` (`primary` default, `danger` for deletes), `onCancel`, `onConfirm` (async; spinner until it settles) | Small yes/no dialog built on `Modal`; Cancel gets focus. Used for planner overlaps, removing To Schedule items, deleting materials, disconnecting Moodle and the "Leave without saving?" warning. |
 | `Switch` | `ui/Switch.tsx` | `checked`, `onChange(checked)`, `label`, `description?`, `disabled?`, `disabledReason?` | On/off setting that **applies immediately**. A `role="switch"` button with `aria-checked`; label on the left (clickable), track on the right. On = `primary-fill` track with a `surface` thumb; off = `canvas` track, `line-strong` border, `ink-muted` thumb. Disabled = 60% opacity; give `disabledReason` (shown under the label) so it's clear why, e.g. "Always on". |
-| `Toast` | `ui/Toast.tsx` (+ `hooks/useToast.ts`) | `toast` (`tone`: `success` · `danger`, `message`, `action?` `{ label, onClick }`), `onDismiss` | One message at a time, fixed bottom-center (full width on phones), `shadow-overlay`, close button. Success = `role="status"`, auto-hides after 8s; danger = `role="alert"`, stays until dismissed. `useToast()` returns `{ toast, showToast, dismissToast }`. Used by the Study Planner (with Undo) and Settings ("Saved"). |
+| `Toast` | `ui/Toast.tsx` (+ `hooks/useToast.ts`) | `toast` (`tone`: `success` · `danger`, `message`, `action?` `{ label, onClick }`), `onDismiss` | One message at a time, fixed bottom-center (full width on phones), `shadow-overlay`, close button. Success = `role="status"`, auto-hides after 8s; warning/danger = `role="alert"`, stay until dismissed unless the message sets `autoHide` (used for minor warnings like "That item is no longer available."). `useToast()` returns `{ toast, showToast, dismissToast }`. Used by the Study Planner (with Undo) and Settings ("Saved"). |
 
 Helper: `cn()` (`src/lib/cn.ts`) joins conditional class names.
 
@@ -358,9 +361,16 @@ When adding a component, build it from these tokens, match the existing sizing (
 - **Nav item:** 40px tall, `rounded-control`, `text-sm font-medium`, `size-5` icon, `gap-3`.
   - **Active:** `bg-primary-50` + `text-primary-600` text/icon + a 4px navy bar on the left edge.
   - **Inactive:** `text-ink-muted`; hover `bg-canvas text-ink`.
-  - **Count badge:** navy pill (`bg-primary-fill text-white text-xs`), e.g. unread notifications.
 - **Top bar:** 64px, white, `border-b border-line`, sticky. Breadcrumb in `text-sm` (parent muted, current `font-medium text-ink`).
-- **Notification indicator:** 8px `bg-danger` dot with a white ring on the bell icon.
+- **Notification indicator:** 8px `bg-danger` dot with a `surface`-colored ring on the bell icon, shown while anything is unread. The bell's `aria-label` includes the count ("Notifications, 5 unread").
+- **Bell panel** (`NotificationBell`, D-027): the only list of notifications (there is no Notifications page).
+  - Popover style (`rounded-overlay border-line bg-surface shadow-overlay`), 384px (`w-96`) anchored under the bell on the right; on phones `fixed` under the top bar with 8px side margins. Height capped with the `max-h-popover` utility (`index.css`, ≈ 70% of the screen), the list scrolls inside.
+  - Header: "Notifications" + "N unread", ghost `sm` "Mark all as read" (disabled at 0). Full-width All / Unread `SegmentedControl` (Unread shows its count).
+  - Rows grouped "Today" / "Earlier": type icon tile (`NOTIFICATION_TYPE_STYLE`, same as the Overview card), title (`font-semibold` when unread), message clamped to 2 lines, course code with its accent dot · relative time, and an 8px `primary-600` unread dot. Unread rows get a `bg-primary-50/60` tint (navy-tinted in light, deep navy in dark); hover `bg-canvas`.
+  - A row with a destination is a link (marks read, closes, opens the item). Without one (study tips) it is a "Mark as read: …" button while unread and plain text once read, with no arrow.
+  - Empty: `EmptyState` "You're all caught up". Footer link "Notification settings" → Settings, Notifications section.
+  - Closes on Escape, outside click and route change; focus returns to the bell. Only one top-bar popover is open at a time.
+- **Profile menu:** 288px (`w-72`) popover: `lg` avatar (photo or initials) + display name + email; a details list (`dl`, `text-xs`, muted labels left, values right, truncated with a `title` tooltip, empty optional fields hidden); the Theme row; links "Profile & settings" and "Change photo".
 - **Popovers/menus:** `rounded-overlay border border-line bg-surface shadow-overlay p-1.5`. Items are 36px tall, `rounded-control`, hover `bg-canvas`.
 - **Profile menu Theme row:** below the user info, a "Theme" label with an icon-only `SegmentedControl` (Sun · Moon · Monitor = Light · Dark · System). Same `useTheme()` state as Settings → Appearance.
 - **Mobile drawer backdrop:** `bg-backdrop`. Drawer slides in over 200ms (the only motion in the shell).

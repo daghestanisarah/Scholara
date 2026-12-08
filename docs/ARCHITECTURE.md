@@ -34,13 +34,13 @@ frontnd/
 │   ├── pages/              # One component per route (HomePage = Overview, CoursesPage, …, NotFoundPage)
 │   ├── components/
 │   │   ├── ui/             # Generic reusable primitives (Button, Input, Select, Textarea, Modal, SegmentedControl, Card, Badge, …)
-│   │   └── layout/         # App shell & page structure (Logo, Sidebar, Topbar, ProfileMenu, PageHeader, PlaceholderPage)
+│   │   └── layout/         # App shell & page structure (Logo, Sidebar, Topbar, NotificationBell, ProfileMenu, PageHeader, PlaceholderPage (unused now))
 │   ├── data/mock/          # Mock data, one file per entity (+ dateHelpers.ts)
 │   ├── services/           # Data-access functions; the ONLY place pages get data from
-│   ├── hooks/              # Reusable hooks (useActiveNavItem, useCurrentStudent (shared store), useUnreadNotificationCount, useDismiss, useNow, useTheme, useToast)
+│   ├── hooks/              # Reusable hooks (useActiveNavItem, useCurrentStudent (shared store), useNotifications (shared store), useDismiss, useNow, useTheme, useToast)
 │   ├── types/              # Data models, one file per entity, re-exported from index.ts
-│   ├── features/           # Larger page features grouped by page (overview/, courses/, courseDetail/, assignments/, planner/, materials/, assistant/, settings/: cards, data hook, selectors)
-│   ├── lib/                # Pure helpers: cn(), dates.ts (formatting, day maths, addDays, formatDuration), academics.ts (isOverdue, complexity tones, percent), coursePace.ts (weekly pace status + risk score), courseAccent.ts (CourseColor → accent line/tile/soft classes), materialFiles.ts (upload rules: accepted types, 25 MB limit, file-signature check), theme.ts (theme preference, storage, resolve/apply), student.ts (display name with preferred name, academic-year labels), studyTimes.ts (time-of-day hour ranges, weekday order and labels)
+│   ├── features/           # Larger page features grouped by page (overview/, courses/, courseDetail/, assignments/, planner/, materials/, assistant/, settings/, notifications/: cards, data hook, selectors)
+│   ├── lib/                # Pure helpers: cn(), dates.ts (formatting, day maths, addDays, formatDuration), academics.ts (isOverdue, complexity tones, percent), coursePace.ts (weekly pace status + risk score), courseAccent.ts (CourseColor → accent line/tile/soft classes), materialFiles.ts (upload rules: accepted types, 25 MB limit, file-signature check), theme.ts (theme preference, storage, resolve/apply), student.ts (display name with preferred name, academic-year labels), studyTimes.ts (time-of-day hour ranges, weekday order and labels), notificationTarget.ts (where a notification leads), avatarImage.ts (profile photo checks + square crop)
 │   └── assets/             # Images/SVGs imported from code
 ├── vite.config.ts          # Plugins (react, tailwindcss) + `@` alias
 ├── tsconfig*.json          # TS config (`@/*` path alias in tsconfig.app.json)
@@ -68,6 +68,8 @@ The empty `assets` folder contains a `.gitkeep` so it is kept in version control
 - Tree: `RootLayout` (keeps the theme in sync with the OS via `useTheme()`) → `AppLayout` (sidebar + top bar) → pages. `NotFoundPage` is the root `errorElement`, so unknown URLs and render errors show a full-screen 404 page (without the shell).
 - Pages that must **not** show the app shell (e.g. a future `/login`) go directly under `RootLayout`, next to the `AppLayout` entry.
 - Always link with `ROUTES.X` from `@/routes/paths`.
+- **Deep-link params** (D-027) use constants from `paths.ts` (`MATERIALS_COURSE_PARAM`, `MATERIALS_MATERIAL_PARAM`, `ASSIGNMENTS_ITEM_PARAM`). Opening a page with a details param shows the details once data has loaded; closing removes the param with `replace` (so Back doesn't reopen it); an unknown ID loads the page normally with a warning toast ("…is no longer available", auto-hides).
+- There is **no Notifications page** (removed, D-027): `/notifications` shows the 404 page. Notifications live in the bell panel.
 
 | Path | `ROUTES` key | Page | Status |
 |---|---|---|---|
@@ -75,11 +77,10 @@ The empty `assets` folder contains a `.gitkeep` so it is kept in version control
 | `/courses` | `COURSES` | `CoursesPage` | **Built** (course list, see My Courses feature) |
 | `/courses/:courseId` | `COURSE_DETAIL` | `CourseDetailPage` | **Built** (one page for every course, see Course Details feature). Link with `courseDetailPath(course.id)` from `paths.ts`. Not in the sidebar; highlights My Courses. |
 | `/planner` | `PLANNER` | `StudyPlannerPage` | **Built** (weekly calendar with drag and drop, see Study Planner feature) |
-| `/assignments` | `ASSIGNMENTS` | `AssignmentsPage` | **Built** (see Assignments feature) |
+| `/assignments` | `ASSIGNMENTS` | `AssignmentsPage` | **Built** (see Assignments feature). `?item=<id>` (assignment, project or exam ID) opens that item's details whatever the tab or filters: link with `assignmentDetailsPath(id)`. |
 | `/assistant` | `ASSISTANT` | `AiAssistantPage` | **Built** (chat with course/material context, demo responses until an AI provider is connected, see AI Assistant feature) |
-| `/materials` | `MATERIALS` | `StudyMaterialsPage` | **Built** (library, upload, Add to Study Planner, see Study Materials feature). `?course=<id>` preselects a course: link with `materialsPath(courseId)` from `paths.ts`. |
-| `/notifications` | `NOTIFICATIONS` | `NotificationsPage` | Placeholder |
-| `/settings` | `SETTINGS` | `SettingsPage` | **Built** (profile, appearance, study preferences, notifications, demo Moodle connection; see Settings feature). Warns before leaving with unsaved changes (`useBlocker` + `beforeunload`). |
+| `/materials` | `MATERIALS` | `StudyMaterialsPage` | **Built** (library, upload, Add to Study Planner, see Study Materials feature). `?course=<id>` preselects a course: link with `materialsPath(courseId)`. `?material=<id>` opens that material's details (`materialDetailsPath(id)`); both work together. |
+| `/settings` | `SETTINGS` | `SettingsPage` | **Built** (profile, appearance, study preferences, notifications, demo Moodle connection; see Settings feature). Warns before leaving with unsaved changes (`useBlocker` + `beforeunload`). A hash (`settingsPath(SETTINGS_ANCHOR.x)`: `#settings-profile`, `#settings-photo`, `#settings-notifications`) scrolls to and focuses that section or control once loaded. |
 
 ### Navigation config
 
@@ -92,11 +93,12 @@ The empty `assets` folder contains a `.gitkeep` so it is kept in version control
 | Part | Component | Behavior |
 |---|---|---|
 | Sidebar | `components/layout/Sidebar.tsx` | ≥ `lg` (1024px): fixed 256px column. Below `lg`: off-canvas drawer opened by the top bar's menu button. Closes on link click, Escape or backdrop click. Moves focus into the drawer, locks page scroll, and auto-closes if the window grows to desktop size. |
-| Top bar | `components/layout/Topbar.tsx` | Sticky. Breadcrumb ("Scholara › Section"), search field (≥ `lg`; icon button that reveals a search row below `lg`; **visual only for now**), bell with unread dot (links to Notifications), `ProfileMenu`. |
-| Profile menu | `components/layout/ProfileMenu.tsx` | Avatar + name (preferred name if set; shown ≥ `xl`), popover with email/student number, a Theme row (Light/Dark/System) and links. Closes on outside click / Escape (`useDismiss`). |
+| Top bar | `components/layout/Topbar.tsx` | Sticky. Breadcrumb ("Scholara › Section"), search field (≥ `lg`; icon button that reveals a search row below `lg`; **visual only for now**), `NotificationBell`, `ProfileMenu`. Owns which popover is open (only one at a time; any navigation closes it). |
+| Bell panel | `components/layout/NotificationBell.tsx` | Bell with unread dot (label includes the count) that toggles the notification panel: header with unread count + Mark all as read, All/Unread filter, rows grouped Today/Earlier, footer link to the notification settings. Clicking a row marks it read and opens what it is about (`lib/notificationTarget.ts`). Closes on Escape, outside click and route change; focus returns to the bell. |
+| Profile menu | `components/layout/ProfileMenu.tsx` | Avatar (photo or initials) + name (preferred name if set; shown ≥ `xl`). Popover: large avatar, name, email, a details list (student number, university, faculty, major, year, semester; empty ones hidden), a Theme row (Light/Dark/System), "Profile & settings" and "Change photo" (lands on the upload button). Closes on outside click / Escape (`useDismiss`) and route change. |
 | Content | `<main id="main-content">` | `max-w-7xl`, padding `px-4 py-6` → `sm:px-6` → `lg:px-8 lg:py-8`. A "Skip to content" link targets it. `ScrollRestoration` resets scroll on navigation. |
 
-`AppLayout` reads the student and unread count (`useCurrentStudent`, `useUnreadNotificationCount`) and passes them to the sidebar and top bar. **Every page starts with `<PageHeader />`** (the page's only `h1`).
+`AppLayout` reads the student (`useCurrentStudent`) and passes it to the sidebar and top bar; the bell reads the notification store itself. **Every page starts with `<PageHeader />`** (the page's only `h1`).
 
 ## Data flow (mock now, API later)
 
@@ -105,8 +107,9 @@ Page / component  →  service function (src/services)  →  mock data (src/data
                                                      ↘  (later) fetch() to backend API
 ```
 
-**Shared client state** (no library, D-025/D-026): two small module-level stores read with `useSyncExternalStore`:
-- `hooks/useCurrentStudent.ts`: loads the student once through `getCurrentStudent()`; `setCurrentStudent(student)` (called by Settings after a save) updates every user at once, so the greeting, profile menu and AI Assistant welcome show a new preferred name immediately.
+**Shared client state** (no library, D-025/D-026/D-027): small module-level stores read with `useSyncExternalStore`:
+- `hooks/useCurrentStudent.ts`: loads the student once through `getCurrentStudent()`; `setCurrentStudent(student)` (called by Settings after a save) updates every user at once, so the greeting, profile menu and AI Assistant welcome show a new preferred name or profile photo immediately.
+- `hooks/useNotifications.ts`: the notifications **and** the notification settings, loaded once through the services. `useNotifications()` returns what the student sees (types switched off in Settings hidden; overdue always shown), with `unreadCount`. `markNotificationAsRead(id)`, `markAllNotificationsAsRead()` and `saveNotificationSettings(patch)` update every user at once (optimistic, revert on failure). The bell, its panel, the Overview reminders card and Settings → Notifications all use it.
 - `hooks/useTheme.ts`: the theme preference (`localStorage` key `scholara-theme`, via `lib/theme.ts`). Listens to the OS `prefers-color-scheme` change (for `system`) and the `storage` event (other tabs). The inline script in `index.html` applies the stored theme before React loads.
 
 - Pages/components **never import mock data directly**. They call service functions.
@@ -117,7 +120,7 @@ Page / component  →  service function (src/services)  →  mock data (src/data
 
 | File | Functions |
 |---|---|
-| `studentService.ts` | `getCurrentStudent()`. **Write**, in-memory mock: `updateStudentProfile(patch)` (trims; an empty `preferredName` clears it) and `updateStudyPreferences(prefs)` (rejects without at least one time of day and one study day) |
+| `studentService.ts` | `getCurrentStudent()`. **Write**, in-memory mock: `updateStudentProfile(patch)` (trims; an empty `preferredName` clears it), `updateStudyPreferences(prefs)` (rejects without at least one time of day and one study day), `updateStudentAvatar(dataUrl)` (a WebP/JPEG/PNG data URL) and `removeStudentAvatar()` |
 | `notificationSettingsService.ts` | `getNotificationSettings()`; **write**: `updateNotificationSettings(patch)` (overdue alerts are always kept on). Stored only; reminders don't read these settings yet. |
 | `moodleService.ts` | **Demo only, nothing is fetched.** `getMoodleConnection()`, `syncMoodle()` (updates `lastSyncedAt` and the course count after ~1.2 s; rejects if not connected), `connectMoodle({ siteUrl, username })`, `disconnectMoodle()` (keeps the site address). Never takes or stores a password. |
 | `courseService.ts` | `getCourses()`, `getCourseById(id)` |
@@ -126,7 +129,7 @@ Page / component  →  service function (src/services)  →  mock data (src/data
 | `examService.ts` | `getExams()`, `getExamsByCourse(courseId)` |
 | `studySessionService.ts` | `getStudySessions()` (sorted by start), `getStudySessionsByCourse(courseId)`, `updateStudySessionStatus(id, status)`, `createStudySession(input)`, `updateStudySession(id, changes)` (a key set to `undefined` clears `relatedTo`/`notes`; rejects end ≤ start), `deleteStudySession(id)`: **write**, in-memory mock (lasts until reload) |
 | `studyTaskService.ts` | `getStudyTasks()`, `createStudyTask(input)`, `deleteStudyTask(id)`: **write**, in-memory mock |
-| `notificationService.ts` | `getNotifications()` (newest first) |
+| `notificationService.ts` | `getNotifications()` (newest first). **Write**, in-memory mock: `markNotificationRead(id)`, `markAllNotificationsRead()` |
 | `courseMaterialService.ts` | `getCourseMaterials()`, `getMaterialsByCourse(courseId)`, `getMaterialFile(id)` (the uploaded `File`, or null). **Write**, in-memory mock: `uploadMaterialFile(input)` (checks type, size and the file's first bytes; the `File` is kept in browser memory only), `createLinkMaterial`, `createNoteMaterial`, `updateMaterial(id, changes)` and `deleteMaterial(id)` (student-added materials only; delete also unlinks sessions), `setMaterialStudyPlan(id, plan \| null)` |
 | `studyProgressService.ts` | `getStudyProgress()`, `getStudyProgressByCourse(courseId)` |
 | `conversationService.ts` | AI Assistant history. `getConversations()` (most recently active first). **Write**, in-memory mock: `createConversation({ title, context? })`, `addMessage(id, message)` (adds ID + time, updates `updatedAt`), `renameConversation(id, title)` (trimmed, ≤ 80 chars), `setConversationContext(id, context \| null)`, `deleteConversation(id)` |
@@ -198,7 +201,7 @@ A page with several sub-components and its own data logic gets a feature folder.
 
 | File | Role |
 |---|---|
-| `useOverviewData.ts` | Loads student, courses, sessions, assignments, projects, exams, progress and notifications **in parallel through the services**. Exposes `setSessionStatus()` (optimistic update → `updateStudySessionStatus`, reverts on failure). |
+| `useOverviewData.ts` | Loads student, courses, sessions, assignments, projects, exams and progress **in parallel through the services** (notifications come from the shared notification store). Exposes `setSessionStatus()` (optimistic update → `updateStudySessionStatus`, reverts on failure). |
 | `overviewSelectors.ts` | Pure functions: `selectStudyPlan`, `selectUpcomingExams`, `selectUpcomingDeadlines` (greeting count), `selectWeeklyProgress`, `selectCourseWeek`, `selectLatestNotifications`, … |
 | `overviewLayout.ts` | Grid classes for the 4-row layout (shared by the page and the skeleton). |
 | `StudyPlanCard`, `NextExamCard`, `CourseWeekCard`, `RemindersCard` | Presentational cards (props in, no fetching). |
@@ -215,7 +218,7 @@ Derivation rules used by the Overview:
   - *Status:* On track if done ≥ expected; otherwise Behind, or At risk when the next deadline is ≤ 3 days away. No deadline → never At risk.
   - *Order:* At risk → Behind → On track, then by `riskScore = max(0, expected − done) / target × (1 + 7 / (daysUntil + 1))` descending (multiplier 1 without a deadline).
   - Each row links to `/courses/:courseId`.
-- **Reminders:** 5 newest notifications. Unread count = all unread.
+- **Reminders:** the 5 newest **visible** notifications (types switched off in Settings are hidden) and the unread count, from the shared store, so they match the bell. Each row opens what it is about, like the bell panel (no "View all": there is no Notifications page).
 - `useNow()` (`src/hooks/useNow.ts`) refreshes "now" every minute, so the greeting, date and countdowns stay correct.
 
 ### My Courses (`src/features/courses/`)
@@ -324,18 +327,28 @@ Rules (DECISIONS D-024):
 
 | File | Role |
 |---|---|
-| `useSettingsData.ts` | Loads the student, notification settings and Moodle connection **through the services** (`retry` on error). `saveProfile` / `savePreferences` also call `setCurrentStudent` so the whole app updates. `saveNotifications(patch)` is optimistic and reverts + rethrows on failure. `syncNow`, `connect`, `disconnect`. |
+| `useSettingsData.ts` | Loads the student and Moodle connection **through the services** (`retry` on error). `saveProfile` / `savePreferences` / `saveAvatar` / `removeAvatar` also call `setCurrentStudent` so the whole app updates. `syncNow`, `connect`, `disconnect`. Notification settings are read and saved through the shared notification store instead (`useNotificationStore`, `saveNotificationSettings`), so the bell and Overview update at once. |
 | `settingsForm.ts` | Pure form logic: values ↔ data, validation (profile, study preferences, Moodle connect), limits (`PROFILE_MAX_LENGTH`, daily hours 0.5–8 in 0.5 steps, `SESSION_LENGTH_OPTIONS`), dirty checks. |
 | `settingsSections.ts` | Section IDs and labels in page order (used by the cards and the side nav). |
-| `SettingsSection`, `ProfileSection`, `AppearanceSection`, `StudyPreferencesSection`, `NotificationsSection`, `MoodleSection`, `ConnectMoodleModal`, `ToggleChip`, `SettingsNav` (sticky, scroll-spy), `SettingsSkeleton`, `settingsLayout.ts` | Presentational. |
+| `SettingsSection`, `ProfileSection`, `ProfilePhoto` (upload/remove photo), `AppearanceSection`, `StudyPreferencesSection`, `NotificationsSection`, `MoodleSection`, `ConnectMoodleModal`, `ToggleChip`, `SettingsNav` (sticky, scroll-spy), `SettingsSkeleton`, `settingsLayout.ts` | Presentational. |
 
 Rules (DECISIONS D-026):
 - **Save behaviour:** switches, the theme and the lead-day selects apply immediately with a "Saved" toast. Profile and Study preferences use Save changes / Cancel; errors appear after the first Save attempt.
 - **Unsaved changes:** `SettingsPage` collects each form's dirty state (`onDirtyChange`) and blocks in-app navigation with `useBlocker` (a "Leave without saving?" dialog), plus `beforeunload` for reloads.
 - **Profile** is typed in by the student for now (Moodle could fill it later). `preferredName` is shown in the Overview greeting, the profile menu and the AI Assistant welcome (`displayFirstName` / `displayFullName` in `lib/student.ts`).
 - **Notifications:** overdue alerts and in-app delivery are always on (shown as disabled switches with a reason). Email is stored but nothing is sent until there's a server.
+- **Profile photo** (D-028) applies immediately, not with Save changes: checked (JPG/PNG/WebP by extension **and** file signature, ≤ 5 MB), center-cropped to a square and resized to 256×256 in the browser (`lib/avatarImage.ts`), stored as a WebP data URL (JPEG where the browser can't encode WebP).
 - **Moodle** is a demo: only site address + username, never a password.
-- Everything is in memory until reload, like the other mock writes. The theme is the exception (`localStorage`).
+- Everything is in memory until reload, like the other mock writes (including the photo and read states). The theme is the exception (`localStorage`).
+
+### Notifications (`src/features/notifications/` + `components/layout/NotificationBell.tsx`)
+
+| File | Role |
+|---|---|
+| `hooks/useNotifications.ts` | The shared store (see Data flow). |
+| `lib/notificationTarget.ts` | `notificationTarget(n)`: the path a notification opens, or `null`. Type first: `schedule_update` → Study Planner. Then `relatedTo`: assignment/project/exam → `assignmentDetailsPath`, material → `materialDetailsPath`, task → Study Planner. `new_material` with only a course → that course's materials. Otherwise (e.g. study tips) `null`. |
+| `features/notifications/NotificationAction.tsx` | Makes a row clickable: a link (marks read + goes there), a "Mark as read" button (no destination, unread) or plain (no destination, read). Used by the bell panel and the Overview card. |
+| `features/notifications/notificationStyle.ts` | `NOTIFICATION_TYPE_STYLE`: icon + tile colors per type, shared by both lists. |
 
 ### Connecting a real AI provider
 
@@ -359,7 +372,7 @@ Only `src/services/assistantService.ts` changes:
 | `exams.ts` | 6 exams: 1 graded past quiz, 2 upcoming midterms, 3 finals |
 | `studySessions.ts` | 15 sessions: Mon–Sun of the current week + next Mon/Tue, with no clashes with class times. `ss-01` and `ss-13` (lecture reviews) point at the slides they review via `relatedTo: material` |
 | `studyTasks.ts` | Custom study tasks: **empty** at start (the student adds them in the planner) |
-| `notifications.ts` | 9 notifications (5 unread): overdue, deadline/complexity reminders, exam reminder, new material, grade, schedule update, tip |
+| `notifications.ts` | 9 notifications (5 unread): overdue, deadline/complexity reminders, exam reminder, new material (linked to the Week 11 slides), grade, schedule update, tip |
 | `courseMaterials.ts` | 12 file materials (`kind: 'file'`, no real files behind them), 7 with summaries, 6 with a `studyPlan` (on the planner's To Schedule list). Links and notes are only created by the student. |
 | `uploadedFiles.ts` | `Map` of material ID → the `File` the student uploaded in this tab. **Memory only**: empty at start, cleared by a reload. |
 | `studyProgress.ts` | 1 progress record per course with 6 weeks of history |

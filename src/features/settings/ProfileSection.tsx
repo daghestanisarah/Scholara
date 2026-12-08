@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Info } from 'lucide-react'
-import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
@@ -16,6 +15,7 @@ import {
   type ProfileField,
   type ProfileValues,
 } from './settingsForm'
+import { ProfilePhoto } from './ProfilePhoto'
 import { SettingsSection } from './SettingsSection'
 
 interface ProfileSectionProps {
@@ -23,13 +23,16 @@ interface ProfileSectionProps {
   /** Saves; shows its own toast and throws on failure (the form then keeps the changes). */
   onSave: (patch: StudentProfilePatch) => Promise<void>
   onDirtyChange: (dirty: boolean) => void
+  /** The photo saves on its own (not with Save changes). Both show their own toast and throw on failure. */
+  onUploadPhoto: (dataUrl: string) => Promise<void>
+  onRemovePhoto: () => Promise<void>
 }
 
 const FORM_ID = 'settings-profile-form'
 const fieldId = (field: ProfileField) => `profile-${field}`
 
 /** Profile details the student types in, saved with "Save changes". */
-export function ProfileSection({ student, onSave, onDirtyChange }: ProfileSectionProps) {
+export function ProfileSection({ student, onSave, onDirtyChange, onUploadPhoto, onRemovePhoto }: ProfileSectionProps) {
   const saved = profileToValues(student)
   const [values, setValues] = useState<ProfileValues>(saved)
   const [submitted, setSubmitted] = useState(false)
@@ -99,13 +102,12 @@ export function ProfileSection({ student, onSave, onDirtyChange }: ProfileSectio
         </>
       }
     >
-      <div className="mb-5 flex items-center gap-4">
-        <Avatar name={displayFullName(student)} size="lg" />
-        <div className="min-w-0">
-          <p className="truncate text-h3 text-ink">{displayFullName(student)}</p>
-          <p className="truncate text-sm text-ink-muted">{student.email}</p>
-        </div>
-      </div>
+      <ProfilePhoto
+        name={displayFullName(student)}
+        photo={student.avatarUrl}
+        onUpload={onUploadPhoto}
+        onRemove={onRemovePhoto}
+      />
 
       <form id={FORM_ID} onSubmit={handleSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
         {text('firstName', 'First name', { autoComplete: 'given-name' })}
