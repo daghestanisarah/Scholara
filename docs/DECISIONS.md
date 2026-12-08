@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## D-024: AI Assistant: a replaceable assistant service, transparent demo replies, context stored as IDs (2026-12-04)
+**Decision:**
+1. All replies come from **one function**, `requestAssistantReply()` in `services/assistantService.ts`, plus `getAssistantStatus()`. Today they delegate to `demoAssistant.ts`; connecting a real model means calling Scholara's own backend there (which holds the API key). The chat UI only knows the request/reply shapes, so it doesn't change. No API keys or provider SDKs in the frontend.
+2. Demo replies are **openly demo**: each one says no AI provider is connected, describes what a connected assistant would do (action, context, style), and quotes only real data (the course description, the material's saved summary). Replies are marked `source: 'demo'`, shown with a "Demo response" badge, and the chat shows a permanent demo notice while `connected` is false.
+3. Conversation history is a separate service (`conversationService.ts`, in-memory mock like the other writes). Messages are saved first, then the reply is requested, so a failed reply keeps the student's message and offers "Try again". Waiting/failure state is tracked per conversation.
+4. `ChatContext` stores only `courseId` + optional `materialId`, on the conversation and on each student message. Existing `Course` and `CourseMaterial` records stay the only source; materials the student added in Study Materials are selectable too.
+5. A new conversation is a draft until its first message (no empty conversations in the history); its title is the first message, and the student can rename it.
+6. Message text is plain text with two conventions (blank line = paragraph, `- ` = list item), rendered by a tiny component instead of a Markdown library.
+**Why:** The project must not pretend an AI is connected, and the AI must be swappable later without rewriting the page. Keeping keys on a backend is the only safe option for a browser app. IDs avoid copying course data into chats.
+**Alternatives considered:** Calling an AI provider directly from the browser (exposes the key); canned "fake" answers (would pretend to be AI); a Markdown library such as `react-markdown` (new dependency; not needed for demo text); storing conversations in localStorage (would look persistent while the rest of the mock data resets on reload); a state library for chat state (not needed, D-006).
+
 ## D-023: Study Materials: one material union, "Add to Study Planner" stored on the material, uploads kept in memory (2026-12-02)
 **Decision:**
 1. `CourseMaterial` becomes a union on `kind`: `file` (`fileName`, `fileType` pdf/pptx/docx, `fileSizeKb`), `link` (`url`) or `note` (`body`). Shared fields stay the same; `week` becomes optional (student uploads have no teaching week). Existing mock materials got `kind: 'file'`.

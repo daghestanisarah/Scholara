@@ -39,7 +39,7 @@ frontnd/
 │   ├── services/           # Data-access functions; the ONLY place pages get data from
 │   ├── hooks/              # Reusable hooks (useActiveNavItem, useCurrentStudent, useUnreadNotificationCount, useDismiss)
 │   ├── types/              # Data models, one file per entity, re-exported from index.ts
-│   ├── features/           # Larger page features grouped by page (overview/, courses/, courseDetail/, assignments/, planner/, materials/: cards, data hook, selectors)
+│   ├── features/           # Larger page features grouped by page (overview/, courses/, courseDetail/, assignments/, planner/, materials/, assistant/: cards, data hook, selectors)
 │   ├── lib/                # Pure helpers: cn(), dates.ts (formatting, day maths, addDays, formatDuration), academics.ts (isOverdue, complexity tones, percent), coursePace.ts (weekly pace status + risk score), courseAccent.ts (CourseColor → accent line/tile/soft classes), materialFiles.ts (upload rules: accepted types, 25 MB limit, file-signature check)
 │   └── assets/             # Images/SVGs imported from code
 ├── vite.config.ts          # Plugins (react, tailwindcss) + `@` alias
@@ -76,7 +76,7 @@ The empty `assets` folder contains a `.gitkeep` so it is kept in version control
 | `/courses/:courseId` | `COURSE_DETAIL` | `CourseDetailPage` | **Built** (one page for every course, see Course Details feature). Link with `courseDetailPath(course.id)` from `paths.ts`. Not in the sidebar; highlights My Courses. |
 | `/planner` | `PLANNER` | `StudyPlannerPage` | **Built** (weekly calendar with drag and drop, see Study Planner feature) |
 | `/assignments` | `ASSIGNMENTS` | `AssignmentsPage` | **Built** (see Assignments feature) |
-| `/assistant` | `ASSISTANT` | `AiAssistantPage` | Placeholder |
+| `/assistant` | `ASSISTANT` | `AiAssistantPage` | **Built** (chat with course/material context, demo responses until an AI provider is connected, see AI Assistant feature) |
 | `/materials` | `MATERIALS` | `StudyMaterialsPage` | **Built** (library, upload, Add to Study Planner, see Study Materials feature). `?course=<id>` preselects a course: link with `materialsPath(courseId)` from `paths.ts`. |
 | `/notifications` | `NOTIFICATIONS` | `NotificationsPage` | Placeholder |
 | `/settings` | `SETTINGS` | `SettingsPage` | Placeholder |
@@ -123,6 +123,8 @@ Page / component  →  service function (src/services)  →  mock data (src/data
 | `notificationService.ts` | `getNotifications()` (newest first) |
 | `courseMaterialService.ts` | `getCourseMaterials()`, `getMaterialsByCourse(courseId)`, `getMaterialFile(id)` (the uploaded `File`, or null). **Write**, in-memory mock: `uploadMaterialFile(input)` (checks type, size and the file's first bytes; the `File` is kept in browser memory only), `createLinkMaterial`, `createNoteMaterial`, `updateMaterial(id, changes)` and `deleteMaterial(id)` (student-added materials only; delete also unlinks sessions), `setMaterialStudyPlan(id, plan \| null)` |
 | `studyProgressService.ts` | `getStudyProgress()`, `getStudyProgressByCourse(courseId)` |
+| `conversationService.ts` | AI Assistant history. `getConversations()` (most recently active first). **Write**, in-memory mock: `createConversation({ title, context? })`, `addMessage(id, message)` (adds ID + time, updates `updatedAt`), `renameConversation(id, title)` (trimmed, ≤ 80 chars), `setConversationContext(id, context \| null)`, `deleteConversation(id)` |
+| `assistantService.ts` | **The AI boundary.** `getAssistantStatus()` (`{ connected, label }`; mock: not connected) and `requestAssistantReply(request)` (`{ action, style, prompt, context? (IDs), history }` → `{ content, source }`). Mock: delegates to `demoAssistant.ts` (`buildDemoReply`), which returns a reply that says it is a demo and only quotes real data (course description, the material's saved summary), after 900 ms. See "Connecting a real AI provider" below. |
 
 Add new query functions here (e.g. `getUpcomingDeadlines()`) when a page needs them, instead of filtering raw data in many components.
 
@@ -144,6 +146,8 @@ Types live in `src/types/` (one file per entity). Import them from the barrel wi
 | `AppNotification` | `notification.ts` | Reminder / in-app notification | `type`, `read`, `priority`, `courseId?`, `relatedTo?` |
 | `CourseMaterial` | `courseMaterial.ts` | A course resource: a **file** (PDF, PowerPoint, Word), an external **link** or a personal **note** (union on `kind`) | `courseId`, `title`, `type` (slides/notes/reading/lab_sheet/past_exam), `kind` + `fileName`/`fileType`/`fileSizeKb` \| `url` \| `body`, `week?`, `source` (moodle/upload = added by the student), `summary?`, `studyPlan?` (estimate, priority?, complexity?: on the planner's To Schedule list) |
 | `StudyProgress` | `studyProgress.ts` | Per-course study progress | `courseId`, `weeklyGoalHours`, `topicsCompleted/totalTopics`, `currentGrade`, `weeklyHistory[]` |
+| `Conversation` | `assistant.ts` | One AI Assistant chat thread | `title`, `createdAt`, `updatedAt`, `context?` (`ChatContext`), `messages[]` |
+| `ChatMessage` | `assistant.ts` | A message in a conversation (union on `role`) | `content` (plain text: blank line = paragraph, `- ` = list item), `createdAt`; user: `action` (`AssistantAction`), `style` (`ResponseStyle`: simple/detailed/exam), `context?`; assistant: `source` (`demo` \| `ai`) |
 
 Shared primitives (`common.ts`): `ID`, `ISODateString`, `TimeString` ("HH:mm"), `Weekday`, `Priority`, `Complexity` (`low | medium | high`), `TaskStatus` (`not_started | in_progress | submitted | graded`), `StudentTaskStatus` (`TaskStatus` without `graded`: what a student may set), `RelatedItem` (`{ type: 'assignment' | 'project' | 'exam' | 'material' | 'task', id }`).
 
@@ -156,11 +160,13 @@ StudySession  ──relatedTo?──▶ Assignment | Project | Exam | CourseMate
 AppNotification ──courseId? / relatedTo?──▶ Course / Assignment | Project | Exam
 Project ──milestones[]──▶ ProjectMilestone (embedded)
 CourseMaterial ──summary?──▶ MaterialSummary (embedded)
+Conversation ──context?──▶ Course (+ CourseMaterial)   ChatMessage (embedded) ──context?──▶ Course (+ CourseMaterial)
 ```
 
 - `courseId` is the main foreign key. Everything belongs to a course.
 - `relatedTo` is a typed reference `{ type: 'assignment' | 'project' | 'exam' | 'material' | 'task', id }`. A related item always belongs to the same course as the session/notification. The Study Planner treats an item as **scheduled** when at least one session points at it.
-- IDs are readable and prefixed by entity: `course-cs301`, `asg-cs315-2`, `proj-cs340-1`, `exam-cs315-mid`, `ss-07`, `notif-03`, `mat-cs301-w10-slides`, `ms-cs340-1-3` (milestone), `task-cs301-1` (custom study task).
+- IDs are readable and prefixed by entity: `course-cs301`, `asg-cs315-2`, `proj-cs340-1`, `exam-cs315-mid`, `ss-07`, `notif-03`, `mat-cs301-w10-slides`, `ms-cs340-1-3` (milestone), `task-cs301-1` (custom study task), `conv-2` (conversation), `msg-5` (chat message).
+- `ChatContext` stores **IDs only** (`courseId`, optional `materialId`). The UI resolves them against the loaded courses/materials; a material that was deleted is simply ignored.
 
 ### Derived values (computed, never stored)
 
@@ -288,6 +294,33 @@ Rules (DECISIONS D-023):
 - **Editing:** the student can rename/edit and delete only what they added (`source: 'upload'`). Moodle materials are read-only. Deleting asks for confirmation; linked study sessions stay on the calendar but lose their link.
 - **Add to Study Planner:** sets the material's `studyPlan` (estimated time required, priority and complexity optional). No copy is made: the planner lists the material itself and sessions link to it with `relatedTo: material`. The same dialog edits the details or removes the material from To Schedule (existing sessions are kept).
 
+### AI Assistant (`src/features/assistant/`)
+
+| File | Role |
+|---|---|
+| `useAssistantData.ts` | Loads courses, materials, conversations and the assistant status **through the services**. `send()` saves the student's message (creating the conversation on the first message), then asks `requestAssistantReply` in the background and saves the reply. Tracks waiting (`pendingIds`) and failed replies (`failedReplies`, with "Try again") **per conversation**, so switching conversations while one waits is safe. Also `changeContext` (optimistic, reverts on failure), `rename`, `remove`. |
+| `assistantOptions.ts` | Labels (actions, response styles), `STUDY_TOOLS`, `toolOutcome()` (what a tool does), `SUGGESTED_PROMPTS`, `resolveContext`/`toChatContext`/`contextLabel`, `titleFromMessage`, `sortConversations`, `MESSAGE_MAX_LENGTH` (4000). |
+| `ChatWelcome`, `MessageList`, `MessageBubble`, `ChatComposer`, `ContextPanel`, `ConversationHistory`, `RenameConversationModal`, `AssistantSkeleton`, `assistantLayout.ts` | Presentational. |
+
+Rules (DECISIONS D-024):
+- **New conversation** = an unsaved draft (welcome screen + suggested prompts). It is created, titled from its first message (≤ 60 chars), only when the first message is sent, so empty conversations never appear in the history. "New conversation" keeps the current context.
+- **Context** belongs to the conversation (the draft has its own). Changing it affects later messages; every student message stores the context it was sent with. Reopening a conversation restores its context.
+- **Study tools:** typed text is always used as the request. Without text: Explain → "Explain the main ideas of “material”" (or asks for a concept), Summarize → "Summarize “material”" (needs a material), Quiz me → material, else course, else asks for a topic, Ask about this material → waits for a question (needs a material). "Waiting" = a removable chip with the tool's name above the box and a matching placeholder.
+- **Suggested prompts** never send by themselves: they fill the box with a starter text (using the selected material/course when there is one) and set the action.
+- **Response style** (Simple, Detailed, Exam-focused) is chosen per message (stored on it).
+- Enter sends, Shift+Enter adds a line (ignored while an IME is composing). Sending is blocked while the conversation waits for its reply.
+- **Honesty:** while `getAssistantStatus().connected` is false, the chat shows a permanent demo notice, and every demo reply carries a "Demo response" badge.
+- Conversations are kept in memory until reload (the history card says so).
+
+### Connecting a real AI provider
+
+Only `src/services/assistantService.ts` changes:
+1. `getAssistantStatus()` → ask the backend whether a provider is configured (`connected: true` hides the demo notice).
+2. `requestAssistantReply(request)` → `POST` the request (action, style, prompt, context IDs, history) to Scholara's backend and return `{ content, source: 'ai' }`. The backend loads the course/material content, calls the AI provider with its **secret API key**, and converts the answer to the plain-text shape above.
+3. Later, `conversationService.ts` switches to backend endpoints the same way.
+
+**Never put an API key in this frontend**: all of its code is downloaded by every visitor. `demoAssistant.ts` can then be deleted.
+
 ### Mock data (`src/data/mock/`)
 
 | File | Contents |
@@ -303,6 +336,7 @@ Rules (DECISIONS D-023):
 | `courseMaterials.ts` | 12 file materials (`kind: 'file'`, no real files behind them), 7 with summaries, 6 with a `studyPlan` (on the planner's To Schedule list). Links and notes are only created by the student. |
 | `uploadedFiles.ts` | `Map` of material ID → the `File` the student uploaded in this tab. **Memory only**: empty at start, cleared by a reload. |
 | `studyProgress.ts` | 1 progress record per course with 6 weeks of history |
+| `conversations.ts` | 1 AI Assistant conversation (CS301 heaps, with the Week 10 slides as context) whose reply is a **demo** reply quoting the slides' saved summary. New conversations are kept in memory until reload. |
 | `dateHelpers.ts` | `daysFromNow()`, `weekDayAt()`, `hoursAgo()`, used **only** by mock files |
 
 **All dates are relative to the moment the app loads** (e.g. `dueDate: daysFromNow(2)`). Deadlines and exams always look upcoming, and the schedule always shows the current week. When adding mock data, always use these helpers, never hard-coded dates.

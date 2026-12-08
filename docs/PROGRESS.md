@@ -4,24 +4,43 @@ Update this file after completing each major task. Newest entries at the top of 
 
 ## Current status
 
-**Phase:** Study Materials built → waiting for instructions.
+**Phase:** AI Assistant built (demo responses) → waiting for instructions.
 
 ## Next up
 
 - [ ] Get logo variants from the designer (transparent bg, horizontal, icon-only for the favicon)
 - [ ] Add further UI components as pages need them and document them
-- [ ] Session changes (create/move/resize/edit/complete/delete), custom study tasks, added assignments/projects, assignment status changes and **added materials, uploaded files and "Add to Study Planner"** are kept in memory only (reset on reload) until a backend exists
+- [ ] Session changes (create/move/resize/edit/complete/delete), custom study tasks, added assignments/projects, assignment status changes, **added materials, uploaded files, "Add to Study Planner"** and **AI Assistant conversations** are kept in memory only (reset on reload) until a backend exists
 - [ ] Student-added items: no way to edit or delete them yet; `weight`/`estimatedHours` are 0 ("not set"); exams can't be added (D-021)
 - [ ] Consider moving shared selectors/labels (`ASSIGNMENT_TYPE_LABEL`, `sessionStatusBadge`, `sessionHours`, `MATERIAL_TYPE_LABEL`, `formatFileSize`, `CourseLabel`, …) from `features/overview`, `features/courseDetail` and `features/assignments` to `src/lib/` / `components/`, since five pages now use them
 - [ ] Study Planner follow-ups (suggestions, not started): show the class timetable (`Course.meetings`) as faint blocks so sessions avoid lectures; drag and drop on touch screens (today: tap → form); recurring sessions; let the student edit custom tasks
 - [ ] Study Materials follow-ups (suggestions, not started): summaries for uploads (needs the AI feature); Moodle sync for real files; sort options (name, course, size); upload several files at once
-- [ ] The production bundle passed 500 kB (534 kB, warning only). Consider route-level code splitting (`React.lazy` per page) — a small architectural change, ask first
-- [ ] Build the remaining pages one by one (AI Assistant, Notifications, Settings)
+- [ ] The production bundle passed 500 kB (564 kB, warning only). Consider route-level code splitting (`React.lazy` per page) — a small architectural change, ask first
+- [ ] **Connect a real AI provider** (needs the backend; the key must stay on the server): replace `requestAssistantReply()`/`getAssistantStatus()` in `services/assistantService.ts` (steps in ARCHITECTURE → "Connecting a real AI provider"). The backend also needs the materials' real content (mock Moodle materials have no file) to answer about them.
+- [ ] AI Assistant follow-ups (suggestions, not started): an "Ask AI" button on Study Materials / Course Details that opens the assistant with that material selected (e.g. `?material=` in the URL); streaming replies; copy/regenerate a reply; search in the history
+- [ ] Build the remaining pages one by one (Notifications, Settings)
 - [ ] Define search behavior (scope, results UI); the top-bar search is visual only
-- [ ] Add a `ChatMessage` type + mock conversation when the AI chat page is built
 - [ ] Replace the default favicon once an icon-only logo file exists
 
 ## Done
+
+### 2026-12-04: AI Assistant
+- `AiAssistantPage` (`/assistant`) replaces the placeholder:
+  - **Header:** "AI Assistant", "Ask questions, get explanations and practice with your own course material.", primary "New conversation".
+  - **Chat (≈ 2/3 from `xl`):** conversation title + context line, response style (Simple · Detailed · Exam-focused), Rename/Delete; a permanent **demo notice**; welcome screen with the student's name and 4 suggested prompts (Explain a difficult concept, Summarize my lecture, Create practice questions, Help me prepare for an exam); message history (student right in navy, assistant left with a "Demo response" badge); "Preparing a response…" indicator; "Try again" if a reply fails; composer with Explain / Summarize / Quiz me / Ask about this material, Enter to send and Shift+Enter for a new line.
+  - **Side panel:** Context card (course select, material select of that course incl. the student's own uploads, "Currently selected" box, Clear, link to Study Materials) and Conversations card (history, most recent first, reopen, delete with confirmation, spinner while a reply is pending).
+  - Responsive: below `xl` the panel moves under the chat with "Change context" / "History" jump links; on phones the style picker gets its own row.
+- **AI preparation (D-024):** `services/assistantService.ts` is the only place replies come from (`requestAssistantReply`, `getAssistantStatus`); today it uses `services/demoAssistant.ts`, which says it is a demo and only quotes real data (course description, the material's saved summary). No API keys, no provider SDK, no backend.
+- New: `types/assistant.ts` (`Conversation`, `ChatMessage`, `ChatContext`, `AssistantAction`, `ResponseStyle`), `data/mock/conversations.ts` (1 earlier conversation), `services/conversationService.ts`, `services/assistantService.ts`, `services/demoAssistant.ts`, `features/assistant/` (hook, options, 7 components, layout). **No new dependencies.**
+- Docs: ARCHITECTURE (route, services, data model, AI Assistant feature, "Connecting a real AI provider", mock data), DESIGN_SYSTEM (AI Assistant patterns), DECISIONS D-024.
+- Verified: `npm run lint` ✅, `npm run build` ✅ (564 kB bundle, existing size warning). Headless-Chrome test (DevTools protocol, real key presses), 97/97 checks ✅:
+  - Empty state: welcome with name, demo notice, 4 prompts, seeded history entry, two columns at 1440 px; Summarize/Ask disabled without a material; Send disabled when empty.
+  - Sending: Shift+Enter adds a line without sending; Enter sends; input clears; loading indicator, send blocked while waiting; demo reply with badge; conversation created and titled from the first message, first and active in the history.
+  - Context: course select lists only that course's materials (CS301: 3); the selection box, chat header and placeholder update; Clear resets both selects and disables Summarize.
+  - Tools: Summarize sends "Summarize “Week 10: Heaps and Priority Queues”." and the reply quotes the real saved summary as a 4-item list; Quiz me with Exam-focused; Explain with typed text (Detailed); Ask about this material shows a chip, placeholder and focus, then sends with that action. User messages show action · style · context.
+  - Conversations: reopen restores messages and context (context saved per conversation); rename (prefilled, empty title rejected, header + history updated); New conversation shows the welcome and adds nothing to history; suggested prompts fill the box (with and without context); the draft's context is carried into the new conversation; switching away while a reply is pending → spinner in history, the reply lands in the right conversation; delete from the header (Escape cancels) and from a history row (confirmation names the conversation and its message count); conversations survive leaving and returning to the page.
+  - Responsive: no horizontal overflow at 1440, 1280, 1024, 820 and 375 px; composer usable everywhere; jump links only below `xl`; at 375 px rename/delete stay inside the card and "Change context" jumps to the panel.
+  - Overview, My Courses, Course Details, Study Planner, Assignments, Study Materials, Notifications and Settings still render. No console errors or warnings.
 
 ### 2026-12-02: Study Materials
 - `StudyMaterialsPage` (`/materials`) replaces the placeholder:
