@@ -4,14 +4,13 @@ Update this file after completing each major task. Newest entries at the top of 
 
 ## Current status
 
-**Phase:** Mock sign-in, sign-up and sign-out protect the app (D-031); signing out respects unsaved Settings changes → waiting for instructions.
+**Phase:** Calmer screens (D-032): colour budget, neutral complexity, softer pace status, light-mode contrast fixed → waiting for instructions.
 
 ## Next up
 
 - [ ] **Real authentication (backend):** replace `services/authService.ts` and `hooks/useAuth.ts` (httpOnly session cookie + `GET /me`, steps in ARCHITECTURE → "Replacing the mock auth"). Until then, a reload after signing up keeps the session but brings back the demo profile (and its sign-in email), like other in-memory mock writes
 - [ ] **Logo in dark mode:** the logo PNG has a white background and shows as a white box in the dark sidebar. Get a transparent/dark-background variant from the designer (the logo and its container were deliberately not changed)
 - [ ] Get logo variants from the designer (transparent bg, horizontal, icon-only for the favicon)
-- [ ] **Light-mode contrast (existing, found in the dark-mode audit; needs approval because it changes the light look):** `success` on `success-soft` badges 4.44:1, `ink-muted` on the `primary-50` brand card 4.33:1, muted times in planner blocks on course tints 4.27–4.35:1 (target 4.5:1)
 - [ ] Make reminders actually use the lead days per complexity (enabled types already hide notifications in the bell and Overview); notifications are still fixed mock data
 - [ ] Settings changes (profile, study preferences, notification settings, Moodle demo state), notification read states and the **profile photo** are kept in memory only, like other mock writes (a reload brings back the mock data and removes the photo). A real backend will store them; the photo is already a small 256×256 WebP/JPEG ready to upload. The theme persists in `localStorage`
 - [ ] Use `studyDays` / preferred times / longest session when the planner suggests sessions (once suggestions exist)
@@ -29,8 +28,32 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] Replace the default favicon once an icon-only logo file exists
 - [ ] `components/layout/PlaceholderPage.tsx` is unused now that every route is built; delete it if no new placeholder pages are planned (not deleted without approval)
 - [ ] Notification follow-ups (suggestions): real-time arrival (needs a backend), "mark as unread", notifications for student-added items
+- [ ] Colour-budget follow-ups (D-032, suggestions, not changed): the Assignments "Due soon" tile counts items due within **3** days but is amber (the budget's amber means today/tomorrow); either count today/tomorrow only or keep the tile neutral. The bell's unread dot is red although unread isn't overdue; navy would fit the budget. Deadline-reminder tiles could follow the countdown once notifications carry a due date
 
 ## Done
+
+### 2026-12-09: Calmer screens (D-032)
+- **Colour budget:** red only for overdue, form errors, destructive actions, failed saves; amber only for due today/tomorrow (exams included), missed sessions and "Start today"; green only for completed/submitted/graded and success toasts; everything else neutral. One signal per fact: overdue rows (Assignments, details modal, Course Details) keep the red countdown and drop the red "Overdue" badge. One countdown rule (`countdownTone`) everywhere.
+- **Complexity:** new neutral `ComplexityMeter` (three bars + "Medium complexity") replaces the green/amber/red badges (`COMPLEXITY_TONE` removed). Priority only when High, as a neutral badge with a `Flag`.
+- **Pace:** On track / Needs time / Start today in one `PACE_STATUS_TONE` + `PaceStatusTag` (Overview, My Courses, Course Details); bars always navy; no status before 25% of the week unless something is due today/tomorrow or overdue; a gap under 0.5 h is on track. Course Details explains the status in a sentence and shows an overdue item first under "Next deadline". Overview deadline lines follow the countdown rule.
+- **Neutral now:** Planner "Remaining" tile, "Scheduled" badges (To Schedule, Materials), deadline-reminder tiles; Assignments "Due soon"/"Overdue" tiles tinted only above 0.
+- **Overview subtitle:** "Two study sessions today, about 2.5 hours. One thing needs your attention." (counts 1–10 spelled out).
+- **Light contrast:** `ink-muted` `#687282` → `#646E7E`, `success` `#2F7D5B` → `#2C7757`; every light pair now ≥ 4.5:1 (table in DESIGN_SYSTEM). Removed from Next up.
+- **Red / amber elements in `<main>`** (Wed 9 Dec 09:00, 1440px, nested elements counted once):
+
+  | Page | Red before → after | Amber before → after |
+  |---|---|---|
+  | Overview | 7 → 2 | 8 → 3 |
+  | My Courses | 2 → 1 | 2 → 3 |
+  | Course Details (CS315) | 3 → 2 | 4 → 2 |
+  | Assignments | 8 → 3 | 12 → 3 |
+  | Planner | 4 → 1 | 7 → 1 |
+
+  My Courses amber +1: "Due tomorrow" on a card now follows the countdown rule (it was uncoloured).
+- **Verified:** `npm run lint`, `npm run build`.
+  - Grace checks at Mon 10:00, Tue 18:00, Wed 09:00, Thu 12:00: 20/20 course statuses identical on Overview, My Courses and Course Details; Monday morning all On track; no console errors.
+  - New calm suite **42/42**: SQL Lab red once on Assignments (the countdown, no badge), details modal opened by keyboard without the badge, "Overdue" first in CS315 Next deadline and named in the sentence, counted in the subtitle ("One thing needs your attention."), complexity as text with the bars `aria-hidden`, status in the cards' accessible names, all progress bars navy; 6 pages × light/dark × 1440/375 without horizontal scroll; no console errors.
+  - Regression: **theme sweep 215/215** (was 193/215; the light contrast failures are gone), manage 98/98, bell 146/146, search 138/138, Settings 112/112, deep links 39/39, auth 76/76, planner Undo passed.
 
 ### 2026-12-09: Checked same-page deep links (no app change)
 - **Question:** the bell suite once failed "project → modal" / "grade → assignment modal" (a bell row clicked while already on Assignments). Could `?item=` / `?material=` be read only when the page loads?

@@ -3,7 +3,7 @@
  * Nothing here invents values: everything is filtered, sorted or calculated
  * from the existing mock data (via the service layer).
  */
-import { clampPercent, isOpenTask, toPercent } from '@/lib/academics'
+import { clampPercent, formatHours, isOpenTask, spellCount, toPercent } from '@/lib/academics'
 import {
   compareByRisk,
   expectedHoursByNow,
@@ -157,9 +157,27 @@ export function selectUpcomingDeadlines(
     .slice(0, limit)
 }
 
-/** Open items that are overdue or due within the next `days` days. */
-export function countDeadlinesWithin(items: DeadlineItem[], days: number): number {
-  return items.filter((item) => item.daysRemaining <= days).length
+/**
+ * The Overview's calm subtitle (D-032), e.g. "Two study sessions today, about 2.5 hours. Nothing
+ * overdue. You’re on top of things." It never leads with a count of deadlines; only overdue work
+ * (the same rule as Assignments) is called out. `deadlines` = all open items (`selectUpcomingDeadlines`).
+ */
+export function buildOverviewSubtitle(sessions: StudySession[], deadlines: DeadlineItem[], now: Date): string {
+  const today = sessions.filter((session) => isSameDay(session.start, now))
+  const hours = today.reduce((total, session) => total + sessionHours(session), 0)
+  const rounded = Math.round(hours * 10) / 10
+  const sessionsPart =
+    today.length === 0
+      ? 'No study sessions planned today.'
+      : `${spellCount(today.length)} study ${today.length === 1 ? 'session' : 'sessions'} today, about ${formatHours(rounded)} ${rounded === 1 ? 'hour' : 'hours'}.`
+
+  const overdue = deadlines.filter((item) => item.isOverdue).length
+  const attentionPart =
+    overdue === 0
+      ? 'Nothing overdue. You’re on top of things.'
+      : `${spellCount(overdue)} ${overdue === 1 ? 'thing needs' : 'things need'} your attention.`
+
+  return `${sessionsPart} ${attentionPart}`
 }
 
 // ── Weekly progress ───────────────────────────────────────────────────
@@ -209,7 +227,10 @@ export interface NextDeadline {
   /** Full item title (used in the accessible name and tooltip). */
   title: string
   date: ISODateString
+  /** Calendar days from today; negative once overdue. */
   daysUntil: number
+  /** An open assignment/project past its due date (it comes first, D-032). */
+  overdue: boolean
 }
 
 export interface CourseWeekItem {
@@ -233,8 +254,9 @@ export const EXAM_TYPE_LABEL: Record<Exam['type'], string> = {
 }
 
 /**
- * The single nearest UPCOMING deadline per course, from open assignments,
- * open projects and exams. Overdue items are not "upcoming", so they are skipped.
+ * The deadline to show per course (D-032): the OLDEST overdue open assignment/project if there is
+ * one (it needs attention first), otherwise the nearest upcoming deadline from open assignments,
+ * open projects and exams. Exams in the past aren't overdue (they were taken), so they're skipped.
  */
 function selectNextDeadlines(
   assignments: Assignment[],
@@ -242,7 +264,7 @@ function selectNextDeadlines(
   exams: Exam[],
   now: Date,
 ): Map<ID, NextDeadline> {
-  // Put every future deadline into one list with the same shape
+  // Put every open deadline into one list with the same shape
   const candidates: (NextDeadline & { courseId: ID })[] = [
     ...assignments
       .filter((assignment) => isOpenTask(assignment.status))
@@ -255,16 +277,19 @@ function selectNextDeadlines(
     ...projects
       .filter((project) => isOpenTask(project.status))
       .map((project) => ({ courseId: project.courseId, label: 'Project', title: project.title, date: project.dueDate })),
-    ...exams.map((exam) => ({ courseId: exam.courseId, label: EXAM_TYPE_LABEL[exam.type], title: exam.title, date: exam.date })),
-  ]
-    .filter((item) => new Date(item.date) > now)
-    .map((item) => ({ ...item, daysUntil: calendarDaysBetween(now, item.date) }))
+    ...exams
+      .filter((exam) => new Date(exam.date) > now)
+      .map((exam) => ({ courseId: exam.courseId, label: EXAM_TYPE_LABEL[exam.type], title: exam.title, date: exam.date })),
+  ].map((item) => ({ ...item, daysUntil: calendarDaysBetween(now, item.date), overdue: new Date(item.date) <= now }))
 
   // Keep only the earliest one for each course
   const nearest = new Map<ID, NextDeadline>()
   for (const { courseId, ...deadline } of candidates) {
     const current = nearest.get(courseId)
-    if (!current || deadline.date < current.date) nearest.set(courseId, deadline)
+    // Overdue beats upcoming; within the same kind, the earliest date wins
+    if (!current || (deadline.overdue && !current.overdue) || (deadline.overdue === current.overdue && deadline.date < current.date)) {
+      nearest.set(courseId, deadline)
+    }
   }
   return nearest
 }
@@ -289,7 +314,8 @@ export function selectCourseWeek(
     .map(({ course, hoursDone, goalHours: hoursTarget }) => {
       const expectedHours = expectedHoursByNow(hoursTarget, now)
       const nextDeadline = nextDeadlines.get(course.id) ?? null
-      const daysUntil = nextDeadline?.daysUntil ?? null
+      // Overdue work counts as due "now" for the pace rule (never less than −1, so the urgency stays sane)
+      const daysUntil = nextDeadline ? (nextDeadline.overdue ? Math.min(-1, nextDeadline.daysUntil) : nextDeadline.daysUntil) : null
       return {
         course,
         hoursDone,
@@ -298,7 +324,7 @@ export function selectCourseWeek(
         actualPercent: hoursTarget > 0 ? clampPercent((hoursDone / hoursTarget) * 100) : 0,
         expectedPercent: hoursTarget > 0 ? clampPercent((expectedHours / hoursTarget) * 100) : 0,
         nextDeadline,
-        status: getPaceStatus(hoursDone, expectedHours, daysUntil),
+        status: getPaceStatus(hoursDone, expectedHours, daysUntil, now),
         riskScore: getRiskScore(hoursDone, expectedHours, hoursTarget, daysUntil),
       }
     })

@@ -1,27 +1,15 @@
 import { Link } from 'react-router-dom'
 import { ChartNoAxesColumn, Flag } from 'lucide-react'
-import { Badge } from '@/components/ui/Badge'
 import { Card, CardHeader } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { ProgressBar } from '@/components/ui/ProgressBar'
-import { formatHours } from '@/lib/academics'
+import { COUNTDOWN_TEXT_CLASS, countdownTone, formatHours } from '@/lib/academics'
 import { cn } from '@/lib/cn'
-import { PACE_STATUS_LABEL, type PaceStatus } from '@/lib/coursePace'
+import { PACE_STATUS_LABEL } from '@/lib/coursePace'
 import { courseDetailPath } from '@/routes/paths'
 import type { CourseWeekItem, NextDeadline } from './overviewSelectors'
+import { PaceStatusTag } from './PaceStatusTag'
 
-/** One color per status, used for the tag, the bar fill, the deadline text and the flag. */
-const STATUS_TONE: Record<PaceStatus, 'danger' | 'warning' | 'success'> = {
-  at_risk: 'danger',
-  behind: 'warning',
-  on_track: 'success',
-}
-
-const STATUS_TEXT: Record<PaceStatus, string> = {
-  at_risk: 'text-danger',
-  behind: 'text-warning',
-  on_track: 'text-success',
-}
 
 interface CourseWeekCardProps {
   /** Already sorted by risk (see `selectCourseWeek`). */
@@ -85,9 +73,7 @@ function CourseWeekRow({ item }: { item: CourseWeekItem }) {
         <p className="min-w-0 font-medium text-ink">
           {course.code} <span className="font-normal text-ink-muted">·</span> {course.title}
         </p>
-        <Badge tone={STATUS_TONE[status]} className="shrink-0">
-          {statusLabel}
-        </Badge>
+        <PaceStatusTag status={status} className="shrink-0" />
       </div>
 
       {/* B. Bar = actual hours; tick = expected hours by today (two independent values) */}
@@ -95,7 +81,6 @@ function CourseWeekRow({ item }: { item: CourseWeekItem }) {
         className="mt-3"
         value={item.actualPercent}
         marker={item.expectedPercent}
-        tone={STATUS_TONE[status]}
         label={`${course.code} study hours this week`}
         valueText={`${hoursText}; ${formatHours(item.expectedHours)} expected by today`}
       />
@@ -105,7 +90,8 @@ function CourseWeekRow({ item }: { item: CourseWeekItem }) {
         <span className="text-ink-muted tabular-nums">{hoursText}</span>
         <span
           title={nextDeadline?.title}
-          className={cn('flex items-center gap-1.5 font-medium', nextDeadline ? STATUS_TEXT[status] : 'text-ink-muted')}
+          // Countdown rule (D-032): red overdue, amber today/tomorrow, otherwise muted. Not the pace colour.
+          className={cn('flex items-center gap-1.5 font-medium', deadlineClass(nextDeadline))}
         >
           <Flag aria-hidden="true" className="size-4 shrink-0" />
           {deadlineText}
@@ -115,8 +101,15 @@ function CourseWeekRow({ item }: { item: CourseWeekItem }) {
   )
 }
 
-/** "Assignment today", "Quiz tomorrow", "Project in 9 days" */
-function formatNextDeadline({ label, daysUntil }: NextDeadline): string {
+function deadlineClass(deadline: NextDeadline | null): string {
+  if (!deadline) return 'text-ink-muted'
+  const tone = countdownTone(deadline.daysUntil, deadline.overdue)
+  return tone === 'none' ? 'text-ink-muted' : COUNTDOWN_TEXT_CLASS[tone]
+}
+
+/** "Assignment overdue", "Assignment today", "Quiz tomorrow", "Project in 9 days" */
+function formatNextDeadline({ label, daysUntil, overdue }: NextDeadline): string {
+  if (overdue) return `${label} overdue`
   if (daysUntil <= 0) return `${label} today`
   if (daysUntil === 1) return `${label} tomorrow`
   return `${label} in ${daysUntil} days`

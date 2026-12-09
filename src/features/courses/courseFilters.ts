@@ -16,7 +16,7 @@ export const COURSE_FILTER_LABEL: Record<CourseFilter, string> = {
 
 export const COURSE_FILTERS = Object.keys(COURSE_FILTER_LABEL) as CourseFilter[]
 
-/** Does this course belong in the chosen filter? "Needs attention" = Behind or At risk this week. */
+/** Does this course belong in the chosen filter? "Needs attention" = Needs time or Start today this week. */
 export function matchesFilter(item: CourseWeekItem, filter: CourseFilter): boolean {
   if (filter === 'all') return true
   if (filter === 'on_track') return item.status === 'on_track'

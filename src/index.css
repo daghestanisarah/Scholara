@@ -61,12 +61,12 @@
   --color-canvas: #f7f8fa; /* page background, subtle fills */
   --color-surface: #ffffff; /* cards, panels, inputs */
   --color-ink: #202938; /* main text */
-  --color-ink-muted: #687282; /* secondary text, placeholders, meta (AA: 4.9:1 on white, 4.6:1 on canvas) */
+  --color-ink-muted: #646e7e; /* secondary text, placeholders, meta (AA on white, canvas and soft tints) */
   --color-line: #e7eaf0; /* borders, dividers */
   --color-line-strong: #d3d8e2; /* form-field and secondary-button borders */
 
   /* ── Status (muted; text colors meet WCAG AA on white) ─────── */
-  --color-success: #2f7d5b;
+  --color-success: #2c7757;
   --color-success-soft: #eaf4ef;
   --color-warning: #9a6412;
   --color-warning-soft: #fbf3e4;

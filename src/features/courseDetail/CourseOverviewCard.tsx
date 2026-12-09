@@ -1,29 +1,34 @@
 import { CalendarCheck, Flag } from 'lucide-react'
-import { Badge } from '@/components/ui/Badge'
 import { Card } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import type { CourseWeekItem } from '@/features/overview/overviewSelectors'
-import { formatHours } from '@/lib/academics'
+import { PaceStatusTag } from '@/features/overview/PaceStatusTag'
+import { COUNTDOWN_TEXT_CLASS, countdownTone, formatHours } from '@/lib/academics'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
 import { cn } from '@/lib/cn'
-import { PACE_STATUS_LABEL, type PaceStatus } from '@/lib/coursePace'
 import { formatShortDate } from '@/lib/dates'
 import type { Course } from '@/types'
 
-const STATUS_TONE: Record<PaceStatus, 'danger' | 'warning' | 'success'> = {
-  at_risk: 'danger',
-  behind: 'warning',
-  on_track: 'success',
-}
-
-/** Plain-language reason for the status, built from the same numbers the status uses. */
+/**
+ * Encouraging, concrete reason for the status (D-032), built from the same numbers the status uses,
+ * e.g. "You’ve studied 0 of 5 h. About 1.7 h by today keeps you on pace." Overdue work comes first.
+ */
 function statusExplanation(item: CourseWeekItem): string {
   const done = formatHours(item.hoursDone)
-  const expected = formatHours(Math.round(item.expectedHours * 10) / 10)
-  if (item.status === 'on_track') return `You’ve studied ${done} h, at or above the ${expected} h expected by now.`
-  if (item.status === 'at_risk') return `You’re below the ${expected} h expected by now and a deadline is 3 days away or less.`
-  return `You’re below the ${expected} h expected by now. Your next deadline is more than 3 days away.`
+  const target = formatHours(item.hoursTarget)
+  const expected = Math.round(item.expectedHours * 10) / 10
+  const parts = [`You’ve studied ${done} of ${target} h.`]
+  if (item.hoursDone >= expected || expected < 0.1) parts.push('You’re on pace.')
+  else parts.push(`About ${formatHours(expected)} h by today keeps you on pace.`)
+  if (item.nextDeadline?.overdue) parts.push(`${item.nextDeadline.title} is overdue. Submitting it comes first.`)
+  else if (item.status === 'at_risk') parts.push('A deadline is coming up, so a session today helps.')
+  return parts.join(' ')
+}
+
+/** "1 day", "3 days" (how late or how long until). */
+function daysText(days: number): string {
+  return `${days} ${days === 1 ? 'day' : 'days'}`
 }
 
 interface CourseOverviewCardProps {
@@ -74,10 +79,22 @@ export function CourseOverviewCard({ course, item, className }: CourseOverviewCa
             <p className="text-sm font-medium text-ink-muted">Next deadline</p>
             {item.nextDeadline ? (
               <>
-                <p className="mt-2 text-ink tabular-nums">
-                  <span className="text-h1">{item.nextDeadline.daysUntil}</span>
-                  <span className="text-ink-muted"> {item.nextDeadline.daysUntil === 1 ? 'day' : 'days'} left</span>
-                </p>
+                {item.nextDeadline.overdue ? (
+                  // Overdue work is shown first (D-032), once, in red
+                  <p className="mt-2 tabular-nums">
+                    <span className="text-h1 text-danger">Overdue</span>
+                    {item.nextDeadline.daysUntil < 0 && (
+                      <span className="text-ink-muted"> by {daysText(-item.nextDeadline.daysUntil)}</span>
+                    )}
+                  </p>
+                ) : (
+                  <p className="mt-2 text-ink tabular-nums">
+                    <span className={cn('text-h1', COUNTDOWN_TEXT_CLASS[countdownTone(item.nextDeadline.daysUntil)])}>
+                      {item.nextDeadline.daysUntil}
+                    </span>
+                    <span className="text-ink-muted"> {item.nextDeadline.daysUntil === 1 ? 'day' : 'days'} left</span>
+                  </p>
+                )}
                 <p className="mt-2 font-medium text-ink">{item.nextDeadline.title}</p>
                 <p className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-muted">
                   <Flag aria-hidden="true" className="size-3.5 shrink-0" />
@@ -93,7 +110,7 @@ export function CourseOverviewCard({ course, item, className }: CourseOverviewCa
           <section className="p-5 sm:p-6 md:pt-7">
             <p className="text-sm font-medium text-ink-muted">Status this week</p>
             <div className="mt-3">
-              <Badge tone={STATUS_TONE[item.status]}>{PACE_STATUS_LABEL[item.status]}</Badge>
+              <PaceStatusTag status={item.status} />
             </div>
             <p className="mt-3 text-sm text-ink-muted">{statusExplanation(item)}</p>
           </section>

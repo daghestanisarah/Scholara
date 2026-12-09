@@ -1,14 +1,14 @@
 import { useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarCheck2, CalendarPlus, ChevronDown, Clock, GripVertical, Pencil, Plus, Search, SearchX, Trash2, X } from 'lucide-react'
+import { CalendarCheck2, CalendarPlus, ChevronDown, Clock, Flag, GripVertical, Pencil, Plus, Search, SearchX, Trash2, X } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
+import { ComplexityMeter } from '@/components/ui/ComplexityMeter'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { TextLink } from '@/components/ui/TextLink'
-import { COMPLEXITY_LABEL, COMPLEXITY_TONE } from '@/lib/academics'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
 import { cn } from '@/lib/cn'
 import { formatDuration } from '@/lib/dates'
@@ -24,7 +24,6 @@ import {
   type PlannerItemType,
 } from './plannerSelectors'
 
-const PRIORITY_LABEL = { low: 'Low', medium: 'Medium', high: 'High' } as const
 
 interface ToSchedulePanelProps {
   id: string
@@ -250,14 +249,17 @@ function ItemRow({ item, course, dragging, onDragStart, onSchedule, onEdit, onRe
               <span className="sr-only">Estimated</span> {formatDuration(item.estimatedMinutes)}
             </Badge>
           )}
-          {item.complexity && (
-            <Badge tone={COMPLEXITY_TONE[item.complexity]}>{COMPLEXITY_LABEL[item.complexity]} complexity</Badge>
+          {item.complexity && <ComplexityMeter complexity={item.complexity} className="mx-1" />}
+          {/* Only High priority is worth a mark; neutral, with a flag (D-032) */}
+          {item.priority === 'high' && (
+            <Badge>
+              <Flag aria-hidden="true" className="size-3" />
+              High priority
+            </Badge>
           )}
-          {item.priority && (
-            <Badge tone={COMPLEXITY_TONE[item.priority]}>{PRIORITY_LABEL[item.priority]} priority</Badge>
-          )}
+          {/* Scheduled is a state, not a success: neutral */}
           {item.scheduledCount > 0 && (
-            <Badge tone="success">
+            <Badge>
               {item.scheduledCount === 1 ? 'Scheduled' : `Scheduled ×${item.scheduledCount}`}
             </Badge>
           )}

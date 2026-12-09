@@ -111,7 +111,8 @@ export function PlannerBadge({ status }: { status: PlannerStatus }) {
     )
   }
   return (
-    <Badge tone="success">
+    // Scheduled is a state, not a success: neutral (D-032)
+    <Badge>
       <CalendarCheck2 aria-hidden="true" className="size-3" />
       {status.sessionCount === 1 ? 'Scheduled' : `Scheduled ×${status.sessionCount}`}
     </Badge>

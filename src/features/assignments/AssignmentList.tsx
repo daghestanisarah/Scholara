@@ -1,8 +1,9 @@
 import { Badge } from '@/components/ui/Badge'
-import { ADDED_BY_YOU_LABEL, COMPLEXITY_LABEL, COMPLEXITY_TONE } from '@/lib/academics'
+import { ComplexityMeter } from '@/components/ui/ComplexityMeter'
+import { ADDED_BY_YOU_LABEL, COUNTDOWN_TEXT_CLASS, countdownTone } from '@/lib/academics'
 import { cn } from '@/lib/cn'
 import { CategoryIcon, CourseLabel } from './AssessmentBits'
-import { ASSESSMENT_STATUS_BADGE, dueText, isDueSoon, itemDateText, type AssessmentListItem } from './assignmentSelectors'
+import { ASSESSMENT_STATUS_BADGE, dueText, itemDateText, type AssessmentListItem } from './assignmentSelectors'
 
 interface AssignmentListProps {
   items: AssessmentListItem[]
@@ -51,7 +52,7 @@ export function AssignmentList({ items, onSelect }: AssignmentListProps) {
                           <p
                             className={cn(
                               'text-sm font-medium whitespace-nowrap',
-                              item.status === 'overdue' ? 'text-danger' : isDueSoon(item) ? 'text-warning' : 'text-ink',
+                              COUNTDOWN_TEXT_CLASS[countdownTone(item.daysRemaining, item.status === 'overdue')],
                             )}
                           >
                             {dueText(item)}
@@ -64,10 +65,9 @@ export function AssignmentList({ items, onSelect }: AssignmentListProps) {
 
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     <Badge>{item.typeLabel}</Badge>
-                    <Badge tone={status.tone}>{status.label}</Badge>
-                    {item.complexity && (
-                      <Badge tone={COMPLEXITY_TONE[item.complexity]}>{COMPLEXITY_LABEL[item.complexity]} complexity</Badge>
-                    )}
+                    {/* Overdue is already said by the red countdown above: one signal per fact (D-032) */}
+                    {item.status !== 'overdue' && <Badge tone={status.tone}>{status.label}</Badge>}
+                    {item.complexity && <ComplexityMeter complexity={item.complexity} className="ml-1" />}
                     {item.addedByStudent && <Badge>{ADDED_BY_YOU_LABEL}</Badge>}
                   </div>
                 </div>

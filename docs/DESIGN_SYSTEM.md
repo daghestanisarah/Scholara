@@ -71,11 +71,22 @@ Used **only** for solid fills that carry `text-white`: primary/danger buttons, t
 | `canvas` | `#F7F8FA` | Main page background (set on `<html>`), subtle fills, disabled inputs, table header rows |
 | `surface` | `#FFFFFF` | Cards, panels, sidebar, inputs, modals |
 | `ink` | `#202938` | Main text (default on `<html>`) |
-| `ink-muted` | `#687282` | Secondary text, descriptions, meta, placeholders, inactive icons |
+| `ink-muted` | `#646E7E` | Secondary text, descriptions, meta, placeholders, inactive icons |
 | `line` | `#E7EAF0` | Card borders, dividers |
 | `line-strong` | `#D3D8E2` | Form-field and secondary-button borders (need slightly more definition) |
 
-Contrast: `ink-muted` is about 4.9:1 on white and 4.6:1 on `canvas`, so it meets WCAG AA (4.5:1) for small text on both. It was darkened from the originally specified `#737D8C` (≈ 4.2:1), see DECISIONS D-014. Don't put it on `primary-50` or other tinted backgrounds for small text without checking contrast.
+Contrast: `ink-muted` meets WCAG AA (4.5:1) for small text on white, `canvas`, `primary-50`, every status soft background and every course soft tint (table below). It was darkened from the originally specified `#737D8C` (≈ 4.2:1, D-014) and again from `#687282` (D-032) so it also passes on tints. Check contrast before putting it on any new tinted background.
+
+**Light contrast (measured, D-032):**
+
+| Pair | Before | After |
+|---|---|---|
+| `ink-muted` on `surface` / `canvas` | 4.86 / 4.58 | 5.16 / 4.85 |
+| `ink-muted` on `primary-50` (brand card) | 4.33 | 4.59 |
+| `ink-muted` on `success-soft` / `warning-soft` / `danger-soft` | 4.33 / 4.41 / 4.27 | 4.59 / 4.67 / 4.52 |
+| `ink-muted` on course soft tints (planner blocks) | 4.27–4.35 | 4.53–4.61 |
+| `success` on `surface` / `canvas` | 4.99 / 4.70 | 5.41 / 5.09 |
+| `success` on `success-soft` (badges) | 4.44 | 4.81 |
 
 ### Status (muted)
 
@@ -83,14 +94,25 @@ Each status has a **text/icon color** (meets AA on white) and a **soft backgroun
 
 | Status | Text/icon | Soft bg | Use |
 |---|---|---|---|
-| Success | `success` `#2F7D5B` | `success-soft` `#EAF4EF` | Completed, submitted, synced, low complexity |
-| Warning | `warning` `#9A6412` | `warning-soft` `#FBF3E4` | Due soon, medium complexity, missed session |
-| Danger | `danger` `#B4413C` | `danger-soft` `#FBEDEC` | Overdue, errors, destructive actions, high complexity |
+| Success | `success` `#2C7757` | `success-soft` `#EAF4EF` | Completed, submitted, graded; success toasts |
+| Warning | `warning` `#9A6412` | `warning-soft` `#FBF3E4` | Due today or tomorrow, missed session, "Start today" |
+| Danger | `danger` `#B4413C` | `danger-soft` `#FBEDEC` | Overdue, form errors, destructive actions, failed saves |
 | Info / neutral highlight | `primary-700` | `primary-50` | Informational notices, "new" labels |
 
 Badges: use the `Badge` component (`tone`: neutral · primary · success · warning · danger).
 
-**Assignment complexity mapping:** Low → success, Medium → warning, High → danger. **Always show the label text too**, never color alone.
+**Colour budget (D-032).** Status colours are rare so they keep their meaning:
+
+- **Red** only for: overdue items, form errors, destructive actions, failed saves.
+- **Amber** only for: anything due today or tomorrow (assignments, projects and exams alike, same rule as `countdownTone`), missed study sessions, the "Start today" pace status.
+- **Green** only for: completed, submitted or graded items, and success toasts.
+- **Everything else is neutral** (`ink`, `ink-muted`, `canvas`, navy for brand/interaction): complexity, priority, "Needs time", "Scheduled", progress bars, counts of zero, deadline reminders.
+- **One signal per fact.** An overdue row shows its red countdown ("Overdue by 1 day"), not also a red "Overdue" badge.
+- Summary tiles are tinted red/amber only while their count is above 0.
+
+**Countdown rule** (`countdownTone` + `COUNTDOWN_TEXT_CLASS` in `lib/academics.ts`): overdue → `text-danger`; due today or tomorrow → `text-warning`; otherwise plain (`text-ink`, or unchanged muted text where the countdown sits in meta). Used by assignment rows, Course Details assessments, the course cards and the Overview deadline line.
+
+**Complexity** is shown with the neutral `ComplexityMeter` (three bars, 1/2/3 filled, plus "Low/Medium/High complexity"), never with a status colour. **Priority** is only shown when High: a neutral `Badge` with a `Flag` icon, "High priority".
 
 ### Course accents (decorative only)
 
@@ -191,7 +213,8 @@ Why separate fill tokens: white text on `primary-600` needs a luminance ≤ 0.18
 - Row structure from the approved reference: full-width greeting (`PageHeader`) → **wide + narrow** pair (Study plan + Next exam) → full-width **This week by course** → full-width reminders.
 - From `lg`: 5-column grid, wide = `col-span-3`, narrow = `col-span-2`, full = `col-span-5`, `gap-6`. Below `lg`: single column, `gap-4`, same order. Defined once in `src/features/overview/overviewLayout.ts`.
 - Lists inside cards: rows separated by `divide-y divide-line` with `py-3`, or white `rounded-control` rows with a border inside a `brand` card.
-- **Pace status** (This week by course): At risk → `danger`, Behind → `warning`, On track → `success`. The same tone colors the `Badge`, the `ProgressBar` fill, the deadline text and its `Flag` icon. The status text is always shown (never color alone). All three text colors pass AA (≥ 4.5:1) on white.
+- **Pace status** (This week by course, My Courses, Course Details; D-032): one shared `PaceStatusTag` reading `PACE_STATUS_TONE` (`lib/coursePace.ts`). **On track** → plain muted text (`text-xs font-medium text-ink-muted`), **Needs time** → neutral `Badge`, **Start today** → warning `Badge`. Progress bars are always navy (`primary`). The deadline line below follows the countdown rule (red overdue, amber today/tomorrow, otherwise muted). Rules: no status before 25% of the week has passed unless something is due today or tomorrow (or overdue); a gap under 0.5 h is still On track; "Start today" when the gap is real and a deadline is within 3 days.
+- **Subtitle:** "{N} study session(s) today, about X hours." + "Nothing overdue. You’re on top of things." or "{N} thing(s) need your attention." (N = overdue items). Counts one to ten are spelled out (`spellCount`).
 - **Clickable list rows:** the whole row is a `Link` with `-mx-3 px-3 rounded-control`, `hover:bg-canvas` and `transition-colors duration-150`. Keyboard focus uses the global `:focus-visible` outline.
 
 ## Spacing
@@ -245,19 +268,19 @@ No shadows on buttons or inputs.
 ## Study Planner patterns
 
 - **Layout:** summary cards → from `xl`, a 10-column grid: calendar `col-span-7` (≈ 70%) + "To Schedule" panel `col-span-3` (≈ 30%), sticky under the top bar (`top-20`) with its list scrolling inside (`max-h-128`). Below `xl` the panel moves under the calendar and the calendar toolbar shows a "To schedule · N" button that jumps to it. Classes in `features/planner/plannerLayout.ts`.
-- **Summary cards:** the Assignments summary pattern in a compact form (`Card padding="sm"`, value in `text-h2`, `size-7` tile).
+- **Summary cards:** the Assignments summary pattern in a compact form (`Card padding="sm"`, value in `text-h2`, `size-7` tile). "Remaining" uses the neutral `bg-canvas text-ink-muted` tile (D-032).
 - **Calendar card:** `Card padding="none"`. Toolbar: secondary `sm` buttons (‹ Today ›), the week range in `text-h3`, From/To hour selects. Grid: 56px per hour, `border-line` hour lines, 56px time gutter with `HH:00` labels (24-hour, like the rest of the app). Below `xl` the grid keeps `min-w-160` and scrolls sideways **inside the card** (never the page).
 - **Today:** header pill `bg-primary-600 text-white` on the date, column tinted `bg-primary-50/40`, and a 2px `primary-500` "now" line with a dot. Time that has passed is shaded `bg-canvas/80`.
 - **Study block:** `rounded-control`, course `soft` background + 4px accent bar, `text-xs` in `ink` (course code semibold, title, "18:00–19:30 · 1 h 30 min"); fewer lines when the block is short, full text in the accessible name/tooltip. Hover `shadow-raised`. **Completed:** white with `border-line`, muted title, green check. **Missed:** white with a dashed `warning` border and an amber icon. **Overlapping:** `ring-2 ring-warning` + warning triangle, drawn side by side. Draggable blocks use `cursor-grab`; a thin grip appears on hover at the bottom edge (`cursor-ns-resize`).
 - **Drop preview:** dashed 2px `primary-500` outline on a white block with the new times and duration; `danger` outline and "Can’t start in the past" where a drop isn't allowed. The dragged block fades to 40%. Dragging a panel item outside the calendar shows a small white chip (`shadow-overlay`) next to the pointer.
-- **To Schedule panel:** course groups are buttons with `aria-expanded` (accent dot, code, title, count `Badge`, chevron). Items are white bordered rows (`cursor-grab`, hover `border-primary-200`): grip icon, title, "CODE · detail" line (danger when overdue), badges for type, estimate, complexity/priority and "Scheduled". A ghost `CalendarPlus` icon button opens the form (the keyboard and touch alternative to dragging).
+- **To Schedule panel:** course groups are buttons with `aria-expanded` (accent dot, code, title, count `Badge`, chevron). Items are white bordered rows (`cursor-grab`, hover `border-primary-200`): grip icon, title, "CODE · detail" line (danger only when overdue), badges for type and estimate, the `ComplexityMeter`, a neutral "High priority" `Badge` with a `Flag` (High only) and a neutral "Scheduled" badge. A ghost `CalendarPlus` icon button opens the form (the keyboard and touch alternative to dragging).
 - **Toast:** fixed bottom-right (full width on phones), `rounded-control shadow-overlay`. Success = white with a green check, disappears after 8 s; warnings/errors use the soft status background and stay until dismissed. Optional "Undo" text button in navy.
 - **Overlap warnings:** a `warning-soft` box listing the other sessions (inside the form), or a small confirm dialog ("Keep both" / Cancel) after a drag. Nothing is replaced automatically.
 
 ## Study Materials patterns
 
 - **Course filter:** from `md`, a row of course chips (`role="group"`, buttons with `aria-pressed`): `h-8 rounded-control border`, accent dot, course code, count. Selected = `border-primary-200 bg-primary-50 text-primary-700`, others white/muted with `hover:border-line-strong`. On phones the chips are replaced by a compact course `Select` ("CS301 (3)") next to the type `Select`. Search `Input` and ghost "Clear filters" as on Assignments.
-- **Material rows:** clickable-row pattern from Assignments (`hover:bg-canvas`, title turns navy, opens details). Icon tile = the course accent `tile` (soft course color) with the **format** icon (PDF `FileText`, PowerPoint `Presentation`, Word `FileType`, note `NotebookPen`, link `Link2`); title; accent dot + "CODE · Title"; meta line: neutral format `Badge`, category, size or link site, "Added 26 Nov 2026", "From Moodle"; planner badge ("In To Schedule" primary, "Scheduled" success). A ghost `CalendarPlus` icon button on the right adds the material to the Study Planner (only while it isn't planned).
+- **Material rows:** clickable-row pattern from Assignments (`hover:bg-canvas`, title turns navy, opens details). Icon tile = the course accent `tile` (soft course color) with the **format** icon (PDF `FileText`, PowerPoint `Presentation`, Word `FileType`, note `NotebookPen`, link `Link2`); title; accent dot + "CODE · Title"; meta line: neutral format `Badge`, category, size or link site, "Added 26 Nov 2026", "From Moodle"; planner badge ("In To Schedule" primary, "Scheduled" neutral, D-032). A ghost `CalendarPlus` icon button on the right adds the material to the Study Planner (only while it isn't planned).
 - **Upload dialog:** `SegmentedControl` (Upload file · Add link · Write note, `fullWidth`), then fields. File drop zone: dashed `border-line-strong` `rounded-control`, navy icon tile, "Choose a file or drag it here", accepted types; navy border + `primary-50` while dragging, `danger` border on error. A chosen file shows as a `canvas` row (icon, name, format · size, ✕). Storage note: `text-xs text-ink-muted` with an `Info` icon.
 - **Details dialog** (`Modal size="lg"`): content box in `bg-canvas` (file name + Open/Download, link + Open link, or the note text with line breaks), facts as a 2–3 column `dl`, optional summary box, a bordered "Study Planner" section with status badge, plan, linked sessions and the add/edit button. Footer: ghost danger-text "Delete" on the left, secondary "Rename"/"Edit", "Close". Moodle materials show a muted note instead of edit/delete.
 - **Notices:** the Assignments confirmation row (`success-soft`, check icon, dismiss), with an optional underlined "Open Study Planner" link; errors use `danger-soft` and `role="alert"`.
@@ -275,18 +298,18 @@ No shadows on buttons or inputs.
 
 ## Assignments patterns
 
-- **Summary cards:** 4 `Card`s in a `dl` (2 columns on phones, 4 from `lg`): muted label, small status-tinted icon tile (primary / warning / danger / success soft), number in `text-h1`, muted hint.
-- **Student vs. Moodle items** (D-030): student-added items get a neutral `Badge` "Added by you" after the type/status/complexity badges (list rows, details, Course Details). In the details modal, Moodle items show a muted `text-sm text-ink-muted` line under the badges: "From Moodle. Only the status can be changed here." Student items get footer actions in the same layout as material details: ghost danger **Delete** (`Trash2`, left on desktop), secondary **Edit** (`Pencil`), primary **Close**.
+- **Summary cards:** 4 `Card`s in a `dl` (2 columns on phones, 4 from `lg`): muted label, small icon tile, number in `text-h1`, muted hint. "Due soon" (amber) and "Overdue" (red) are tinted only while their count is above 0; at 0 they use the neutral `bg-canvas text-ink-muted` tile and an `ink` number.
+- **Student vs. Moodle items** (D-030): student-added items get a neutral `Badge` "Added by you" after the type/status badges and complexity (list rows, details, Course Details). In the details modal, Moodle items show a muted `text-sm text-ink-muted` line under the badges: "From Moodle. Only the status can be changed here." Student items get footer actions in the same layout as material details: ghost danger **Delete** (`Trash2`, left on desktop), secondary **Edit** (`Pencil`), primary **Close**.
 - **Form that adapts to the type:** `AssignmentFormModal` swaps the field set when the type changes (assignments/projects: due date, complexity, estimate, description; exams: date, start time, duration, location, topics). In edit mode, options of other kinds are disabled with a hint under the Type select.
 - **Status tabs:** `SegmentedControl` with counts (`gridOnMobile`). Filters row: search `Input`, course and type `Select`s, ghost "Clear filters" while any filter is active.
-- **Item rows:** each row is a `button` (opens details) with the clickable-row hover (`hover:bg-canvas`, title turns navy). Neutral category icon tile, title, course accent dot + "CODE · Title", right-aligned countdown (danger overdue, warning due within 3 days) above the date; badges: type (neutral), status, complexity. Completed rows: muted title, date only.
-- **Status badges:** Not started / Scheduled → neutral, In progress → primary, Completed → success, Overdue → danger.
+- **Item rows:** each row is a `button` (opens details) with the clickable-row hover (`hover:bg-canvas`, title turns navy). Neutral category icon tile, title, course accent dot + "CODE · Title", right-aligned countdown (countdown rule: red overdue, amber today/tomorrow, otherwise `ink`) above the date; then the type badge (neutral), the status badge and the `ComplexityMeter`. Completed rows: muted title, date only.
+- **Status badges:** Not started / Scheduled → neutral, In progress → primary, Completed → success. Overdue items show **no** status badge (rows, details modal, Course Details): the red countdown is the single signal.
 - **Forms in modals:** fields `space-y-4`, two columns from `sm` for short fields; submit button sits in the modal footer (`form` attribute). Errors appear under each field after the first submit.
 - **Confirmation message:** `role="status"` row in `success-soft` with a check icon and a dismiss button.
 
 ## Course card & list controls (My Courses)
 
-- **Course card:** the whole `Card` is wrapped in a `Link` (`rounded-card`, global focus outline). 4px accent line on top, accent icon tile, code (`text-xs text-ink-muted`) above the title (`h2` styled `text-h3`), instructor, ↗ arrow. Hover: `border-primary-200` + `shadow-raised`, title and arrow turn navy, arrow nudges up-right (200ms). Progress bar in navy with the "expected by today" marker; status `Badge`. Next deadline pinned to the bottom (`mt-auto`) so cards in a row line up.
+- **Course card:** the whole `Card` is wrapped in a `Link` (`rounded-card`, global focus outline). 4px accent line on top, accent icon tile, code (`text-xs text-ink-muted`) above the title (`h2` styled `text-h3`), instructor, ↗ arrow. Hover: `border-primary-200` + `shadow-raised`, title and arrow turn navy, arrow nudges up-right (200ms). Progress bar in navy with the "expected by today" marker; `PaceStatusTag`. Next deadline (overdue items first, "Overdue"/"Due in…" coloured by the countdown rule) pinned to the bottom (`mt-auto`) so cards in a row line up.
 - **Segmented filter:** the `SegmentedControl` component: `role="group"` of buttons with `aria-pressed`, inside a white `rounded-control` frame with `p-1`. Selected = `bg-primary-50 text-primary-700`; others muted with `hover:bg-canvas`. Show a count next to each label.
 - **Search field:** `Input` with the `Search` icon and an `aria-label`; filters instantly as you type. A "no results" state uses `EmptyState` + a secondary "Clear" button.
 
@@ -348,7 +371,9 @@ All in `src/components/`. Import with `@/components/ui/Button` etc. Named export
 | `Sidebar`, `Topbar`, `ProfileMenu` | `layout/` | — | App shell, used only by `AppLayout`. See ARCHITECTURE.md → App shell. |
 | `SearchCombobox` | `features/search/` | `variant` (`desktop` · `mobile`), `open`, `onOpenChange`, `inputRef`, `onChoose?` | The top-bar search. See App shell patterns → Search dropdown. |
 
-| `Badge` | `ui/Badge.tsx` | `tone`: `neutral` (default) · `primary` · `success` · `warning` · `danger` | Small status label, `rounded-md`, `text-xs font-medium`. Always text, never color alone. Complexity → tone via `COMPLEXITY_TONE` (`lib/academics.ts`). |
+| `Badge` | `ui/Badge.tsx` | `tone`: `neutral` (default) · `primary` · `success` · `warning` · `danger` | Small status label, `rounded-md`, `text-xs font-medium`. Always text, never color alone. Follow the colour budget: most badges are neutral. |
+| `ComplexityMeter` | `ui/ComplexityMeter.tsx` | `complexity`, `className?` | Neutral complexity indicator (D-032): three rising bars (`w-1`, `h-1.5/2.5/3.5`; filled `bg-ink-muted`, empty `bg-line-strong`, `aria-hidden`) + "Low/Medium/High complexity" in `text-xs font-medium text-ink-muted`. The text is always visible, so the meaning never depends on the bars. Never uses status colours. |
+| `PaceStatusTag` | `features/overview/PaceStatusTag.tsx` | `status`, `className?` | Pace status from `PACE_STATUS_TONE`: On track as muted text, Needs time as a neutral `Badge`, Start today as a warning `Badge`. Shared by Overview, My Courses and Course Details. |
 | `ProgressBar` | `ui/ProgressBar.tsx` | `value` 0–100, `label`, `valueText?`, `tone`: `primary` · `success` · `warning` · `danger`; `marker?` 0–100 | 8px bar on a `primary-50` track. Optional `marker` = thin `bg-ink` vertical tick (white ring) sticking out above and below, e.g. "where you should be by today"; it is independent of `value`, so describe it in `valueText`. Accessible `role="progressbar"`. |
 | `EmptyState` | `ui/EmptyState.tsx` | `icon`, `title`, `description?` | Centered muted icon tile + text. Use whenever a list or card has no data. |
 | `TextLink` | `ui/TextLink.tsx` | `to`, `children` | Navy link with an arrow ("View all →"), typically in `CardHeader` `action`. |
@@ -380,7 +405,7 @@ When adding a component, build it from these tokens, match the existing sizing (
 - **Bell panel** (`NotificationBell`, D-027): the only list of notifications (there is no Notifications page).
   - Popover style (`rounded-overlay border-line bg-surface shadow-overlay`), 384px (`w-96`) anchored under the bell on the right; on phones `fixed` under the top bar with 8px side margins. Height capped with the `max-h-popover` utility (`index.css`, ≈ 70% of the screen), the list scrolls inside.
   - Header: "Notifications" + "N unread", ghost `sm` "Mark all as read" (disabled at 0). Full-width All / Unread `SegmentedControl` (Unread shows its count).
-  - Rows grouped "Today" / "Earlier": type icon tile (`NOTIFICATION_TYPE_STYLE`, same as the Overview card), title (`font-semibold` when unread), message clamped to 2 lines, course code with its accent dot · relative time, and an 8px `primary-600` unread dot. Unread rows get a `bg-primary-50/60` tint (navy-tinted in light, deep navy in dark); hover `bg-canvas`.
+  - Rows grouped "Today" / "Earlier": type icon tile (`NOTIFICATION_TYPE_STYLE`, same as the Overview card; overdue red, grade green, deadline reminders and tips neutral, the rest navy), title (`font-semibold` when unread), message clamped to 2 lines, course code with its accent dot · relative time, and an 8px `primary-600` unread dot. Unread rows get a `bg-primary-50/60` tint (navy-tinted in light, deep navy in dark); hover `bg-canvas`.
   - A row with a destination is a link (marks read, closes, opens the item). Without one (study tips) it is a "Mark as read: …" button while unread and plain text once read, with no arrow.
   - Empty: `EmptyState` "You're all caught up". Footer link "Notification settings" → Settings, Notifications section.
   - Closes on Escape, outside click and route change; focus returns to the bell. Only one top-bar popover is open at a time.
@@ -405,4 +430,3 @@ When adding a component, build it from these tokens, match the existing sizing (
 - **Logo variants:** a transparent-background PNG/SVG, a horizontal version (mark + wordmark side by side) for the sidebar/top bar, and an icon-only mark for the favicon. Also, the logo's navy appears slightly darker than `#263F70`; confirm the official brand hex with the designer.
 - **Favicon:** still the default Vite icon (`public/favicon.svg`). Replace once an icon-only logo file exists. Don't create one.
 - **Logo in dark mode:** the logo PNG has a white background, so it shows as a white box in the dark sidebar. Needs a transparent or dark-background version from the designer. The logo and its container were intentionally **not** changed.
-- **Light-mode contrast (found during the dark-mode audit, unchanged):** `success` text on `success-soft` badges is 4.44:1; `ink-muted` on the `primary-50` brand card is 4.33:1; muted times inside planner blocks on course soft tints are 4.27–4.35:1. All just under 4.5:1. Proposed fix: darken `success` slightly and use `ink` for those times; needs approval because it changes the light look.

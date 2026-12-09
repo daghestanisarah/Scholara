@@ -10,7 +10,7 @@ import { OverviewSkeleton } from '@/features/overview/OverviewSkeleton'
 import { OVERVIEW_GRID } from '@/features/overview/overviewLayout'
 import {
   buildCourseLookup,
-  countDeadlinesWithin,
+  buildOverviewSubtitle,
   selectCourseWeek,
   selectLatestNotifications,
   selectStudyPlan,
@@ -24,7 +24,6 @@ import { useOverviewData } from '@/features/overview/useOverviewData'
 import { useNotifications } from '@/hooks/useNotifications'
 import { useNow } from '@/hooks/useNow'
 import { useToast } from '@/hooks/useToast'
-import { pluralize } from '@/lib/academics'
 import { formatLongDate, getGreeting } from '@/lib/dates'
 import { displayFirstName } from '@/lib/student'
 import type { StudySession } from '@/types'
@@ -46,7 +45,7 @@ export default function HomePage() {
       courses,
       plan: selectStudyPlan(data.sessions, now),
       exams: selectUpcomingExams(data.exams, now),
-      deadlinesThisWeek: countDeadlinesWithin(allDeadlines, 7),
+      subtitle: buildOverviewSubtitle(data.sessions, allDeadlines, now),
       courseWeek: selectCourseWeek(data.progress, data.sessions, data.assignments, data.projects, data.exams, courses, now),
     }
   }, [data, now])
@@ -66,8 +65,6 @@ export default function HomePage() {
       session.status === 'completed' ? statusWhenNotCompleted(session, now) : 'completed',
     )
 
-  const sessionsToday = view.plan.today.length
-  const subtitle = `You have ${sessionsToday > 0 ? pluralize(sessionsToday, 'study session') : 'no study sessions'} today and ${pluralize(view.deadlinesThisWeek, 'deadline')} in the next 7 days.`
 
   return (
     <>
@@ -75,7 +72,7 @@ export default function HomePage() {
         variant="hero"
         eyebrow={formatLongDate(now)}
         title={`${getGreeting(now)}, ${displayFirstName(data.student)}`}
-        description={subtitle}
+        description={view.subtitle}
       />
 
       <div className={OVERVIEW_GRID.grid}>

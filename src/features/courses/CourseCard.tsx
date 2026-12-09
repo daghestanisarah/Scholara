@@ -1,29 +1,26 @@
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, BookOpen, CalendarClock } from 'lucide-react'
-import { Badge } from '@/components/ui/Badge'
 import { Card } from '@/components/ui/Card'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import type { CourseWeekItem } from '@/features/overview/overviewSelectors'
-import { formatHours } from '@/lib/academics'
+import { PaceStatusTag } from '@/features/overview/PaceStatusTag'
+import { COUNTDOWN_TEXT_CLASS, countdownTone, formatHours } from '@/lib/academics'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
 import { cn } from '@/lib/cn'
-import { PACE_STATUS_LABEL, type PaceStatus } from '@/lib/coursePace'
+import { PACE_STATUS_LABEL } from '@/lib/coursePace'
 import { formatDueIn, formatShortDate } from '@/lib/dates'
 import { courseDetailPath } from '@/routes/paths'
-
-const STATUS_TONE: Record<PaceStatus, 'danger' | 'warning' | 'success'> = {
-  at_risk: 'danger',
-  behind: 'warning',
-  on_track: 'success',
-}
 
 /** One course in the My Courses grid. The whole card is a link to the course page. */
 export function CourseCard({ item }: { item: CourseWeekItem }) {
   const { course, nextDeadline, status } = item
   const accent = COURSE_ACCENT[course.color]
   const hoursText = `${formatHours(item.hoursDone)} of ${formatHours(item.hoursTarget)} hrs`
+  // An item overdue since earlier today still says "Overdue", not "Due today"
+  const dueIn = nextDeadline && (nextDeadline.overdue && nextDeadline.daysUntil >= 0 ? 'Overdue' : formatDueIn(nextDeadline.daysUntil))
+  const dueTone = nextDeadline ? countdownTone(nextDeadline.daysUntil, nextDeadline.overdue) : 'none'
   const deadlineText = nextDeadline
-    ? `${nextDeadline.title}, ${nextDeadline.label.toLowerCase()} ${formatDueIn(nextDeadline.daysUntil).toLowerCase()}`
+    ? `${nextDeadline.title}, ${nextDeadline.label.toLowerCase()} ${dueIn?.toLowerCase()}`
     : 'No upcoming deadlines'
 
   return (
@@ -63,7 +60,7 @@ export function CourseCard({ item }: { item: CourseWeekItem }) {
           <div className="mt-6">
             <div className="mb-2 flex items-center justify-between gap-3">
               <p className="text-sm font-medium text-ink">This week</p>
-              <Badge tone={STATUS_TONE[status]}>{PACE_STATUS_LABEL[status]}</Badge>
+              <PaceStatusTag status={status} />
             </div>
             <ProgressBar
               value={item.actualPercent}
@@ -82,7 +79,10 @@ export function CourseCard({ item }: { item: CourseWeekItem }) {
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-ink">{nextDeadline.title}</p>
                   <p className="text-xs text-ink-muted">
-                    {nextDeadline.label} · {formatDueIn(nextDeadline.daysUntil)} · {formatShortDate(nextDeadline.date)}
+                    {nextDeadline.label} ·{' '}
+                    {/* Countdown rule (D-032): only overdue / today / tomorrow get a colour */}
+                    <span className={cn(dueTone !== 'none' && `font-medium ${COUNTDOWN_TEXT_CLASS[dueTone]}`)}>{dueIn}</span> ·{' '}
+                    {formatShortDate(nextDeadline.date)}
                   </p>
                 </div>
               ) : (

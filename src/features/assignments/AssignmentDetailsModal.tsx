@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react'
 import { Clock, Pencil, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
+import { ComplexityMeter } from '@/components/ui/ComplexityMeter'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { TextLink } from '@/components/ui/TextLink'
 import { SESSION_TYPE_LABEL, sessionStatusBadge } from '@/features/courseDetail/courseDetailSelectors'
 import { sessionHours } from '@/features/overview/overviewSelectors'
-import { ADDED_BY_YOU_LABEL, COMPLEXITY_LABEL, COMPLEXITY_TONE, formatHours } from '@/lib/academics'
+import { ADDED_BY_YOU_LABEL, COMPLEXITY_LABEL, formatHours } from '@/lib/academics'
 import { formatDuration, formatLongDate, formatShortDate, formatTime } from '@/lib/dates'
 import { courseDetailPath } from '@/routes/paths'
 import type { StudentTaskStatus, StudySession } from '@/types'
@@ -104,10 +105,9 @@ function DetailsBody({
     <div className="space-y-4">
       <div className="flex flex-wrap gap-1.5">
         <Badge>{item.typeLabel}</Badge>
-        <Badge tone={status.tone}>{status.label}</Badge>
-        {item.complexity && (
-          <Badge tone={COMPLEXITY_TONE[item.complexity]}>{COMPLEXITY_LABEL[item.complexity]} complexity</Badge>
-        )}
+        {/* Overdue is said once, by the red due text below (D-032) */}
+        {item.status !== 'overdue' && <Badge tone={status.tone}>{status.label}</Badge>}
+        {item.complexity && <ComplexityMeter complexity={item.complexity} className="ml-1" />}
         {item.addedByStudent && <Badge>{ADDED_BY_YOU_LABEL}</Badge>}
       </div>
 

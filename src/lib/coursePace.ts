@@ -7,17 +7,35 @@ import { startOfWeek } from './dates'
 
 export type PaceStatus = 'at_risk' | 'behind' | 'on_track'
 
+/** What students see (D-032). The internal keys stay the same. */
 export const PACE_STATUS_LABEL: Record<PaceStatus, string> = {
-  at_risk: 'At risk',
-  behind: 'Behind',
+  at_risk: 'Start today',
+  behind: 'Needs time',
   on_track: 'On track',
+}
+
+/**
+ * How each status is shown, the same on the Overview, My Courses and Course Details (D-032):
+ * On track = quiet muted text (no badge), Needs time = neutral badge, Start today = warning badge.
+ * Never red: being behind on study hours isn't an error.
+ */
+export const PACE_STATUS_TONE: Record<PaceStatus, 'warning' | 'neutral' | 'text'> = {
+  at_risk: 'warning',
+  behind: 'neutral',
+  on_track: 'text',
 }
 
 /** Lower number = shown first when sorting by risk. */
 const PACE_STATUS_RANK: Record<PaceStatus, number> = { at_risk: 0, behind: 1, on_track: 2 }
 
-/** Behind AND the next deadline is this many days away or fewer → "At risk". */
+/** Behind AND the next deadline is this many days away or fewer → "Start today". */
 export const AT_RISK_WITHIN_DAYS = 3
+
+/** Before this share of the week has passed, nobody is shown as behind (unless something is due very soon). */
+export const PACE_GRACE_WEEK_FRACTION = 0.25
+
+/** A shortfall smaller than this (hours) still counts as on track, so a few minutes don't flip the label. */
+export const PACE_MIN_GAP_HOURS = 0.5
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000
 
@@ -36,15 +54,25 @@ export function expectedHoursByNow(hoursTarget: number, now: Date): number {
 }
 
 /**
- * The status rule for one course.
- * - On track: studied at least the expected hours.
- * - Behind:   studied less than expected.
- * - At risk:  behind AND the next deadline is within 3 days (inclusive).
- * `daysUntilDeadline` is null when the course has no upcoming deadline,
- * so such a course can be Behind but never At risk.
+ * The status rule for one course (D-032).
+ * - On track:    studied at least the expected hours, or less than 0.5 h short.
+ * - Needs time:  more than 0.5 h short of the expected hours.
+ * - Start today: needs time AND the next deadline is within 3 days (inclusive; overdue counts).
+ * Grace period: before 25% of the week has passed (Monday and most of Tuesday) everyone is on track,
+ * unless that course has something due today, tomorrow or overdue. So a student isn't told they're
+ * behind on Monday morning.
+ * `daysUntilDeadline` is null when the course has no open deadline (then never "Start today"),
+ * negative when its next item is overdue. Pass `now` to apply the grace period.
  */
-export function getPaceStatus(hoursDone: number, expectedHours: number, daysUntilDeadline: number | null): PaceStatus {
-  if (hoursDone >= expectedHours) return 'on_track'
+export function getPaceStatus(
+  hoursDone: number,
+  expectedHours: number,
+  daysUntilDeadline: number | null,
+  now?: Date,
+): PaceStatus {
+  if (expectedHours - hoursDone < PACE_MIN_GAP_HOURS) return 'on_track'
+  const dueVerySoon = daysUntilDeadline !== null && daysUntilDeadline <= 1
+  if (now && fractionOfWeekElapsed(now) < PACE_GRACE_WEEK_FRACTION && !dueVerySoon) return 'on_track'
   if (daysUntilDeadline !== null && daysUntilDeadline <= AT_RISK_WITHIN_DAYS) return 'at_risk'
   return 'behind'
 }
@@ -71,7 +99,7 @@ export function getRiskScore(
   return deficitRatio * urgencyMultiplier
 }
 
-/** Sort comparator: At risk → Behind → On track, then highest risk score first. */
+/** Sort comparator: Start today → Needs time → On track, then highest risk score first. */
 export function compareByRisk(
   a: { status: PaceStatus; riskScore: number },
   b: { status: PaceStatus; riskScore: number },

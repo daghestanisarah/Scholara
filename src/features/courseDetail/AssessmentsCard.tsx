@@ -2,7 +2,8 @@ import { ClipboardList, FolderKanban, GraduationCap, PartyPopper, type LucideIco
 import { Badge } from '@/components/ui/Badge'
 import { Card, CardHeader } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { ADDED_BY_YOU_LABEL, COMPLEXITY_LABEL, COMPLEXITY_TONE, pluralize } from '@/lib/academics'
+import { ComplexityMeter } from '@/components/ui/ComplexityMeter'
+import { ADDED_BY_YOU_LABEL, COUNTDOWN_TEXT_CLASS, countdownTone, pluralize } from '@/lib/academics'
 import { cn } from '@/lib/cn'
 import { formatDueIn, formatShortDate, formatTime } from '@/lib/dates'
 import type { AssessmentItem } from './courseDetailSelectors'
@@ -12,9 +13,6 @@ const KIND_ICON: Record<AssessmentItem['kind'], LucideIcon> = {
   project: FolderKanban,
   exam: GraduationCap,
 }
-
-/** Same urgency rule as the Overview: overdue → red, due within 2 days → amber. */
-const URGENT_WITHIN_DAYS = 2
 
 /**
  * The course's open assignments/projects and upcoming exams.
@@ -34,8 +32,6 @@ export function AssessmentsCard({ items, className }: { items: AssessmentItem[];
         <ul className="-my-3 divide-y divide-line">
           {items.map((item) => {
             const Icon = KIND_ICON[item.kind]
-            const overdue = item.statusLabel === 'Overdue'
-            const urgent = overdue || item.daysRemaining <= URGENT_WITHIN_DAYS
             return (
               <li key={item.id} className="flex gap-3 py-3 sm:gap-4">
                 <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-control bg-canvas text-ink-muted">
@@ -54,18 +50,17 @@ export function AssessmentsCard({ items, className }: { items: AssessmentItem[];
                     <p
                       className={cn(
                         'shrink-0 text-sm font-medium whitespace-nowrap sm:text-right',
-                        overdue ? 'text-danger' : urgent ? 'text-warning' : 'text-ink',
+                        // Same countdown rule everywhere (D-032): red overdue, amber today/tomorrow
+                        COUNTDOWN_TEXT_CLASS[countdownTone(item.daysRemaining, item.overdue)],
                       )}
                     >
-                      {formatDueIn(item.daysRemaining)}
+                      {item.overdue && item.daysRemaining >= 0 ? 'Overdue' : formatDueIn(item.daysRemaining)}
                     </p>
                   </div>
 
                   <div className="mt-2 flex flex-wrap gap-1.5">
-                    <Badge tone={item.statusTone}>{item.statusLabel}</Badge>
-                    {item.complexity && (
-                      <Badge tone={COMPLEXITY_TONE[item.complexity]}>{COMPLEXITY_LABEL[item.complexity]} complexity</Badge>
-                    )}
+                    {!item.overdue && <Badge tone={item.statusTone}>{item.statusLabel}</Badge>}
+                    {item.complexity && <ComplexityMeter complexity={item.complexity} className="ml-1" />}
                     {item.addedByStudent && <Badge>{ADDED_BY_YOU_LABEL}</Badge>}
                   </div>
                 </div>

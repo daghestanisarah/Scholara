@@ -41,7 +41,8 @@ export function PlannerSummary({ summary, weekLabel }: PlannerSummaryProps) {
       value: `${formatHours(summary.remainingHours)} h`,
       hint: summary.missedCount > 0 ? `Plus ${formatHours(summary.missedHours)} h missed` : 'Planned, not done yet',
       icon: Hourglass,
-      tile: 'bg-warning-soft text-warning',
+      // Planned time still ahead isn't a problem: neutral (D-032). Missed sessions show amber on the calendar.
+      tile: 'bg-canvas text-ink-muted',
     },
     {
       label: 'Sessions',

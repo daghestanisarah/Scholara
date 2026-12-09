@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## D-032: Calmer screens: a colour budget, neutral complexity, softer pace status (2026-12-09)
+**Decision:** Status colours are now rationed so they keep their meaning (approved by the project owner).
+- **Colour budget:** red = overdue, form errors, destructive actions, failed saves. Amber = anything due today or tomorrow (exams included), missed sessions, "Start today". Green = completed/submitted/graded and success toasts. Everything else neutral. One signal per fact: overdue rows keep their red countdown and drop the red "Overdue" badge.
+- **One countdown rule** (`countdownTone` in `lib/academics.ts`): overdue → danger, today/tomorrow → warning, else none. Replaces the per-component "within 3 days" checks (`isDueSoon` in rows, `URGENT_WITHIN_DAYS`).
+- **Complexity is information, not a warning:** `COMPLEXITY_TONE` (green/amber/red badges) removed; new neutral `ComplexityMeter` (three bars + text). Priority shows only when High, as a neutral badge with a `Flag`.
+- **Pace status:** labels On track / Needs time / Start today (were On track / Behind / At risk), one `PACE_STATUS_TONE` map and one `PaceStatusTag` component for Overview, My Courses and Course Details; progress bars always navy. No status before 25% of the week unless something is due today or tomorrow (or overdue), and a gap under **0.5 h** counts as on track, so Monday morning isn't a wall of warnings. Course Details explains the status in a sentence and lists an overdue item first under "Next deadline".
+- **Neutral extras:** Planner "Remaining" tile, the "Scheduled" badges (To Schedule panel, Materials) and the deadline-reminder notification tile. Reminder tiles stay neutral instead of following the countdown, because notifications carry no due date. Summary tiles are tinted only while their count is above 0.
+- **Overview subtitle** (`buildOverviewSubtitle`): sessions today plus "Nothing overdue…" or "Two things need your attention."; counts one to ten spelled out (`spellCount`).
+- **Light contrast:** `ink-muted` `#687282` → `#646E7E`, `success` `#2F7D5B` → `#2C7757` (light only). Every pair that was just under 4.5:1 (success badges, muted text on `primary-50`, status soft backgrounds and course tints) now passes; dark values unchanged.
+**Why:** Before the change, Assignments showed 8 red and 12 amber elements at once (Overview 7 and 8), mostly for things that weren't urgent (medium complexity, "Behind" on a Monday). When everything is coloured, the overdue item no longer stands out. After: Assignments 3/3, Overview 2/3.
+**Alternatives considered:** Keeping complexity colours but lighter (still reads as alarm); a pace status hidden until mid-week (hides real problems when something is due tomorrow); following the countdown on reminder tiles (would need a due date on notifications, a data-model change).
+
 ## D-031: Mock sign-in, sign-up and sign-out; only a session flag is stored (2026-12-09)
 **Decision:** Explicitly requested as a **mock**, replacing CLAUDE.md's "no authentication" default for this feature only.
 - **What it is:** `/login`, `/signup`, `/forgot-password` outside the app shell; every app route requires being signed in. A shared `useAuth` store (`useSyncExternalStore`, like `useTheme`) with `signed_in | signed_out`; only `localStorage['scholara-session'] = '1'` is persisted so a reload keeps the session during development. All calls go through `services/authService.ts`.

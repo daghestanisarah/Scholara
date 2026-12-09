@@ -40,7 +40,7 @@ frontnd/
 │   ├── hooks/              # Reusable hooks (useActiveNavItem, useCurrentStudent (shared store), useNotifications (shared store), useDismiss, useNow, useSearchQueryParam (reads `?q=`), useTheme, useToast (+ `queueToast` for the next page), useAuth (mock session store))
 │   ├── types/              # Data models, one file per entity, re-exported from index.ts
 │   ├── features/           # Larger page features grouped by page (overview/, courses/, courseDetail/, assignments/, planner/, materials/, assistant/, settings/, notifications/, search/, auth/: cards, data hook, selectors)
-│   ├── lib/                # Pure helpers: cn(), dates.ts (formatting, day maths, addDays, formatDuration), academics.ts (isOverdue, complexity tones, percent), coursePace.ts (weekly pace status + risk score), courseAccent.ts (CourseColor → accent line/tile/soft classes), materialFiles.ts (upload rules: accepted types, 25 MB limit, file-signature check), theme.ts (theme preference, storage, resolve/apply), student.ts (display name with preferred name, academic-year labels), studyTimes.ts (time-of-day hour ranges, weekday order and labels), itemPath.ts (the URL that opens a course, assignment/project/exam, material or task), notificationTarget.ts (where a notification leads), search.ts (shared word-matching rule, ranking and highlight ranges), avatarImage.ts (profile photo checks + square crop), authRedirect.ts (`safeRedirectPath`: only same-app paths after sign-in)
+│   ├── lib/                # Pure helpers: cn(), dates.ts (formatting, day maths, addDays, formatDuration), academics.ts (isOverdue, countdownTone + COUNTDOWN_TEXT_CLASS, spellCount, percent), coursePace.ts (weekly pace status, PACE_STATUS_LABEL/PACE_STATUS_TONE, grace rules, risk score), courseAccent.ts (CourseColor → accent line/tile/soft classes), materialFiles.ts (upload rules: accepted types, 25 MB limit, file-signature check), theme.ts (theme preference, storage, resolve/apply), student.ts (display name with preferred name, academic-year labels), studyTimes.ts (time-of-day hour ranges, weekday order and labels), itemPath.ts (the URL that opens a course, assignment/project/exam, material or task), notificationTarget.ts (where a notification leads), search.ts (shared word-matching rule, ranking and highlight ranges), avatarImage.ts (profile photo checks + square crop), authRedirect.ts (`safeRedirectPath`: only same-app paths after sign-in)
 │   └── assets/             # Images/SVGs imported from code
 ├── vite.config.ts          # Plugins (react, tailwindcss) + `@` alias
 ├── tsconfig*.json          # TS config (`@/*` path alias in tsconfig.app.json)
@@ -215,21 +215,22 @@ A page with several sub-components and its own data logic gets a feature folder.
 | File | Role |
 |---|---|
 | `useOverviewData.ts` | Loads student, courses, sessions, assignments, projects, exams and progress **in parallel through the services** (notifications come from the shared notification store). Exposes `setSessionStatus()` (optimistic update → `updateStudySessionStatus`, reverts on failure). |
-| `overviewSelectors.ts` | Pure functions: `selectStudyPlan`, `selectUpcomingExams`, `selectUpcomingDeadlines` (greeting count), `selectWeeklyProgress`, `selectCourseWeek`, `selectLatestNotifications`, … |
+| `overviewSelectors.ts` | Pure functions: `selectStudyPlan`, `selectUpcomingExams`, `selectUpcomingDeadlines`, `buildOverviewSubtitle`, `selectWeeklyProgress`, `selectCourseWeek`, `selectLatestNotifications`, … |
 | `overviewLayout.ts` | Grid classes for the 4-row layout (shared by the page and the skeleton). |
 | `StudyPlanCard`, `NextExamCard`, `CourseWeekCard`, `RemindersCard` | Presentational cards (props in, no fetching). |
+| `PaceStatusTag.tsx` | The one pace-status display (from `PACE_STATUS_TONE`), also used by My Courses and Course Details. |
 | `OverviewSkeleton.tsx` | Static loading layout. |
 
 Derivation rules used by the Overview:
 - **Today’s study plan:** sessions starting today (max 4). If fewer than 3, the next upcoming sessions are added under "Coming up" (labelled with their weekday; no completion toggle).
 - **Next exam:** first exam whose start time is in the future. Days remaining = calendar days from today.
-- **Greeting deadline count:** open assignments + projects (`not_started`/`in_progress`) due within 7 days, incl. overdue (`selectUpcomingDeadlines` + `countDeadlinesWithin`).
+- **Subtitle** (`buildOverviewSubtitle`, D-032): today's sessions and their hours, then the number of **overdue** open assignments + projects (`selectUpcomingDeadlines(…, Infinity)`, `isOverdue`): "Nothing overdue. You’re on top of things." or "Two things need your attention." Counts 1–10 are spelled out (`spellCount`).
 - **This week by course** (`selectCourseWeek`, rules in `src/lib/coursePace.ts`), one row per course with a `StudyProgress` record:
   - *Hours done* = hours of `completed` sessions this week (Mon–Sun). *Target* = `StudyProgress.weeklyGoalHours`. Each course is measured against its own target. Updates live when a session is ticked.
   - *Expected by now* = target × fraction of the Mon 00:00 → Sun 24:00 week elapsed. Bar fill = done ÷ target; marker = expected ÷ target (both clamped 0–100%).
-  - *Next deadline* = the single earliest **future** item among open assignments (label "Assignment", or "Quiz" for quiz-type), open projects ("Project") and exams ("Quiz" / "Midterm exam" / "Final exam"). Overdue items are excluded.
-  - *Status:* On track if done ≥ expected; otherwise Behind, or At risk when the next deadline is ≤ 3 days away. No deadline → never At risk.
-  - *Order:* At risk → Behind → On track, then by `riskScore = max(0, expected − done) / target × (1 + 7 / (daysUntil + 1))` descending (multiplier 1 without a deadline).
+  - *Next deadline* (`selectNextDeadlines`, `NextDeadline.overdue`) = the oldest **overdue** open assignment/project if there is one, otherwise the earliest future item among open assignments (label "Assignment", or "Quiz" for quiz-type), open projects ("Project") and future exams ("Quiz" / "Midterm exam" / "Final exam"). An overdue item counts as `daysUntil ≤ −1`.
+  - *Status* (`getPaceStatus`, D-032): On track if the gap (expected − done) is under 0.5 h, or less than 25% of the week has passed and nothing is due today/tomorrow or overdue. Otherwise Start today when the next deadline is ≤ 3 days away (or overdue), else Needs time. No deadline → never Start today. Shown with `PaceStatusTag`; colours follow DESIGN_SYSTEM's colour budget.
+  - *Order:* Start today → Needs time → On track, then by `riskScore = max(0, expected − done) / target × (1 + 7 / (daysUntil + 1))` descending (multiplier 1 without a deadline).
   - Each row links to `/courses/:courseId`.
 - **Reminders:** the 5 newest **visible** notifications (types switched off in Settings are hidden) and the unread count, from the shared store, so they match the bell. Each row opens what it is about, like the bell panel (no "View all": there is no Notifications page).
 - `useNow()` (`src/hooks/useNow.ts`) refreshes "now" every minute, so the greeting, date and countdowns stay correct.
@@ -239,7 +240,7 @@ Derivation rules used by the Overview:
 | File | Role |
 |---|---|
 | `useCoursesData.ts` | Loads courses, sessions, assignments, projects, exams and progress **through the services** (in parallel). |
-| `courseFilters.ts` | Pure search/filter logic: `filterCourses(items, query, filter)`. Search uses the shared rule (`lib/search.ts`) over `courseSearchText`: code, title, instructor. Filter: `all` · `attention` (Behind or At risk) · `on_track`. |
+| `courseFilters.ts` | Pure search/filter logic: `filterCourses(items, query, filter)`. Search uses the shared rule (`lib/search.ts`) over `courseSearchText`: code, title, instructor. Filter: `all` · `attention` (Needs time or Start today) · `on_track`. |
 | `CourseCard.tsx`, `CoursesToolbar.tsx` | Presentational: one linked card per course; search field + pace filter (segmented buttons with counts). |
 | `coursesLayout.ts`, `CoursesSkeleton.tsx` | Grid classes (1 column, 2 from `md`) and the loading layout. |
 
@@ -253,8 +254,10 @@ One page component serves every course: `useParams()` reads `courseId` and the h
 | File | Role |
 |---|---|
 | `useCourseDetailData.ts` | Loads the course, its progress, sessions, assignments, projects, exams and materials through the **`…ByCourse` / `getCourseById`** services (in parallel). Returns `loading` / `not_found` / `error` / `ready`. The result is tagged with its `courseId`, so switching courses shows loading instead of the previous course's data. |
-| `courseDetailSelectors.ts` | `selectUpcomingAssessments` (open assignments/projects incl. overdue + exams not yet started, soonest first, with status and complexity), `selectCourseSessions`, `selectMaterials` (newest week first), `sessionStatusBadge`, label maps, `formatFileSize`. |
+| `courseDetailSelectors.ts` | `selectUpcomingAssessments` (open assignments/projects incl. overdue + exams not yet started, soonest first, with status, complexity and an `overdue` flag), `selectCourseSessions`, `selectMaterials` (newest week first), `sessionStatusBadge`, label maps, `formatFileSize`. |
 | `CourseDetailHeader`, `CourseOverviewCard`, `AssessmentsCard`, `StudyActivityCard`, `MaterialsCard`, `CourseDetailSkeleton` | Presentational. |
+
+`CourseDetailPage` passes `CourseOverviewCard` the course's row from `selectCourseWeek` (same status as the Overview and My Courses) and explains it in one sentence: hours studied, the hours that keep you on pace, then the overdue item ("… is overdue. Submitting it comes first.") or, for Start today, "A deadline is coming up, so a session today helps." Its "Next deadline" shows an overdue item first ("Overdue by N days").
 
 - **This week** (overview card) uses `selectCourseWeek` with this course's data, so hours, status and next deadline match the Overview and My Courses. Without a `StudyProgress` record the card shows an empty state.
 - Assessment, session and material rows are **not links** (no detail pages). Card-level links go to the existing Study Planner and Study Materials routes; "All materials" opens Study Materials filtered to the course.

@@ -29,6 +29,8 @@ export interface AssessmentItem {
   /** Due date (assignments/projects) or start time (exams). */
   date: ISODateString
   daysRemaining: number
+  /** Open and past due (assignments/projects only). Shown once, by the red countdown (D-032). */
+  overdue: boolean
   statusLabel: string
   statusTone: BadgeTone
   /** Only assignments and projects have a complexity in the data. */
@@ -62,6 +64,7 @@ export function selectUpcomingAssessments(
       title: task.title,
       date: task.dueDate,
       daysRemaining: calendarDaysBetween(now, task.dueDate),
+      overdue,
       statusLabel: overdue ? 'Overdue' : status.label,
       statusTone: overdue ? 'danger' : status.tone,
       complexity: task.complexity,
@@ -84,6 +87,7 @@ export function selectUpcomingAssessments(
           title: exam.title,
           date: exam.date,
           daysRemaining: calendarDaysBetween(now, exam.date),
+          overdue: false,
           statusLabel: 'Scheduled',
           statusTone: 'neutral',
           addedByStudent: exam.source === 'student',

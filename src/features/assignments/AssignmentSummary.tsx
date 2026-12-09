@@ -10,7 +10,12 @@ interface Stat {
   icon: LucideIcon
   /** Soft background + icon color of the tile. */
   tile: string
+  /** Number colour when it needs attention (default `text-ink`). */
+  valueClass?: string
 }
+
+/** Same neutral tile as the planner's Sessions card. */
+const NEUTRAL_TILE = 'bg-canvas text-ink-muted'
 
 /** Four counts at the top of the page, always for ALL items (not affected by filters). */
 export function AssignmentSummary({ summary }: { summary: AssessmentSummary }) {
@@ -27,14 +32,17 @@ export function AssignmentSummary({ summary }: { summary: AssessmentSummary }) {
       value: summary.dueSoon,
       hint: `Within ${DUE_SOON_WITHIN_DAYS} days`,
       icon: Clock,
-      tile: 'bg-warning-soft text-warning',
+      // Status colours only when there is something to act on (D-032); at 0 the card is neutral
+      tile: summary.dueSoon > 0 ? 'bg-warning-soft text-warning' : NEUTRAL_TILE,
+      valueClass: summary.dueSoon > 0 ? 'text-warning' : undefined,
     },
     {
       label: 'Overdue',
       value: summary.overdue,
       hint: 'Past due, not submitted',
       icon: CircleAlert,
-      tile: 'bg-danger-soft text-danger',
+      tile: summary.overdue > 0 ? 'bg-danger-soft text-danger' : NEUTRAL_TILE,
+      valueClass: summary.overdue > 0 ? 'text-danger' : undefined,
     },
     {
       label: 'Completed',
@@ -55,7 +63,7 @@ export function AssignmentSummary({ summary }: { summary: AssessmentSummary }) {
               <stat.icon aria-hidden="true" className="size-4" />
             </span>
           </div>
-          <dd className="mt-1 text-h1 text-ink tabular-nums">{stat.value}</dd>
+          <dd className={cn('mt-1 text-h1 tabular-nums', stat.valueClass ?? 'text-ink')}>{stat.value}</dd>
           <dd className="mt-0.5 text-xs text-ink-muted">{stat.hint}</dd>
         </Card>
       ))}
