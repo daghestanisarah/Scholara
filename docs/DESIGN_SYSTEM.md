@@ -315,7 +315,7 @@ No shadows on buttons or inputs.
 - **Links:** inline `font-medium text-primary-600` (hover `primary-700`): "Forgot password?" right-aligned under the password, "Create an account" / "Sign in" centered under the form in a muted sentence, "← Back to sign in" on the reset page.
 - **Checkbox** (terms): native checkbox `size-4 accent-primary-600` with its label text; error line in `text-xs text-danger` below.
 - **Confirmation** (reset sent): the form is replaced by a centered `MailCheck` icon (`primary-600`) + message (`role="status"`, focused) + a muted "Demo: no email is sent."
-- **Profile menu "Sign out":** last item, after a `border-t border-line` divider, same 36px row style with the `LogOut` icon.
+- **Profile menu "Sign out":** last item, after a `border-t border-line` divider, same 36px row style with the `LogOut` icon. No confirmation, except Settings' usual "Leave without saving?" when there are unsaved changes.
 
 ## Interaction states
 

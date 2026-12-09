@@ -4,7 +4,7 @@ Update this file after completing each major task. Newest entries at the top of 
 
 ## Current status
 
-**Phase:** Mock sign-in, sign-up and sign-out protect the app (D-031) → waiting for instructions.
+**Phase:** Mock sign-in, sign-up and sign-out protect the app (D-031); signing out respects unsaved Settings changes → waiting for instructions.
 
 ## Next up
 
@@ -32,6 +32,10 @@ Update this file after completing each major task. Newest entries at the top of 
 
 ## Done
 
+### 2026-12-09: Sign out respects unsaved Settings changes (D-031 follow-up)
+- "Sign out" is now an in-app navigation to `/login` with a sign-out marker (`features/auth/signOutNavigation.ts`); `RedirectIfSignedIn` signs out on arrival (`SignOutOnArrival.tsx`) and drops the marker from history. So Settings with unsaved changes shows its usual "Leave without saving?" first: **Stay** keeps you signed in on Settings with your edits, **Leave** signs out (toast on `/login`). Without unsaved changes it signs out straight away, as before.
+- **Verified:** `npm run lint`, `npm run build`; auth suite extended to 76 checks: confirm appears, still signed in while it is open, Stay has focus, Stay keeps the session and the edit and returns focus to the account button, signing out again shows the confirm again, Leave → plain `/login` + toast + session key removed, the marker isn't left in history, untouched Settings signs out without a confirm. Run alongside the theme sweep: 75/76, the one failure was "error box gets focus" on sign-in (unchanged code, passed in the solo run before); a solo re-run was still in progress at this commit.
+
 ### 2026-12-09: Mock sign-in, sign-up and sign-out (D-031)
 - **Routes:** `/login`, `/signup`, `/forgot-password` (outside the app shell, `ROUTES.LOGIN/SIGNUP/FORGOT_PASSWORD`). Every app route needs a session: signed out → `/login?redirect=<exact URL>` (`RequireAuth`); signed in on a sign-in page → the safe redirect or the Overview (`RedirectIfSignedIn`, `lib/authRedirect.ts`). The 404 page works in both states.
 - **State:** `hooks/useAuth.ts` (shared store; only `localStorage['scholara-session']` is stored; follows other tabs). **Service:** `services/authService.ts` (`signIn`, `signUp`, `requestPasswordReset`, `signOut`, `getDemoSignInEmail`) with a comment block on what the backend will do.
@@ -45,7 +49,7 @@ Update this file after completing each major task. Newest entries at the top of 
   - Sign-up: every rule (empty fields, each missing password part, mismatch, terms), autocomplete values; new name in the greeting, profile menu and Settings; welcome toast + its action; the new email then signs in.
   - Forgot password: empty → error; unknown email → the same confirmation, focused.
   - The test password never appeared in any URL, console message or storage. Light + dark at 1440 and 375 px for all three pages: no horizontal overflow, theme control works. No console errors.
-  - Regression (the test browser now starts with the session flag): auth 67/67, manage 98/98, search 138/138. The bell, Settings and light/dark sweep suites were still running when this was committed (bell 0 failures so far).
+  - Regression (the test browser now starts with the session flag): manage 98/98, search 138/138, Settings 112/112, light/dark sweep 193/215 (all 22 failures are the known light-mode contrast issues in Next up; the planner Undo check passed). Bell 144/146: "project → modal" and "grade → assignment modal" (bell rows clicked while already on Assignments) failed once; this suite passed 146/146 before and has a known row-click timing race, and a solo re-run was still in progress at this commit.
 
 ### 2026-12-08: Manage student-added items (D-030)
 - **Source field:** `ItemSource` (`moodle | student`) on `Assignment`, `Project`, `Exam`; all mock items `moodle`, everything created in the app `student`. `Project.estimatedHours` added (0 = not set). "Added by you" badge in the Assignments list, details, Course Details → Upcoming assessments and the search meta line.

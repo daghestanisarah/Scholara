@@ -1,16 +1,15 @@
 import { useEffect, useId, useRef } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Camera, ChevronDown, LogOut, UserRound, type LucideIcon } from 'lucide-react'
 import { Avatar } from '@/components/ui/Avatar'
+import { SIGN_OUT_STATE } from '@/features/auth/signOutNavigation'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { useDismiss } from '@/hooks/useDismiss'
 import { useTheme } from '@/hooks/useTheme'
-import { queueToast } from '@/hooks/useToast'
 import { cn } from '@/lib/cn'
 import { academicYearLabel, displayFullName } from '@/lib/student'
 import { THEME_OPTIONS } from '@/lib/theme'
-import { signOut } from '@/services/authService'
-import { SETTINGS_ANCHOR, settingsPath } from '@/routes/paths'
+import { ROUTES, SETTINGS_ANCHOR, settingsPath } from '@/routes/paths'
 import type { Student } from '@/types'
 
 interface ProfileMenuProps {
@@ -26,6 +25,7 @@ export function ProfileMenu({ student, open, onOpenChange }: ProfileMenuProps) {
   const buttonRef = useRef<HTMLButtonElement>(null)
   const panelId = useId()
   const theme = useTheme()
+  const navigate = useNavigate()
 
   // Escape / outside click. Focus goes back to the button unless the click moved it somewhere else.
   // Closed by a navigation (a row or link was clicked): if focus was lost with the panel, bring it back
@@ -47,12 +47,12 @@ export function ProfileMenu({ student, open, onOpenChange }: ProfileMenuProps) {
 
   const fullName = displayFullName(student)
   const close = () => onOpenChange(false)
-  // No confirmation. RequireAuth then opens /login, which shows the toast; leaving the app shell
-  // also resets the per-session UI (bell, search, drawer).
+  // No confirmation of its own, but it is a navigation, so Settings' "Leave without saving?" can stop
+  // it. Signing out happens on arrival at /login (SignOutOnArrival); leaving the app shell also
+  // resets the per-session UI (bell, search, drawer).
   const handleSignOut = () => {
     close()
-    queueToast({ tone: 'success', message: 'You’ve signed out.' })
-    void signOut()
+    void navigate(ROUTES.LOGIN, { state: SIGN_OUT_STATE })
   }
   const details: { label: string; value: string }[] = [
     { label: 'Student number', value: student.studentNumber },
