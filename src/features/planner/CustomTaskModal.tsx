@@ -4,8 +4,9 @@ import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { Select } from '@/components/ui/Select'
 import { COMPLEXITY_LABEL } from '@/lib/academics'
+import { formatDuration } from '@/lib/dates'
 import type { NewStudyTaskInput } from '@/services/studyTaskService'
-import type { Course, ID, Priority } from '@/types'
+import type { Course, ID, Priority, StudyTask } from '@/types'
 import { DURATION_OPTIONS, SESSION_TITLE_MAX_LENGTH } from './sessionForm'
 
 const PRIORITIES: Priority[] = ['low', 'medium', 'high']
@@ -22,15 +23,30 @@ interface CustomTaskModalProps {
   open: boolean
   onClose: () => void
   courses: Course[]
+  /** The task to edit; absent = adding a new one (D-030). */
+  task?: StudyTask
   /** Should throw if saving fails. */
   onSubmit: (input: NewStudyTaskInput) => Promise<void>
 }
 
-/** Adds a custom study task to the "To Schedule" list. Remount with `key` to start empty. */
-export function CustomTaskModal({ open, onClose, courses, onSubmit }: CustomTaskModalProps) {
+/**
+ * Adds a custom study task to the "To Schedule" list, or edits one (`task`).
+ * Remount with `key` to start from fresh values.
+ */
+export function CustomTaskModal({ open, onClose, courses, task, onSubmit }: CustomTaskModalProps) {
   const formId = useId()
   const formRef = useRef<HTMLFormElement>(null)
-  const [values, setValues] = useState<TaskFormValues>({ courseId: '', title: '', estimate: '', priority: '' })
+  const [values, setValues] = useState<TaskFormValues>(() => ({
+    courseId: task?.courseId ?? '',
+    title: task?.title ?? '',
+    estimate: task?.estimatedMinutes ? String(task.estimatedMinutes) : '',
+    priority: task?.priority ?? '',
+  }))
+  // An estimate that isn't one of the usual lengths (e.g. set elsewhere) stays selectable
+  const durationOptions =
+    task?.estimatedMinutes && !DURATION_OPTIONS.some((option) => option.value === String(task.estimatedMinutes))
+      ? [...DURATION_OPTIONS, { value: String(task.estimatedMinutes), label: formatDuration(task.estimatedMinutes) }]
+      : DURATION_OPTIONS
   const [showErrors, setShowErrors] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
@@ -79,15 +95,19 @@ export function CustomTaskModal({ open, onClose, courses, onSubmit }: CustomTask
     <Modal
       open={open}
       onClose={onClose}
-      title="Add custom study task"
-      description="Something to study that isn’t in your course materials, e.g. a textbook chapter or practice problems."
+      title={task ? 'Edit custom study task' : 'Add custom study task'}
+      description={
+        task
+          ? undefined
+          : 'Something to study that isn’t in your course materials, e.g. a textbook chapter or practice problems.'
+      }
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={saving}>
             Cancel
           </Button>
           <Button type="submit" form={formId} loading={saving}>
-            Add task
+            {task ? 'Save changes' : 'Add task'}
           </Button>
         </>
       }
@@ -128,7 +148,7 @@ export function CustomTaskModal({ open, onClose, courses, onSubmit }: CustomTask
             onChange={(event) => set('estimate', event.target.value)}
           >
             <option value="">Not set</option>
-            {DURATION_OPTIONS.map((option) => (
+            {durationOptions.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>

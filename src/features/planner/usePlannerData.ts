@@ -12,7 +12,14 @@ import {
   type NewStudySessionInput,
   type StudySessionChanges,
 } from '@/services/studySessionService'
-import { createStudyTask, deleteStudyTask, getStudyTasks, type NewStudyTaskInput } from '@/services/studyTaskService'
+import {
+  createStudyTask,
+  deleteStudyTask,
+  getStudyTasks,
+  updateStudyTask,
+  type NewStudyTaskInput,
+  type StudyTaskChanges,
+} from '@/services/studyTaskService'
 import type { Assignment, Course, CourseMaterial, Exam, ID, Project, StudySession, StudyTask } from '@/types'
 
 export interface PlannerData {
@@ -108,9 +115,27 @@ export function usePlannerData() {
     return saved
   }, [])
 
+  const editTask = useCallback(async (id: ID, changes: StudyTaskChanges): Promise<StudyTask> => {
+    const saved = await updateStudyTask(id, changes)
+    setData((current) => current && { ...current, tasks: current.tasks.map((task) => (task.id === id ? saved : task)) })
+    return saved
+  }, [])
+
+  /** Deletes a custom task; its sessions stay on the calendar without the link (same as the service, D-030). */
   const deleteTask = useCallback(async (id: ID): Promise<void> => {
     await deleteStudyTask(id)
-    setData((current) => current && { ...current, tasks: current.tasks.filter((task) => task.id !== id) })
+    setData(
+      (current) =>
+        current && {
+          ...current,
+          tasks: current.tasks.filter((task) => task.id !== id),
+          sessions: current.sessions.map((session) => {
+            if (session.relatedTo?.type !== 'task' || session.relatedTo.id !== id) return session
+            const { relatedTo: _unlinked, ...rest } = session
+            return rest
+          }),
+        },
+    )
   }, [])
 
   /** Takes a material off the "To Schedule" list (the material itself stays in Study Materials). */
@@ -122,7 +147,7 @@ export function usePlannerData() {
     )
   }, [])
 
-  return { data, error, createSession, updateSession, deleteSession, addTask, deleteTask, removeMaterialFromPlan }
+  return { data, error, createSession, updateSession, deleteSession, addTask, editTask, deleteTask, removeMaterialFromPlan }
 }
 
 /** Same rule as the service: a key present with `undefined` removes an optional field. */

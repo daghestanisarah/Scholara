@@ -1,6 +1,6 @@
 import { useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarCheck2, CalendarPlus, ChevronDown, Clock, GripVertical, Plus, Search, SearchX, Trash2, X } from 'lucide-react'
+import { CalendarCheck2, CalendarPlus, ChevronDown, Clock, GripVertical, Pencil, Plus, Search, SearchX, Trash2, X } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -38,7 +38,9 @@ interface ToSchedulePanelProps {
   onItemDragStart: (event: ReactPointerEvent, item: PlannerItem) => void
   onSchedule: (item: PlannerItem) => void
   onAddTask: () => void
-  /** Delete a custom task, or take a material off the list (both only while unscheduled). */
+  /** Edit a custom task. */
+  onEditTask: (item: PlannerItem) => void
+  /** Delete a custom task (scheduled or not), or take an unscheduled material off the list. */
   onRemoveItem: (item: PlannerItem) => void
 }
 
@@ -56,6 +58,7 @@ export function ToSchedulePanel({
   onItemDragStart,
   onSchedule,
   onAddTask,
+  onEditTask,
   onRemoveItem,
 }: ToSchedulePanelProps) {
   const [collapsed, setCollapsed] = useState<Set<ID>>(() => new Set())
@@ -194,6 +197,7 @@ export function ToSchedulePanel({
                           dragging={draggingKey === item.key}
                           onDragStart={onItemDragStart}
                           onSchedule={onSchedule}
+                          onEdit={onEditTask}
                           onRemove={onRemoveItem}
                         />
                       ))}
@@ -215,11 +219,14 @@ interface ItemRowProps {
   dragging: boolean
   onDragStart: (event: ReactPointerEvent, item: PlannerItem) => void
   onSchedule: (item: PlannerItem) => void
+  onEdit: (item: PlannerItem) => void
   onRemove: (item: PlannerItem) => void
 }
 
-function ItemRow({ item, course, dragging, onDragStart, onSchedule, onRemove }: ItemRowProps) {
-  const removable = (item.ref.type === 'task' || item.ref.type === 'material') && item.scheduledCount === 0
+function ItemRow({ item, course, dragging, onDragStart, onSchedule, onEdit, onRemove }: ItemRowProps) {
+  // Custom tasks can always be deleted (their sessions stay, unlinked); materials only while unscheduled
+  const isTask = item.ref.type === 'task'
+  const removable = isTask || (item.ref.type === 'material' && item.scheduledCount === 0)
   const removeLabel = item.ref.type === 'task' ? 'Delete task' : 'Remove from To Schedule'
   return (
     <li
@@ -266,11 +273,21 @@ function ItemRow({ item, course, dragging, onDragStart, onSchedule, onRemove }: 
           title={item.scheduledCount > 0 ? 'Schedule another session' : 'Schedule'}
           onClick={() => onSchedule(item)}
         />
+        {isTask && (
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={Pencil}
+            aria-label={`Edit task: ${item.title}`}
+            title="Edit task"
+            onClick={() => onEdit(item)}
+          />
+        )}
         {removable && (
           <Button
             variant="ghost"
             size="sm"
-            icon={item.ref.type === 'task' ? Trash2 : X}
+            icon={isTask ? Trash2 : X}
             aria-label={`${removeLabel}: ${item.title}`}
             title={removeLabel}
             onClick={() => onRemove(item)}

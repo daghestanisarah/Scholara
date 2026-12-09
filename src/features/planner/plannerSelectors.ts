@@ -143,6 +143,7 @@ export function selectPlannerItems(sources: PlannerSources, now: Date): PlannerI
           detail: `Project · ${dueText(project.dueDate, isOverdue(project, now))}`,
           date: project.dueDate,
           isOverdue: isOverdue(project, now),
+          estimatedMinutes: project.estimatedHours > 0 ? project.estimatedHours * 60 : undefined,
           complexity: project.complexity,
           sessionType: 'project_work',
           sessionTitle: project.title,

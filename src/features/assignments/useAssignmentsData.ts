@@ -1,13 +1,22 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
   createAssignment,
+  deleteAssignment,
   getAssignments,
+  updateAssignment,
   updateAssignmentStatus,
   type NewAssignmentInput,
 } from '@/services/assignmentService'
 import { getCourses } from '@/services/courseService'
-import { getExams } from '@/services/examService'
-import { createProject, getProjects, updateProjectStatus, type NewProjectInput } from '@/services/projectService'
+import { createExam, deleteExam, getExams, updateExam, type NewExamInput } from '@/services/examService'
+import {
+  createProject,
+  deleteProject,
+  getProjects,
+  updateProject,
+  updateProjectStatus,
+  type NewProjectInput,
+} from '@/services/projectService'
 import { getStudySessions } from '@/services/studySessionService'
 import type { Assignment, Course, Exam, ID, Project, StudentTaskStatus, StudySession } from '@/types'
 
@@ -19,10 +28,17 @@ export interface AssignmentsData {
   sessions: StudySession[]
 }
 
-/** A new item from the Add form: an assignment (incl. quiz) or a project. */
+/** What the form sends (add or edit, D-030): an assignment (incl. online quiz), a project or an exam. */
 export type NewAssessmentInput =
   | ({ kind: 'assignment' } & NewAssignmentInput)
   | ({ kind: 'project' } & NewProjectInput)
+  | ({ kind: 'exam' } & NewExamInput)
+
+/** Any assignment, project or exam. */
+export interface AssessmentRef {
+  type: 'assignment' | 'project' | 'exam'
+  id: ID
+}
 
 /** An assignment or project whose status the student can change (exams have no status). */
 export interface TaskRef {
@@ -53,17 +69,66 @@ export function useAssignmentsData() {
   }, [])
 
   /** Saves the new item, then adds the saved record (with its new ID) to the page. Throws if saving fails. */
-  const addItem = useCallback(async (input: NewAssessmentInput): Promise<TaskRef> => {
+  const addItem = useCallback(async (input: NewAssessmentInput): Promise<AssessmentRef> => {
     if (input.kind === 'assignment') {
       const { kind: _kind, ...fields } = input
       const saved = await createAssignment(fields)
       setData((current) => current && { ...current, assignments: [...current.assignments, saved] })
       return { type: 'assignment', id: saved.id }
     }
+    if (input.kind === 'exam') {
+      const { kind: _kind, ...fields } = input
+      const saved = await createExam(fields)
+      setData((current) => current && { ...current, exams: [...current.exams, saved] })
+      return { type: 'exam', id: saved.id }
+    }
     const { kind: _kind, ...fields } = input
     const saved = await createProject(fields)
     setData((current) => current && { ...current, projects: [...current.projects, saved] })
     return { type: 'project', id: saved.id }
+  }, [])
+
+  /**
+   * Saves new details for an item the student added (its kind can't change), then shows the saved
+   * record. Throws if saving fails (e.g. a Moodle item), so the form can say so.
+   */
+  const editItem = useCallback(async (ref: AssessmentRef, input: NewAssessmentInput): Promise<void> => {
+    if (input.kind !== ref.type) throw new Error('The kind of an item can’t change')
+    if (input.kind === 'assignment') {
+      const { kind: _kind, ...fields } = input
+      const saved = await updateAssignment(ref.id, fields)
+      setData((current) => current && { ...current, assignments: replaceById(current.assignments, ref.id, () => saved) })
+    } else if (input.kind === 'project') {
+      const { kind: _kind, ...fields } = input
+      const saved = await updateProject(ref.id, fields)
+      setData((current) => current && { ...current, projects: replaceById(current.projects, ref.id, () => saved) })
+    } else {
+      const { kind: _kind, ...fields } = input
+      const saved = await updateExam(ref.id, fields)
+      setData((current) => current && { ...current, exams: replaceById(current.exams, ref.id, () => saved) })
+    }
+  }, [])
+
+  /** Deletes an item the student added. Its study sessions stay, unlinked (same as the service, D-030). Throws on failure. */
+  const deleteItem = useCallback(async (ref: AssessmentRef): Promise<void> => {
+    if (ref.type === 'assignment') await deleteAssignment(ref.id)
+    else if (ref.type === 'project') await deleteProject(ref.id)
+    else await deleteExam(ref.id)
+    const keep = <T extends { id: ID }>(items: T[]) => items.filter((item) => item.id !== ref.id)
+    setData(
+      (current) =>
+        current && {
+          ...current,
+          assignments: ref.type === 'assignment' ? keep(current.assignments) : current.assignments,
+          projects: ref.type === 'project' ? keep(current.projects) : current.projects,
+          exams: ref.type === 'exam' ? keep(current.exams) : current.exams,
+          sessions: current.sessions.map((session) => {
+            if (session.relatedTo?.type !== ref.type || session.relatedTo.id !== ref.id) return session
+            const { relatedTo: _unlinked, ...rest } = session
+            return rest
+          }),
+        },
+    )
   }, [])
 
   /** Changes an assignment's or project's status (optimistic, reverts if saving fails). */
@@ -79,7 +144,7 @@ export function useAssignmentsData() {
     }
   }, [])
 
-  return { data, error, addItem, setTaskStatus }
+  return { data, error, addItem, editItem, deleteItem, setTaskStatus }
 }
 
 function replaceById<T extends { id: ID }>(items: T[], id: ID, update: (item: T) => T): T[] {

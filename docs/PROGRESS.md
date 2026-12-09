@@ -4,7 +4,7 @@ Update this file after completing each major task. Newest entries at the top of 
 
 ## Current status
 
-**Phase:** Top-bar search built (grouped results across courses, assignments, materials and pages) → waiting for instructions.
+**Phase:** Students can add exams and edit/delete what they added (assignments, projects, exams, custom tasks) → waiting for instructions.
 
 ## Next up
 
@@ -17,9 +17,8 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] Real Moodle connection (backend + Moodle token/OAuth flow; never a password in the frontend), then fill the profile from Moodle
 - [ ] Add further UI components as pages need them and document them
 - [ ] Session changes (create/move/resize/edit/complete/delete), custom study tasks, added assignments/projects, assignment status changes, **added materials, uploaded files, "Add to Study Planner"** and **AI Assistant conversations** are kept in memory only (reset on reload) until a backend exists
-- [ ] Student-added items: no way to edit or delete them yet; `weight`/`estimatedHours` are 0 ("not set"); exams can't be added (D-021)
 - [ ] Consider moving shared selectors/labels (`ASSIGNMENT_TYPE_LABEL`, `sessionStatusBadge`, `sessionHours`, `MATERIAL_TYPE_LABEL`, `formatFileSize`, `CourseLabel`, …) from `features/overview`, `features/courseDetail` and `features/assignments` to `src/lib/` / `components/`, since five pages now use them
-- [ ] Study Planner follow-ups (suggestions, not started): show the class timetable (`Course.meetings`) as faint blocks so sessions avoid lectures; drag and drop on touch screens (today: tap → form); recurring sessions; let the student edit custom tasks
+- [ ] Study Planner follow-ups (suggestions, not started): show the class timetable (`Course.meetings`) as faint blocks so sessions avoid lectures; drag and drop on touch screens (today: tap → form); recurring sessions
 - [ ] Study Materials follow-ups (suggestions, not started): summaries for uploads (needs the AI feature); Moodle sync for real files; sort options (name, course, size); upload several files at once
 - [ ] The production bundle passed 500 kB (608 kB now, warning only). Consider route-level code splitting (`React.lazy` per page) — a small architectural change, ask first
 - [ ] **Connect a real AI provider** (needs the backend; the key must stay on the server): replace `requestAssistantReply()`/`getAssistantStatus()` in `services/assistantService.ts` (steps in ARCHITECTURE → "Connecting a real AI provider"). The backend also needs the materials' real content (mock Moodle materials have no file) to answer about them.
@@ -31,6 +30,28 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] Notification follow-ups (suggestions): real-time arrival (needs a backend), "mark as unread", notifications for student-added items
 
 ## Done
+
+### 2026-12-08: Manage student-added items (D-030)
+- **Source field:** `ItemSource` (`moodle | student`) on `Assignment`, `Project`, `Exam`; all mock items `moodle`, everything created in the app `student`. `Project.estimatedHours` added (0 = not set). "Added by you" badge in the Assignments list, details, Course Details → Upcoming assessments and the search meta line.
+- **Add form → `AssignmentFormModal`** (renamed from `AddAssignmentModal`): exams can be added (In-class quiz, Midterm, Final: date, start time, duration, location, topics one per line, weight); assignments/projects get optional estimated hours and weight. The assignment quiz is labelled "Online quiz" in the type list.
+- **Edit / delete** student items (not graded) from the details modal; Moodle items show "From Moodle. Only the status can be changed here." New services `createExam`, `updateAssignment/Project/Exam`, `deleteAssignment/Project/Exam` (refuse Moodle and graded items), `updateStudyTask`; `unlinkSessionsFrom(ref)` used by every delete (incl. materials, replacing its inline loop). Deleting keeps linked sessions, unlinked; the confirm says how many.
+- **Planner:** custom tasks get Edit (pencil) and can be deleted when scheduled (sessions stay, unlinked); project estimates feed To Schedule and the session length.
+- **Details modal** now also shows estimated time and weight when set, and the source; exam durations read "45 min" / "2 h" (`formatDuration`).
+- Shared helpers: `linkedSessionsText`, `ADDED_BY_YOU_LABEL` (`lib/academics.ts`), `findStudentItem` (`services/mockApi.ts`).
+
+**Verified**
+- `npm run lint` ✅, `npm run build` ✅.
+- New suite (headless Chrome), 98/98:
+  - Services: all mock items are `moodle`; update/delete of Moodle assignments, projects and exams refused; graded student items refused.
+  - Add lab (1.5 h, 5 %), problem set, project (12 h), in-class quiz, midterm, final through the form: rows, "Added by you", type badges, total and Upcoming counts (+6), category filters (quiz → Quiz, midterm/final → Exam, project → Project), exam details (location, 45 min, 3 trimmed topics).
+  - Elsewhere: tomorrow's student midterm becomes the Overview's Next exam; Course Details lists the new project and midterm with the badge; To Schedule shows the lab (1 h 30 min), the project (12 h) and the exams as Revision; the session form prefills 90 min and the title; search shows the project with "Added by you".
+  - Validation: empty form (5 errors, focus on Title), past due date, estimate 0.3 / 2.3 / 150, weight 150 / −5, exam date/time/duration required, exam time already passed today, past exam date; type list groups.
+  - Edit: prefilled, "Edit assignment / exam / project", other kinds disabled with a hint, can't move into the past, unchanged past date may stay; title/course/type/date/estimate, exam type/time/location/topics, clearing an estimate, weight; Cancel/Escape returns to the details; changes show on Course Details (new course, gone from the old), To Schedule and search.
+  - Delete each kind: confirm titles; "2 study sessions…" / "1 study session…" / no sentence without sessions; Cancel returns to the details; sessions stay with their titles and no link; toast; focus on the results line; tab kept; a link to a deleted item → "no longer available" toast; Overview, planner, Course Details, bell and search fine.
+  - Moodle items: no Edit/Delete, "From Moodle" line, status picker, Source "Moodle"; graded and Moodle exams too.
+  - Custom tasks: edit (title, estimate, priority), delete unscheduled (no sessions sentence), delete scheduled ("1 study session will stay…", session kept unlinked); scheduled Moodle materials still have no remove button.
+  - Keyboard: Enter opens the form with focus in Title, Enter submits, Tab reaches Edit/Delete. Light + dark at 1440 and 375: details, edit form and exam form fit without horizontal scroll. No console errors.
+- Regression: bell 146/146, Settings 112/112, search 138/138. Theme sweep 192/215: the only failures are the known light-mode contrast issues on existing success/muted text (4.27–4.44:1, see Next up) and the occasional planner Undo timing flake. None involve the new UI.
 
 ### 2026-12-08: Top-bar search
 - **Search dropdown** (`features/search/`, D-029): replaces the visual-only fields (desktop and the mobile search row). WAI-ARIA combobox on the shared `Input` (new `trailing` slot: "Clear search" ✕ button, `⌘K`/`Ctrl K` hint). Groups Courses · Assignments & exams · Materials · Pages & settings (max 5 each, "See all N in …" beyond), icon tiles, highlighted title (`<mark>`), meta line (course · type · date · Overdue in danger), "Jump to" pages on an empty focus, "Searching…" while loading, "No results for “…”" with a hint, polite live result count. 480px under the field on desktop; full width under the search row on phones.

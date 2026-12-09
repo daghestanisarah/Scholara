@@ -46,6 +46,7 @@ import { usePlannerData } from '@/features/planner/usePlannerData'
 import { WeekCalendar } from '@/features/planner/WeekCalendar'
 import { useNow } from '@/hooks/useNow'
 import { useToast } from '@/hooks/useToast'
+import { linkedSessionsText } from '@/lib/academics'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
 import { cn } from '@/lib/cn'
 import { addDays, formatDuration, formatShortDate, formatTime, startOfDay, startOfWeek } from '@/lib/dates'
@@ -82,7 +83,7 @@ function defaultDay(weekStart: Date, now: Date): Date {
 /** Study Planner: a weekly calendar with drag-and-drop study sessions and a "To Schedule" panel. */
 export default function StudyPlannerPage() {
   const now = useNow()
-  const { data, error, createSession, updateSession, deleteSession, addTask, deleteTask, removeMaterialFromPlan } =
+  const { data, error, createSession, updateSession, deleteSession, addTask, editTask, deleteTask, removeMaterialFromPlan } =
     usePlannerData()
 
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()))
@@ -93,6 +94,8 @@ export default function StudyPlannerPage() {
   const [formKey, setFormKey] = useState(0)
   const [detailsId, setDetailsId] = useState<ID | null>(null)
   const [taskFormOpen, setTaskFormOpen] = useState(false)
+  /** The custom task being edited; null = the form adds a new one. */
+  const [editingTaskId, setEditingTaskId] = useState<ID | null>(null)
   const [taskFormKey, setTaskFormKey] = useState(0)
   const [pendingDrop, setPendingDrop] = useState<{ result: DropResult; conflicts: StudySession[] } | null>(null)
   /** Custom task to delete, or material to take off the "To Schedule" list. */
@@ -300,6 +303,7 @@ export default function StudyPlannerPage() {
   const selectedLink = selected?.relatedTo ? refKey(selected.relatedTo) : null
   const draggedItem = drag?.source.kind === 'item' ? drag.source.item : null
   const removingMaterial = itemToRemove?.ref.type === 'material'
+  const editingTask = editingTaskId ? data.tasks.find((task) => task.id === editingTaskId) : undefined
 
   return (
     <>
@@ -350,6 +354,12 @@ export default function StudyPlannerPage() {
             onItemDragStart={startItemDrag}
             onSchedule={(item) => openCreate({ item, day: defaultDay(weekStart, now) })}
             onAddTask={() => {
+              setEditingTaskId(null)
+              setTaskFormKey((key) => key + 1)
+              setTaskFormOpen(true)
+            }}
+            onEditTask={(item) => {
+              setEditingTaskId(item.ref.id)
               setTaskFormKey((key) => key + 1)
               setTaskFormOpen(true)
             }}
@@ -413,7 +423,14 @@ export default function StudyPlannerPage() {
         open={taskFormOpen}
         onClose={() => setTaskFormOpen(false)}
         courses={data.courses}
+        task={editingTask}
         onSubmit={async (input) => {
+          if (editingTask) {
+            await editTask(editingTask.id, input)
+            setTaskFormOpen(false)
+            setFeedback({ tone: 'success', message: `Saved “${input.title}”.` })
+            return
+          }
           await addTask(input)
           setTaskFormOpen(false)
           setFilters(NO_ITEM_FILTERS) // make sure the new task is visible
@@ -485,6 +502,9 @@ export default function StudyPlannerPage() {
             ? `“${itemToRemove?.title}” will be taken off your To Schedule list. The material stays in Study Materials, and you can add it again there.`
             : `“${itemToRemove?.title}” will be removed from To Schedule. This can’t be undone.`}
         </p>
+        {!removingMaterial && itemToRemove && itemToRemove.scheduledCount > 0 && (
+          <p>{linkedSessionsText(itemToRemove.scheduledCount)}</p>
+        )}
       </ConfirmModal>
     </>
   )

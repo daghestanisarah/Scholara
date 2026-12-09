@@ -29,3 +29,21 @@ export function nextMockId(prefix: string, existingIds: string[]): string {
 export function courseIdSlug(courseId: string): string {
   return courseId.replace(/^course-/, '')
 }
+
+/**
+ * Finds an item the student may edit or delete (D-030): it must exist, be added by the
+ * student (not synced from Moodle) and not be graded. Returns the item, or an Error saying why not.
+ * (A real backend will check the same rules.)
+ */
+export function findStudentItem<T extends { id: string; source: 'moodle' | 'student' }>(
+  items: T[],
+  id: string,
+  what: string,
+  isGraded: (item: T) => boolean,
+): T | Error {
+  const item = items.find((candidate) => candidate.id === id)
+  if (!item) return new Error(`${what} ${id} not found`)
+  if (item.source === 'moodle') return new Error(`This ${what.toLowerCase()} comes from Moodle, so it can’t be edited or deleted here.`)
+  if (isGraded(item)) return new Error(`This ${what.toLowerCase()} has been graded, so it can’t be edited or deleted.`)
+  return item
+}

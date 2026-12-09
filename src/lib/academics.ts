@@ -48,3 +48,14 @@ export function formatHours(hours: number): string {
 export function pluralize(count: number, singular: string, plural = `${singular}s`): string {
   return `${count} ${count === 1 ? singular : plural}`
 }
+
+/**
+ * Confirm-dialog line for deleting something that study sessions link to (D-030):
+ * "2 study sessions will stay in your planner without the link."
+ */
+export function linkedSessionsText(count: number): string {
+  return `${pluralize(count, 'study session')} will stay in your planner without the link.`
+}
+
+/** Label for assignments, projects and exams the student added (D-030), shown as a neutral badge. */
+export const ADDED_BY_YOU_LABEL = 'Added by you'

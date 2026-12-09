@@ -97,6 +97,23 @@ export function updateStudySession(sessionId: ID, changes: StudySessionChanges):
   return mockResponse(session)
 }
 
+/**
+ * When an item is deleted, its study sessions stay in the planner without the link (D-030):
+ * they keep their title and type and become "own topic" sessions. Used by every delete service
+ * (assignments, projects, exams, materials, custom tasks). Returns how many were unlinked.
+ * Mock: changes the in-memory data. Later: the backend does this when it deletes the item.
+ */
+export function unlinkSessionsFrom(ref: RelatedItem): number {
+  let count = 0
+  for (const session of mockStudySessions) {
+    if (session.relatedTo?.type === ref.type && session.relatedTo.id === ref.id) {
+      delete session.relatedTo
+      count++
+    }
+  }
+  return count
+}
+
 /** Removes a session. Mock: changes the in-memory data. Later: a DELETE request. */
 export function deleteStudySession(sessionId: ID): Promise<void> {
   const index = mockStudySessions.findIndex((item) => item.id === sessionId)

@@ -10,6 +10,7 @@ export const mockAssignments: Assignment[] = [
   {
     id: 'asg-cs301-1',
     courseId: 'course-cs301',
+    source: 'moodle',
     title: 'Problem Set 4: Graph Traversal',
     description: 'Implement BFS and DFS, detect cycles in directed graphs, and analyze time complexity for adjacency list vs. matrix representations.',
     type: 'problem_set',
@@ -27,6 +28,7 @@ export const mockAssignments: Assignment[] = [
   {
     id: 'asg-cs301-2',
     courseId: 'course-cs301',
+    source: 'moodle',
     title: 'Lab 6: Implementing a Min-Heap',
     description: 'Build a generic min-heap with insert, extract-min and decrease-key, then use it to implement a priority queue for task scheduling.',
     type: 'lab',
@@ -42,6 +44,7 @@ export const mockAssignments: Assignment[] = [
   {
     id: 'asg-cs301-3',
     courseId: 'course-cs301',
+    source: 'moodle',
     title: 'Problem Set 5: Dynamic Programming',
     description: 'Solve five DP problems (knapsack, LCS, edit distance, coin change, matrix-chain multiplication) with proofs of the recurrence relations.',
     type: 'problem_set',
@@ -59,6 +62,7 @@ export const mockAssignments: Assignment[] = [
   {
     id: 'asg-cs315-1',
     courseId: 'course-cs315',
+    source: 'moodle',
     title: 'ER Diagram: University Library System',
     description: 'Design an entity-relationship diagram for a library system including members, loans, reservations and fines. Map it to a relational schema.',
     type: 'homework',
@@ -76,6 +80,7 @@ export const mockAssignments: Assignment[] = [
   {
     id: 'asg-cs315-2',
     courseId: 'course-cs315',
+    source: 'moodle',
     title: 'SQL Lab: Joins and Subqueries',
     description: 'Write 12 SQL queries against the provided sales database using inner/outer joins, correlated subqueries and aggregate functions.',
     type: 'lab',
@@ -91,6 +96,7 @@ export const mockAssignments: Assignment[] = [
   {
     id: 'asg-cs315-3',
     courseId: 'course-cs315',
+    source: 'moodle',
     title: 'Normalization Exercise (1NF to BCNF)',
     description: 'Normalize three unnormalized tables step by step to BCNF, identifying functional dependencies and justifying each decomposition.',
     type: 'homework',
@@ -108,6 +114,7 @@ export const mockAssignments: Assignment[] = [
   {
     id: 'asg-cs340-1',
     courseId: 'course-cs340',
+    source: 'moodle',
     title: 'Software Requirements Specification',
     description: 'Write an IEEE-style SRS for your team project, including functional and non-functional requirements, use cases and acceptance criteria.',
     type: 'report',
@@ -124,6 +131,7 @@ export const mockAssignments: Assignment[] = [
   {
     id: 'asg-cs340-2',
     courseId: 'course-cs340',
+    source: 'moodle',
     title: 'UML Class and Sequence Diagrams',
     description: 'Model the core domain of your team project with a class diagram and three sequence diagrams for the main user flows.',
     type: 'homework',
@@ -141,6 +149,7 @@ export const mockAssignments: Assignment[] = [
   {
     id: 'asg-cs360-1',
     courseId: 'course-cs360',
+    source: 'moodle',
     title: 'Wireshark Lab: TCP Handshake Analysis',
     description: 'Capture and analyze a TCP session in Wireshark. Identify the three-way handshake, sequence numbers, window sizes and connection teardown.',
     type: 'lab',
@@ -156,6 +165,7 @@ export const mockAssignments: Assignment[] = [
   {
     id: 'asg-cs360-2',
     courseId: 'course-cs360',
+    source: 'moodle',
     title: 'Subnetting Worksheet',
     description: 'Practice IPv4 subnetting and VLSM: calculate network addresses, broadcast addresses and usable host ranges for 15 scenarios.',
     type: 'homework',
@@ -171,6 +181,7 @@ export const mockAssignments: Assignment[] = [
   {
     id: 'asg-cs360-3',
     courseId: 'course-cs360',
+    source: 'moodle',
     title: 'Reading Quiz: Routing Algorithms',
     description: 'Short online quiz on link-state vs. distance-vector routing (Dijkstra and Bellman-Ford).',
     type: 'quiz',
@@ -190,6 +201,7 @@ export const mockAssignments: Assignment[] = [
   {
     id: 'asg-math250-1',
     courseId: 'course-math250',
+    source: 'moodle',
     title: 'Homework 6: Vector Spaces and Subspaces',
     description: 'Exercises on span, linear independence, basis and dimension (Chapter 4, problems 3–21 odd).',
     type: 'problem_set',
@@ -207,6 +219,7 @@ export const mockAssignments: Assignment[] = [
   {
     id: 'asg-math250-2',
     courseId: 'course-math250',
+    source: 'moodle',
     title: 'Homework 7: Eigenvalues and Eigenvectors',
     description: 'Compute eigenvalues/eigenvectors, diagonalize matrices and apply diagonalization to a Markov chain problem (Chapter 5).',
     type: 'problem_set',

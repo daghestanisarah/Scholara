@@ -1,5 +1,5 @@
 import { Badge } from '@/components/ui/Badge'
-import { COMPLEXITY_LABEL, COMPLEXITY_TONE } from '@/lib/academics'
+import { ADDED_BY_YOU_LABEL, COMPLEXITY_LABEL, COMPLEXITY_TONE } from '@/lib/academics'
 import { cn } from '@/lib/cn'
 import { CategoryIcon, CourseLabel } from './AssessmentBits'
 import { ASSESSMENT_STATUS_BADGE, dueText, isDueSoon, itemDateText, type AssessmentListItem } from './assignmentSelectors'
@@ -68,6 +68,7 @@ export function AssignmentList({ items, onSelect }: AssignmentListProps) {
                     {item.complexity && (
                       <Badge tone={COMPLEXITY_TONE[item.complexity]}>{COMPLEXITY_LABEL[item.complexity]} complexity</Badge>
                     )}
+                    {item.addedByStudent && <Badge>{ADDED_BY_YOU_LABEL}</Badge>}
                   </div>
                 </div>
               </button>

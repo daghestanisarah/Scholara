@@ -38,6 +38,13 @@ export type TaskStatus = 'not_started' | 'in_progress' | 'submitted' | 'graded'
 export type StudentTaskStatus = Exclude<TaskStatus, 'graded'>
 
 /**
+ * Who added an assignment, project or exam (D-030): synced from Moodle (read-only apart from
+ * the status) or added by the student in Scholara (can be edited and deleted).
+ * Materials use their own `MaterialSource`.
+ */
+export type ItemSource = 'moodle' | 'student'
+
+/**
  * Points to an assignment, project, exam, course material or custom study task
  * (used by study sessions and notifications).
  */

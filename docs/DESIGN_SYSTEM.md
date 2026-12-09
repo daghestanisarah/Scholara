@@ -276,6 +276,8 @@ No shadows on buttons or inputs.
 ## Assignments patterns
 
 - **Summary cards:** 4 `Card`s in a `dl` (2 columns on phones, 4 from `lg`): muted label, small status-tinted icon tile (primary / warning / danger / success soft), number in `text-h1`, muted hint.
+- **Student vs. Moodle items** (D-030): student-added items get a neutral `Badge` "Added by you" after the type/status/complexity badges (list rows, details, Course Details). In the details modal, Moodle items show a muted `text-sm text-ink-muted` line under the badges: "From Moodle. Only the status can be changed here." Student items get footer actions in the same layout as material details: ghost danger **Delete** (`Trash2`, left on desktop), secondary **Edit** (`Pencil`), primary **Close**.
+- **Form that adapts to the type:** `AssignmentFormModal` swaps the field set when the type changes (assignments/projects: due date, complexity, estimate, description; exams: date, start time, duration, location, topics). In edit mode, options of other kinds are disabled with a hint under the Type select.
 - **Status tabs:** `SegmentedControl` with counts (`gridOnMobile`). Filters row: search `Input`, course and type `Select`s, ghost "Clear filters" while any filter is active.
 - **Item rows:** each row is a `button` (opens details) with the clickable-row hover (`hover:bg-canvas`, title turns navy). Neutral category icon tile, title, course accent dot + "CODE · Title", right-aligned countdown (danger overdue, warning due within 3 days) above the date; badges: type (neutral), status, complexity. Completed rows: muted title, date only.
 - **Status badges:** Not started / Scheduled → neutral, In progress → primary, Completed → success, Overdue → danger.

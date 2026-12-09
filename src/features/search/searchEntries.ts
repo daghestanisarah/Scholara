@@ -20,6 +20,7 @@ import {
   sortMaterials,
 } from '@/features/materials/materialSelectors'
 import { SETTINGS_SECTIONS } from '@/features/settings/settingsSections'
+import { ADDED_BY_YOU_LABEL } from '@/lib/academics'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
 import { formatShortDate } from '@/lib/dates'
 import { itemPath } from '@/lib/itemPath'
@@ -110,6 +111,7 @@ export function buildSearchIndex(data: SearchData, now: Date): SearchIndex {
       ]
       if (item.status === 'overdue') meta.push({ text: 'Overdue', tone: 'danger' })
       if (item.status === 'completed') meta.push({ text: 'Completed' })
+      if (item.addedByStudent) meta.push({ text: ADDED_BY_YOU_LABEL })
       return {
         key: item.key,
         title: item.title,

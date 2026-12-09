@@ -33,6 +33,8 @@ export interface AssessmentItem {
   statusTone: BadgeTone
   /** Only assignments and projects have a complexity in the data. */
   complexity?: Complexity
+  /** Added by the student (D-030), shown with an "Added by you" badge. */
+  addedByStudent: boolean
 }
 
 const TASK_STATUS: Record<'not_started' | 'in_progress', { label: string; tone: BadgeTone }> = {
@@ -63,6 +65,7 @@ export function selectUpcomingAssessments(
       statusLabel: overdue ? 'Overdue' : status.label,
       statusTone: overdue ? 'danger' : status.tone,
       complexity: task.complexity,
+      addedByStudent: task.source === 'student',
     }
   }
 
@@ -83,6 +86,7 @@ export function selectUpcomingAssessments(
           daysRemaining: calendarDaysBetween(now, exam.date),
           statusLabel: 'Scheduled',
           statusTone: 'neutral',
+          addedByStudent: exam.source === 'student',
         }),
       ),
   ].sort((a, b) => a.date.localeCompare(b.date))

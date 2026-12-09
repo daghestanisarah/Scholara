@@ -13,6 +13,19 @@ Template:
 
 ---
 
+## D-030: Students manage what they add; Moodle items stay read-only (2026-12-08)
+**Decision:**
+- `Assignment`, `Project` and `Exam` get `source: ItemSource` (`'moodle' | 'student'`, in `types/common.ts`). All mock items are `'moodle'`; everything created in the app is `'student'`. Materials keep their own `MaterialSource`. `Project` also gets `estimatedHours` (0 = not set, like assignments).
+- **Add form (replaces D-021 point 4):** `AssignmentFormModal` adds assignments (incl. an "Online quiz" with a due date), projects and **exams** ("In-class quiz", midterm, final). Assignments/projects ask for optional estimated hours (0.5–100, half-hour steps) and weight (0–100 %); empty = 0 = "not set", priority still follows complexity, `maxGrade` 100. Exams ask for date + start time, duration (30–180 min), optional location, topics (one per line) and weight; `maxGrade` 100; no status, complexity or priority.
+- **Edit and delete** student items that aren't graded: `updateAssignment/Project/Exam` (details only; status keeps its own services) and `deleteAssignment/Project/Exam`. The services refuse Moodle and graded items (`findStudentItem`). The form's kind is locked while editing; an unchanged past date may stay, a changed date can't be in the past. Moodle items show "From Moodle. Only the status can be changed here."
+- **Deleting keeps study sessions**, unlinked (title and type kept): one helper, `unlinkSessionsFrom(ref)` in `studySessionService`, used by every delete (assignments, projects, exams, materials, custom tasks). The confirm dialog says how many sessions stay.
+- **Custom study tasks** can be edited (`updateStudyTask`) and deleted even when scheduled.
+- **Exams stay date-driven** (D-021 point 2 unchanged): a student exam can be edited or deleted, but not marked completed.
+- An "Added by you" neutral badge marks student items (Assignments list and details, Course Details, search meta).
+**Why:** Students add work announced in class, so they must be able to fix and remove it, while Moodle stays the source of truth for synced items. An explicit `source` field is clearer than guessing from IDs and is what a backend will need. Keeping sessions avoids silently losing study time the student planned; they can delete sessions one by one in the planner.
+**Alternatives considered:** Offering "also delete N sessions" in the confirm dialog (two actions in one dialog for little gain); comma-separated topics (topics often contain commas); letting students mark their own exams completed (would break the date-driven exam rule for little benefit).
+**Replaces:** D-021 point 4 (exams can't be added; `weight`/`estimatedHours` always 0) and D-021's "Alternatives considered" note about optional fields for student-added items (the `source` field and project estimate are now part of the model).
+
 ## D-029: Top-bar search runs in the browser over the services; one shared matching rule (2026-12-08)
 **Decision:**
 - The top-bar search loads courses, assignments, projects, exams and materials **through the services** each time the field is focused and searches them in memory (`features/search/`), together with fixed entries for the sidebar pages and Settings sections. Results are grouped (Courses · Assignments & exams · Materials · Pages & settings), max 5 per group, with "See all N in …" for more.

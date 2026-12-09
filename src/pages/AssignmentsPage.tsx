@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { CircleAlert, CircleCheck, ClipboardCheck, Plus, SearchX, X } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
+import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Toast } from '@/components/ui/Toast'
-import { AddAssignmentModal } from '@/features/assignments/AddAssignmentModal'
 import { AssignmentDetailsModal } from '@/features/assignments/AssignmentDetailsModal'
+import { AssignmentFormModal } from '@/features/assignments/AssignmentFormModal'
 import { AssignmentList } from '@/features/assignments/AssignmentList'
 import {
   ASSESSMENT_TAB_LABEL,
@@ -26,18 +27,18 @@ import {
 import { AssignmentsSkeleton } from '@/features/assignments/AssignmentsSkeleton'
 import { AssignmentsToolbar } from '@/features/assignments/AssignmentsToolbar'
 import { AssignmentSummary } from '@/features/assignments/AssignmentSummary'
-import { useAssignmentsData, type NewAssessmentInput } from '@/features/assignments/useAssignmentsData'
+import { useAssignmentsData, type AssessmentRef, type NewAssessmentInput } from '@/features/assignments/useAssignmentsData'
 import { useNow } from '@/hooks/useNow'
 import { useSearchQueryParam } from '@/hooks/useSearchQueryParam'
 import { useToast } from '@/hooks/useToast'
-import { pluralize } from '@/lib/academics'
+import { linkedSessionsText, pluralize } from '@/lib/academics'
 import { NAV } from '@/routes/navigation'
 import { ASSIGNMENTS_ITEM_PARAM } from '@/routes/paths'
 
 /** Assignments: every assignment, project and exam, with filters, details and an Add form. */
 export default function AssignmentsPage() {
   const now = useNow()
-  const { data, error, addItem, setTaskStatus } = useAssignmentsData()
+  const { data, error, addItem, editItem, deleteItem, setTaskStatus } = useAssignmentsData()
   const [tab, setTab] = useState<AssessmentTab>('all')
   const [filters, setFilters] = useState<AssessmentFilters>(NO_FILTERS)
   // Opened from the top-bar search's "See all" (`?q=`): search for it on the All tab, no other filters
@@ -50,6 +51,16 @@ export default function AssignmentsPage() {
   /** Changes every time the Add form opens, so it starts empty. */
   const [addFormKey, setAddFormKey] = useState(0)
   const [addedTitle, setAddedTitle] = useState<string | null>(null)
+  /** Student-added item being edited / about to be deleted (D-030), by list key. */
+  const [editKey, setEditKey] = useState<string | null>(null)
+  const [deleteKey, setDeleteKey] = useState<string | null>(null)
+  /** After a delete, focus moves to the results line (the deleted row is gone). */
+  const resultsRef = useRef<HTMLParagraphElement>(null)
+  const [focusResults, setFocusResults] = useState(0)
+  useEffect(() => {
+    // Runs after the confirm dialog has closed and handed focus back
+    if (focusResults > 0) resultsRef.current?.focus()
+  }, [focusResults])
   const { toast, showToast, dismissToast } = useToast()
   // `?item=<id>` (e.g. from a notification) opens that item's details, whatever the tab or filters
   const [searchParams, setSearchParams] = useSearchParams()
@@ -87,6 +98,55 @@ export default function AssignmentsPage() {
   }
 
   const clearFilters = () => setFilters(NO_FILTERS)
+
+  const editing = editKey ? items.find((item) => item.key === editKey) : undefined
+  const deleting = deleteKey ? items.find((item) => item.key === deleteKey) : undefined
+  const deletingSessions = deleting && data ? selectRelatedSessions(data.sessions, deleting.ref) : []
+  const refOf = (item: (typeof items)[number]) => item.ref as AssessmentRef
+
+  /** Details → Edit form (dialogs don't stack). Cancel or Save comes back to the details. */
+  const startEdit = () => {
+    if (!selected) return
+    const key = selected.key
+    closeDetails()
+    setAddFormKey((formKey) => formKey + 1)
+    setEditKey(key)
+  }
+
+  const finishEdit = () => {
+    setSelectedKey(editKey)
+    setEditKey(null)
+  }
+
+  const handleEdit = async (input: NewAssessmentInput) => {
+    if (!editing) return
+    await editItem(refOf(editing), input)
+    finishEdit()
+    showToast({ tone: 'success', message: `Saved changes to “${input.title}”.` })
+  }
+
+  /** Details → Delete confirmation. Cancel comes back to the details. */
+  const startDelete = () => {
+    if (!selected) return
+    const key = selected.key
+    closeDetails()
+    setDeleteKey(key)
+  }
+
+  const handleDelete = async () => {
+    if (!deleting) return
+    try {
+      await deleteItem(refOf(deleting))
+      showToast({ tone: 'success', message: `Deleted “${deleting.title}”.` })
+      setFocusResults((count) => count + 1)
+    } catch (cause) {
+      showToast({
+        tone: 'danger',
+        message: cause instanceof Error && /Moodle|graded/.test(cause.message) ? cause.message : 'This item could not be deleted. Please try again.',
+      })
+    }
+    setDeleteKey(null)
+  }
 
   /** Removes `?item=` without adding a history entry, so Back doesn't reopen the details. */
   const clearLinkedItem = () => {
@@ -184,7 +244,7 @@ export default function AssignmentsPage() {
       )}
 
       {/* Announced to screen readers whenever the result count changes */}
-      <p aria-live="polite" className="mb-3 text-sm text-ink-muted">
+      <p ref={resultsRef} tabIndex={-1} aria-live="polite" className="mb-3 text-sm text-ink-muted focus-visible:outline-none">
         {isFiltered
           ? `Showing ${visible.length} of ${pluralize(items.length, 'item')}`
           : `${pluralize(items.length, 'item')} this semester`}
@@ -225,13 +285,14 @@ export default function AssignmentsPage() {
         )}
       </Card>
 
-      <AddAssignmentModal
+      <AssignmentFormModal
         key={addFormKey}
-        open={addOpen}
-        onClose={() => setAddOpen(false)}
+        open={addOpen || Boolean(editing)}
+        onClose={() => (editing ? finishEdit() : setAddOpen(false))}
         courses={data.courses}
         now={now}
-        onSubmit={handleAdd}
+        item={editing}
+        onSubmit={editing ? handleEdit : handleAdd}
       />
 
       <AssignmentDetailsModal
@@ -240,7 +301,24 @@ export default function AssignmentsPage() {
         now={now}
         onClose={closeDetails}
         onStatusChange={setTaskStatus}
+        onEdit={startEdit}
+        onDelete={startDelete}
       />
+
+      <ConfirmModal
+        open={Boolean(deleting)}
+        title={`Delete this ${deleting?.source.kind ?? 'item'}?`}
+        confirmLabel="Delete"
+        confirmVariant="danger"
+        onCancel={() => {
+          setSelectedKey(deleteKey)
+          setDeleteKey(null)
+        }}
+        onConfirm={handleDelete}
+      >
+        <p>“{deleting?.title}” will be removed from your list. This can’t be undone.</p>
+        {deletingSessions.length > 0 && <p>{linkedSessionsText(deletingSessions.length)}</p>}
+      </ConfirmModal>
 
       <Toast toast={toast} onDismiss={dismissToast} />
     </>

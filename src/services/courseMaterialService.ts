@@ -1,5 +1,4 @@
 import { mockCourseMaterials } from '@/data/mock/courseMaterials'
-import { mockStudySessions } from '@/data/mock/studySessions'
 import { mockUploadedFiles } from '@/data/mock/uploadedFiles'
 import { checkUploadFile, fileTypeFromName, hasExpectedSignature } from '@/lib/materialFiles'
 import type {
@@ -14,6 +13,7 @@ import type {
   Priority,
 } from '@/types'
 import { courseIdSlug, mockResponse, nextMockId } from './mockApi'
+import { unlinkSessionsFrom } from './studySessionService'
 
 export function getCourseMaterials(): Promise<CourseMaterial[]> {
   return mockResponse(mockCourseMaterials)
@@ -159,9 +159,7 @@ export function deleteMaterial(materialId: ID): Promise<void> {
   if (material instanceof Error) return Promise.reject(material)
   mockCourseMaterials.splice(mockCourseMaterials.indexOf(material), 1)
   mockUploadedFiles.delete(materialId)
-  for (const session of mockStudySessions) {
-    if (session.relatedTo?.type === 'material' && session.relatedTo.id === materialId) delete session.relatedTo
-  }
+  unlinkSessionsFrom({ type: 'material', id: materialId })
   return mockResponse(undefined)
 }
 

@@ -2,7 +2,7 @@ import { ClipboardList, FolderKanban, GraduationCap, PartyPopper, type LucideIco
 import { Badge } from '@/components/ui/Badge'
 import { Card, CardHeader } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { COMPLEXITY_LABEL, COMPLEXITY_TONE, pluralize } from '@/lib/academics'
+import { ADDED_BY_YOU_LABEL, COMPLEXITY_LABEL, COMPLEXITY_TONE, pluralize } from '@/lib/academics'
 import { cn } from '@/lib/cn'
 import { formatDueIn, formatShortDate, formatTime } from '@/lib/dates'
 import type { AssessmentItem } from './courseDetailSelectors'
@@ -66,6 +66,7 @@ export function AssessmentsCard({ items, className }: { items: AssessmentItem[];
                     {item.complexity && (
                       <Badge tone={COMPLEXITY_TONE[item.complexity]}>{COMPLEXITY_LABEL[item.complexity]} complexity</Badge>
                     )}
+                    {item.addedByStudent && <Badge>{ADDED_BY_YOU_LABEL}</Badge>}
                   </div>
                 </div>
               </li>
