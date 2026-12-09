@@ -31,16 +31,16 @@ frontnd/
 │   │   ├── paths.ts        # ROUTES constants (use these, not raw strings)
 │   │   └── navigation.ts   # NAV config: label, path, icon, description, sidebar section
 │   ├── layouts/            # Route layouts that render <Outlet /> (RootLayout, AppLayout)
-│   ├── pages/              # One component per route (HomePage = Overview, CoursesPage, …, NotFoundPage)
+│   ├── pages/              # One component per route (HomePage = Overview, CoursesPage, …, LoginPage, SignupPage, ForgotPasswordPage, NotFoundPage)
 │   ├── components/
 │   │   ├── ui/             # Generic reusable primitives (Button, Input, Select, Textarea, Modal, SegmentedControl, Card, Badge, …)
 │   │   └── layout/         # App shell & page structure (Logo, Sidebar, Topbar, NotificationBell, ProfileMenu, PageHeader, PlaceholderPage (unused now))
 │   ├── data/mock/          # Mock data, one file per entity (+ dateHelpers.ts)
 │   ├── services/           # Data-access functions; the ONLY place pages get data from
-│   ├── hooks/              # Reusable hooks (useActiveNavItem, useCurrentStudent (shared store), useNotifications (shared store), useDismiss, useNow, useSearchQueryParam (reads `?q=`), useTheme, useToast)
+│   ├── hooks/              # Reusable hooks (useActiveNavItem, useCurrentStudent (shared store), useNotifications (shared store), useDismiss, useNow, useSearchQueryParam (reads `?q=`), useTheme, useToast (+ `queueToast` for the next page), useAuth (mock session store))
 │   ├── types/              # Data models, one file per entity, re-exported from index.ts
-│   ├── features/           # Larger page features grouped by page (overview/, courses/, courseDetail/, assignments/, planner/, materials/, assistant/, settings/, notifications/, search/: cards, data hook, selectors)
-│   ├── lib/                # Pure helpers: cn(), dates.ts (formatting, day maths, addDays, formatDuration), academics.ts (isOverdue, complexity tones, percent), coursePace.ts (weekly pace status + risk score), courseAccent.ts (CourseColor → accent line/tile/soft classes), materialFiles.ts (upload rules: accepted types, 25 MB limit, file-signature check), theme.ts (theme preference, storage, resolve/apply), student.ts (display name with preferred name, academic-year labels), studyTimes.ts (time-of-day hour ranges, weekday order and labels), itemPath.ts (the URL that opens a course, assignment/project/exam, material or task), notificationTarget.ts (where a notification leads), search.ts (shared word-matching rule, ranking and highlight ranges), avatarImage.ts (profile photo checks + square crop)
+│   ├── features/           # Larger page features grouped by page (overview/, courses/, courseDetail/, assignments/, planner/, materials/, assistant/, settings/, notifications/, search/, auth/: cards, data hook, selectors)
+│   ├── lib/                # Pure helpers: cn(), dates.ts (formatting, day maths, addDays, formatDuration), academics.ts (isOverdue, complexity tones, percent), coursePace.ts (weekly pace status + risk score), courseAccent.ts (CourseColor → accent line/tile/soft classes), materialFiles.ts (upload rules: accepted types, 25 MB limit, file-signature check), theme.ts (theme preference, storage, resolve/apply), student.ts (display name with preferred name, academic-year labels), studyTimes.ts (time-of-day hour ranges, weekday order and labels), itemPath.ts (the URL that opens a course, assignment/project/exam, material or task), notificationTarget.ts (where a notification leads), search.ts (shared word-matching rule, ranking and highlight ranges), avatarImage.ts (profile photo checks + square crop), authRedirect.ts (`safeRedirectPath`: only same-app paths after sign-in)
 │   └── assets/             # Images/SVGs imported from code
 ├── vite.config.ts          # Plugins (react, tailwindcss) + `@` alias
 ├── tsconfig*.json          # TS config (`@/*` path alias in tsconfig.app.json)
@@ -65,8 +65,14 @@ The empty `assets` folder contains a `.gitkeep` so it is kept in version control
 ## Routing
 
 - Defined in `src/routes/router.tsx` using `createBrowserRouter` + `<RouterProvider>` (in `main.tsx`).
-- Tree: `RootLayout` (keeps the theme in sync with the OS via `useTheme()`) → `AppLayout` (sidebar + top bar) → pages. `NotFoundPage` is the root `errorElement`, so unknown URLs and render errors show a full-screen 404 page (without the shell).
-- Pages that must **not** show the app shell (e.g. a future `/login`) go directly under `RootLayout`, next to the `AppLayout` entry.
+- Tree: `RootLayout` (keeps the theme in sync with the OS via `useTheme()`) →
+  - `RequireAuth` + `AppLayout` (sidebar + top bar) → the app pages. **Every app page requires being signed in** (mock, D-031).
+  - `RedirectIfSignedIn` → `/login`, `/signup`, `/forgot-password` (no app shell; `features/auth/AuthLayout`).
+  - `NotFoundPage` is the root `errorElement`, so unknown URLs and render errors show a full-screen 404 page (without the shell), signed in or not.
+- Pages that must **not** show the app shell go under `RootLayout`, next to the `AppLayout` entry (inside `RedirectIfSignedIn` if they are for signed-out visitors).
+- **Auth guard (D-031):** two small wrapper components that read the `useAuth()` store, chosen over loaders because the state is synchronous and they react at once to a sign-in/sign-out (also from another tab). They do **all** auth redirects, so pages never navigate after signing in or out (no race):
+  - `features/auth/RequireAuth.tsx`: signed out → `/login?redirect=<path + search + hash>` (`loginPath()`; the Overview gets no param). After the student chose "Sign out" it goes to plain `/login`.
+  - `features/auth/RedirectIfSignedIn.tsx`: signed in → `safeRedirectPath(?redirect)` (`lib/authRedirect.ts`): only paths starting with one `/` (not `//` or `/\`), no control characters, same origin after parsing, never a sign-in page; anything else → the Overview (prevents open redirects).
 - Always link with `ROUTES.X` from `@/routes/paths`.
 - **Deep-link params** (D-027) use constants from `paths.ts` (`MATERIALS_COURSE_PARAM`, `MATERIALS_MATERIAL_PARAM`, `ASSIGNMENTS_ITEM_PARAM`). Build item URLs with `itemPath({ type, id })` (`lib/itemPath.ts`), which notifications and search share. Opening a page with a details param shows the details once data has loaded; closing removes the param with `replace` (so Back doesn't reopen it); an unknown ID loads the page normally with a warning toast ("…is no longer available", auto-hides).
 - **`?q=` search param** (D-029, `SEARCH_QUERY_PARAM`, link with `searchPagePath(page, query)`): My Courses, Assignments and Study Materials open with their search box filled in and every other filter/tab reset to All. Read by `hooks/useSearchQueryParam.ts` when the page opens and on later push/pop navigations that carry one (e.g. "See all" while already on the page); replace navigations (closing a dialog, changing a filter) don't re-apply it. Typing on the page doesn't update the URL.
@@ -81,6 +87,9 @@ The empty `assets` folder contains a `.gitkeep` so it is kept in version control
 | `/assignments` | `ASSIGNMENTS` | `AssignmentsPage` | **Built** (see Assignments feature). `?item=<id>` (assignment, project or exam ID) opens that item's details whatever the tab or filters: link with `assignmentDetailsPath(id)`. `?q=` fills the search box (tab and filters reset). |
 | `/assistant` | `ASSISTANT` | `AiAssistantPage` | **Built** (chat with course/material context, demo responses until an AI provider is connected, see AI Assistant feature) |
 | `/materials` | `MATERIALS` | `StudyMaterialsPage` | **Built** (library, upload, Add to Study Planner, see Study Materials feature). `?course=<id>` preselects a course: link with `materialsPath(courseId)`. `?material=<id>` opens that material's details (`materialDetailsPath(id)`); both work together. `?q=` fills the search box (course and type reset to all). |
+| `/login` | `LOGIN` | `LoginPage` | **Built** (mock sign-in, D-031). Outside the app shell. `?redirect=` (`REDIRECT_PARAM`, build with `loginPath(path)`) = where to go after signing in. |
+| `/signup` | `SIGNUP` | `SignupPage` | **Built** (mock sign-up: renames the demo student). Outside the app shell. |
+| `/forgot-password` | `FORGOT_PASSWORD` | `ForgotPasswordPage` | **Built** (mock: same confirmation for any email). Outside the app shell. |
 | `/settings` | `SETTINGS` | `SettingsPage` | **Built** (profile, appearance, study preferences, notifications, demo Moodle connection; see Settings feature). Warns before leaving with unsaved changes (`useBlocker` + `beforeunload`). A hash (`settingsPath(SETTINGS_ANCHOR.x)`: `#settings-profile`, `#settings-photo`, `#settings-appearance`, `#settings-study`, `#settings-notifications`, `#settings-moodle`) scrolls to and focuses that section or control once loaded. |
 
 ### Navigation config
@@ -96,7 +105,7 @@ The empty `assets` folder contains a `.gitkeep` so it is kept in version control
 | Sidebar | `components/layout/Sidebar.tsx` | ≥ `lg` (1024px): fixed 256px column. Below `lg`: off-canvas drawer opened by the top bar's menu button. Closes on link click, Escape or backdrop click. Moves focus into the drawer, locks page scroll, and auto-closes if the window grows to desktop size. |
 | Top bar | `components/layout/Topbar.tsx` | Sticky. Breadcrumb ("Scholara › Section"), `SearchCombobox` (field ≥ `lg`; below `lg` an icon button reveals a search row with its own combobox), `NotificationBell`, `ProfileMenu`. Owns which popover is open (search, bell or profile: only one at a time; any navigation closes it) and the search shortcut ("/" or Ctrl/⌘+K: focuses the desktop field, or opens the search row below `lg`; ignored while typing in a field, while a dialog or the menu drawer is open). |
 | Bell panel | `components/layout/NotificationBell.tsx` | Bell with unread dot (label includes the count) that toggles the notification panel: header with unread count + Mark all as read, All/Unread filter, rows grouped Today/Earlier, footer link to the notification settings. Clicking a row marks it read and opens what it is about (`lib/notificationTarget.ts`). Closes on Escape, outside click and route change; focus returns to the bell. |
-| Profile menu | `components/layout/ProfileMenu.tsx` | Avatar (photo or initials) + name (preferred name if set; shown ≥ `xl`). Popover: large avatar, name, email, a details list (student number, university, faculty, major, year, semester; empty ones hidden), a Theme row (Light/Dark/System), "Profile & settings" and "Change photo" (lands on the upload button). Closes on outside click / Escape (`useDismiss`) and route change. |
+| Profile menu | `components/layout/ProfileMenu.tsx` | Avatar (photo or initials) + name (preferred name if set; shown ≥ `xl`). Popover: large avatar, name, email, a details list (student number, university, faculty, major, year, semester; empty ones hidden), a Theme row (Light/Dark/System), "Profile & settings", "Change photo" (lands on the upload button) and, after a divider, **"Sign out"** (no confirmation: queues the "You’ve signed out." toast and calls `signOut()`; `RequireAuth` then opens `/login`, and leaving `AppLayout` resets the drawer, bell, search and menu). Closes on outside click / Escape (`useDismiss`) and route change. |
 | Content | `<main id="main-content">` | `max-w-7xl`, padding `px-4 py-6` → `sm:px-6` → `lg:px-8 lg:py-8`. A "Skip to content" link targets it. `ScrollRestoration` resets scroll on navigation. |
 
 `AppLayout` reads the student (`useCurrentStudent`) and passes it to the sidebar and top bar; the bell reads the notification store itself. **Every page starts with `<PageHeader />`** (the page's only `h1`).
@@ -111,6 +120,8 @@ Page / component  →  service function (src/services)  →  mock data (src/data
 **Shared client state** (no library, D-025/D-026/D-027): small module-level stores read with `useSyncExternalStore`:
 - `hooks/useCurrentStudent.ts`: loads the student once through `getCurrentStudent()`; `setCurrentStudent(student)` (called by Settings after a save) updates every user at once, so the greeting, profile menu and AI Assistant welcome show a new preferred name or profile photo immediately.
 - `hooks/useNotifications.ts`: the notifications **and** the notification settings, loaded once through the services. `useNotifications()` returns what the student sees (types switched off in Settings hidden; overdue always shown), with `unreadCount`. `markNotificationAsRead(id)`, `markAllNotificationsAsRead()` and `saveNotificationSettings(patch)` update every user at once (optimistic, revert on failure). The bell, its panel, the Overview reminders card and Settings → Notifications all use it.
+- `hooks/useAuth.ts` (D-031): the mock session, `{ status: 'signed_in' | 'signed_out', signedOutByUser }`. Only the flag `localStorage['scholara-session'] = '1'` is stored (try/catch; blocked storage = no session after reload); never an email, password or token. Follows other tabs via the `storage` event. Changed only by `authService` (`setAuthStatus`); read by the route guards.
+- `hooks/useToast.ts` → `queueToast(message)`: a one-shot toast for the next page that mounts `useToast()` (used for "You’ve signed out." on `/login` and the welcome toast on the Overview).
 - `hooks/useTheme.ts`: the theme preference (`localStorage` key `scholara-theme`, via `lib/theme.ts`). Listens to the OS `prefers-color-scheme` change (for `system`) and the `storage` event (other tabs). The inline script in `index.html` applies the stored theme before React loads.
 
 - Pages/components **never import mock data directly**. They call service functions.
@@ -121,6 +132,7 @@ Page / component  →  service function (src/services)  →  mock data (src/data
 
 | File | Functions |
 |---|---|
+| `authService.ts` | **Mock auth (D-031), no accounts or tokens.** `signIn(email, password)` (succeeds when the email matches the current mock student's, trimmed and case-insensitive, and the password has ≥ 8 characters; otherwise rejects with the one generic `SIGN_IN_ERROR` "Email or password is incorrect."), `signUp({ firstName, lastName, email, password })` (renames the mock student through `updateStudentProfile`, clears the preferred name and photo, keeps courses and other data, signs in, returns the student), `requestPasswordReset(email)` (always resolves), `signOut()`, `getDemoSignInEmail()`. Passwords are checked and dropped, never stored or logged. See "Replacing the mock auth" below. |
 | `studentService.ts` | `getCurrentStudent()`. **Write**, in-memory mock: `updateStudentProfile(patch)` (trims; an empty `preferredName` clears it), `updateStudyPreferences(prefs)` (rejects without at least one time of day and one study day), `updateStudentAvatar(dataUrl)` (a WebP/JPEG/PNG data URL) and `removeStudentAvatar()` |
 | `notificationSettingsService.ts` | `getNotificationSettings()`; **write**: `updateNotificationSettings(patch)` (overdue alerts are always kept on). Stored only; reminders don't read these settings yet. |
 | `moodleService.ts` | **Demo only, nothing is fetched.** `getMoodleConnection()`, `syncMoodle()` (updates `lastSyncedAt` and the course count after ~1.2 s; rejects if not connected), `connectMoodle({ siteUrl, username })`, `disconnectMoodle()` (keeps the site address). Never takes or stores a password. |
@@ -357,6 +369,18 @@ Rules (DECISIONS D-026):
 | `features/notifications/NotificationAction.tsx` | Makes a row clickable: a link (marks read + goes there), a "Mark as read" button (no destination, unread) or plain (no destination, read). Used by the bell panel and the Overview card. |
 | `features/notifications/notificationStyle.ts` | `NOTIFICATION_TYPE_STYLE`: icon + tile colors per type, shared by both lists. |
 
+### Sign-in pages (`src/features/auth/`, D-031)
+
+| File | Role |
+|---|---|
+| `AuthLayout.tsx` | Frame for `/login`, `/signup`, `/forgot-password`: canvas, centered `Card` (max-w-md, padding lg) with the `Logo`, `h1` and subtitle, the compact theme control top-right, muted footer. Sets the tab title ("Sign in · Scholara"). |
+| `PasswordInput.tsx` | `Input` + an icon-only Show/Hide button in its `trailing` slot. |
+| `authForm.ts` | Pure validation: `validateSignIn` (presence + email format only), `validateSignUp` (names, email, password rule, confirm, terms), `validateResetEmail`, `missingPasswordRules`, `PASSWORD_RULE_HINT`, `AUTH_MAX_LENGTH` (same as Settings → Profile). Reuses `EMAIL_PATTERN` from `settings/settingsForm.ts`. |
+| `useFirstInvalidFocus.ts`, `authStyles.ts` | Focus the first `aria-invalid` field after a failed submit; shared link and error-box classes. |
+| `RequireAuth.tsx`, `RedirectIfSignedIn.tsx` | The route guards (see Routing). |
+
+Rules: real `<form method="post" noValidate>` with `preventDefault` (a password can never end up in the URL); correct `type`/`autocomplete` (`email`, `current-password`, `new-password`, `given-name`, `family-name`); errors after the first submit, then live; focus on the first invalid field, or on the form-level `role="alert"` box for the generic sign-in error; submit disabled with a spinner while waiting; a failed sign-in keeps the email and clears the password. Passwords live only in the form's state and are never logged or stored. Sign-up goes to the Overview with "Welcome to Scholara, {first name}!" and a "Complete your profile" action (→ Settings → Profile), because the university fields are still the demo values.
+
 ### Search (`src/features/search/`, D-029)
 
 The top-bar search looks through courses, assignments/projects/exams, materials and the app's pages and Settings sections, entirely in the browser.
@@ -375,6 +399,14 @@ Rules:
 - **Rank within a group:** the query is the item's course code (spaces ignored) → title starts with the query → title contains it → matched only elsewhere. Ties: courses in enrollment order, assignments/exams by nearest date (before or after now), materials newest first, pages in sidebar order.
 - **Groups**, in this order, empty ones hidden: Courses · Assignments & exams · Materials · Pages & settings. While the data loads, pages are already searched and a "Searching…" row shows.
 - **Not searched yet:** study sessions and AI Assistant conversations (neither can be opened by a link yet).
+
+### Replacing the mock auth (D-031)
+
+Only `services/authService.ts` and `hooks/useAuth.ts` change; the pages, guards and forms stay:
+1. `signIn` → `POST /auth/login` over HTTPS. The server checks the password hash and sets an **httpOnly, Secure, SameSite session cookie** (no token in JavaScript or localStorage), rate-limits and locks out on the server, and keeps the error generic.
+2. `signUp` → `POST /auth/register` (server-side password rules, email verification), then the same cookie. `requestPasswordReset` → `POST /auth/password-reset` (always "ok"; the server emails a one-time link). `signOut` → `POST /auth/logout`.
+3. `useAuth` → on startup ask `GET /me` instead of reading the `scholara-session` flag (show a short loading state while it answers), and delete the flag. A 401 from any service signs out.
+4. The mock profile edits from sign-up then become real account data.
 
 ### Connecting a real AI provider
 

@@ -63,8 +63,8 @@ const REQUIRED: Partial<Record<ProfileField, string>> = {
   academicYear: 'Choose your year of study.',
 }
 
-/** Simple, permissive check: something@domain.tld, no spaces. */
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+/** Simple, permissive check: something@domain.tld, no spaces. Also used by the sign-in forms. */
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export function profileToValues(student: Student): ProfileValues {
   return {

@@ -3,6 +3,7 @@ import { CircleAlert } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Card } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { Toast } from '@/components/ui/Toast'
 import { CourseWeekCard } from '@/features/overview/CourseWeekCard'
 import { NextExamCard } from '@/features/overview/NextExamCard'
 import { OverviewSkeleton } from '@/features/overview/OverviewSkeleton'
@@ -22,6 +23,7 @@ import { StudyPlanCard } from '@/features/overview/StudyPlanCard'
 import { useOverviewData } from '@/features/overview/useOverviewData'
 import { useNotifications } from '@/hooks/useNotifications'
 import { useNow } from '@/hooks/useNow'
+import { useToast } from '@/hooks/useToast'
 import { pluralize } from '@/lib/academics'
 import { formatLongDate, getGreeting } from '@/lib/dates'
 import { displayFirstName } from '@/lib/student'
@@ -30,6 +32,7 @@ import type { StudySession } from '@/types'
 /** Overview (dashboard): the student's day at a glance. Layout: see overviewLayout.ts. */
 export default function HomePage() {
   const now = useNow()
+  const { toast, dismissToast } = useToast() // e.g. the welcome toast after signing up
   const { data, error, setSessionStatus } = useOverviewData()
   // Shared with the bell: reading one anywhere, or switching a type off in Settings, updates both
   const { notifications, unreadCount, loaded: notificationsLoaded } = useNotifications()
@@ -99,6 +102,8 @@ export default function HomePage() {
           className={OVERVIEW_GRID.full}
         />
       </div>
+
+      <Toast toast={toast} onDismiss={dismissToast} />
     </>
   )
 }

@@ -4,10 +4,11 @@ Update this file after completing each major task. Newest entries at the top of 
 
 ## Current status
 
-**Phase:** Students can add exams and edit/delete what they added (assignments, projects, exams, custom tasks) → waiting for instructions.
+**Phase:** Mock sign-in, sign-up and sign-out protect the app (D-031) → waiting for instructions.
 
 ## Next up
 
+- [ ] **Real authentication (backend):** replace `services/authService.ts` and `hooks/useAuth.ts` (httpOnly session cookie + `GET /me`, steps in ARCHITECTURE → "Replacing the mock auth"). Until then, a reload after signing up keeps the session but brings back the demo profile (and its sign-in email), like other in-memory mock writes
 - [ ] **Logo in dark mode:** the logo PNG has a white background and shows as a white box in the dark sidebar. Get a transparent/dark-background variant from the designer (the logo and its container were deliberately not changed)
 - [ ] Get logo variants from the designer (transparent bg, horizontal, icon-only for the favicon)
 - [ ] **Light-mode contrast (existing, found in the dark-mode audit; needs approval because it changes the light look):** `success` on `success-soft` badges 4.44:1, `ink-muted` on the `primary-50` brand card 4.33:1, muted times in planner blocks on course tints 4.27–4.35:1 (target 4.5:1)
@@ -30,6 +31,21 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] Notification follow-ups (suggestions): real-time arrival (needs a backend), "mark as unread", notifications for student-added items
 
 ## Done
+
+### 2026-12-09: Mock sign-in, sign-up and sign-out (D-031)
+- **Routes:** `/login`, `/signup`, `/forgot-password` (outside the app shell, `ROUTES.LOGIN/SIGNUP/FORGOT_PASSWORD`). Every app route needs a session: signed out → `/login?redirect=<exact URL>` (`RequireAuth`); signed in on a sign-in page → the safe redirect or the Overview (`RedirectIfSignedIn`, `lib/authRedirect.ts`). The 404 page works in both states.
+- **State:** `hooks/useAuth.ts` (shared store; only `localStorage['scholara-session']` is stored; follows other tabs). **Service:** `services/authService.ts` (`signIn`, `signUp`, `requestPasswordReset`, `signOut`, `getDemoSignInEmail`) with a comment block on what the backend will do.
+- **Screens:** `AuthLayout` (logo card, theme control, footer), `PasswordInput` (Show/Hide), `authForm.ts` validation; sign-in with the demo notice (email read from the service) and one generic error; sign-up with the password rule, confirm and terms; forgot password with the same confirmation for any email.
+- **Sign out:** last item in the profile menu (after a divider), no confirmation → `/login` with "You’ve signed out.". **After sign-up:** Overview with "Welcome to Scholara, {name}!" + "Complete your profile" → Settings → Profile. `queueToast()` carries both toasts across the navigation.
+- Small supporting edits: `EMAIL_PATTERN` exported from `settings/settingsForm.ts` (reused); the Overview renders a `Toast`.
+- **Verified** (`npm run lint`, `npm run build`, headless-Chrome suite 67/67):
+  - Signed out, all 9 tested app URLs (incl. `/courses/course-cs301`, `/assignments?item=asg-cs315-2`, `/materials?course=…`) open `/login` with the exact `redirect` (none for `/`); signing in lands on that exact URL with the details dialog open. Unsafe redirects (`//evil.com`, `https://evil.com`, `javascript:…`, `/\evil.com`, tab/newline tricks, `/login`) → Overview.
+  - Sign-in: empty fields, invalid format, wrong email, short password (same generic message), focus to the first invalid field or the alert, email kept and password cleared, Enter submits, loading state (disabled, aria-busy, "Signing in…"), Show/Hide (label, aria-pressed, type), keyboard order; email trimmed and case-insensitive.
+  - Reload keeps the session; sign out → plain `/login` + toast, key removed, reload and Back stay signed out. `localStorage` holds only `scholara-session` (+ theme). `/login` and `/signup` while signed in → Overview.
+  - Sign-up: every rule (empty fields, each missing password part, mismatch, terms), autocomplete values; new name in the greeting, profile menu and Settings; welcome toast + its action; the new email then signs in.
+  - Forgot password: empty → error; unknown email → the same confirmation, focused.
+  - The test password never appeared in any URL, console message or storage. Light + dark at 1440 and 375 px for all three pages: no horizontal overflow, theme control works. No console errors.
+  - Regression (the test browser now starts with the session flag): auth 67/67, manage 98/98, search 138/138. The bell, Settings and light/dark sweep suites were still running when this was committed (bell 0 failures so far).
 
 ### 2026-12-08: Manage student-added items (D-030)
 - **Source field:** `ItemSource` (`moodle | student`) on `Assignment`, `Project`, `Exam`; all mock items `moodle`, everything created in the app `student`. `Project.estimatedHours` added (0 = not set). "Added by you" badge in the Assignments list, details, Course Details → Upcoming assessments and the search meta line.

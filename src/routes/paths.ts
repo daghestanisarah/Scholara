@@ -13,7 +13,20 @@ export const ROUTES = {
   ASSISTANT: '/assistant',
   MATERIALS: '/materials',
   SETTINGS: '/settings',
+  /** Sign-in pages, outside the app shell (D-031). */
+  LOGIN: '/login',
+  SIGNUP: '/signup',
+  FORGOT_PASSWORD: '/forgot-password',
 } as const
+
+/** Search parameter /login reads the page to return to after signing in from. */
+export const REDIRECT_PARAM = 'redirect'
+
+/** Sign-in page that returns to `redirect` afterwards, e.g. `/login?redirect=%2Fplanner`. */
+export function loginPath(redirect?: string): string {
+  if (!redirect || redirect === ROUTES.OVERVIEW) return ROUTES.LOGIN
+  return `${ROUTES.LOGIN}?${REDIRECT_PARAM}=${encodeURIComponent(redirect)}`
+}
 
 /** URL of one course's detail page, e.g. `/courses/course-cs301`. */
 export function courseDetailPath(courseId: string): string {

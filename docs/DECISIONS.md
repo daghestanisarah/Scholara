@@ -13,6 +13,19 @@ Template:
 
 ---
 
+## D-031: Mock sign-in, sign-up and sign-out; only a session flag is stored (2026-12-09)
+**Decision:** Explicitly requested as a **mock**, replacing CLAUDE.md's "no authentication" default for this feature only.
+- **What it is:** `/login`, `/signup`, `/forgot-password` outside the app shell; every app route requires being signed in. A shared `useAuth` store (`useSyncExternalStore`, like `useTheme`) with `signed_in | signed_out`; only `localStorage['scholara-session'] = '1'` is persisted so a reload keeps the session during development. All calls go through `services/authService.ts`.
+- **What it isn't:** no backend, no accounts, no tokens, no password storage or hashing, not security. Anyone can set the flag; it only decides which screen shows. Sign-in accepts the current mock student's email with any password of 8+ characters; sign-up renames the one mock student (courses and other mock data stay; the photo and preferred name are cleared); the password reset sends nothing.
+- **Guard = two wrapper components** (`RequireAuth` around `AppLayout`, `RedirectIfSignedIn` as the layout route of the sign-in pages), not loaders: the state is synchronous, the components react at once to a change (incl. another tab), and they read clearly in the route tree. They do every auth redirect, so pages never navigate after signing in or out (no race between the store update and a page's `navigate`).
+- **Redirect after sign-in:** `?redirect=` with the exact URL (path + search + hash), validated by `safeRedirectPath` (one leading `/`, not `//` or `/\`, no control characters, same origin after parsing, never a sign-in page) → otherwise the Overview. After an explicit "Sign out" the student goes to plain `/login`.
+- **Privacy rules:** one generic sign-in error ("Email or password is incorrect."); the reset page shows the same confirmation for any email; forms are `method="post"` with `preventDefault`; passwords are never logged, stored or put in a URL; correct `autocomplete` values so password managers work.
+- **Sign-up stays short** (name, email, password, terms): the welcome toast's "Complete your profile" leads to Settings → Profile for the university fields.
+- **Toasts across a navigation:** `queueToast()` in `hooks/useToast.ts` (one-shot, picked up by the next `useToast()`), because a toast action is a function and can't go into router history state.
+**Why:** The app needed real sign-in/sign-up/sign-out screens and a protected shell for the demo, while the backend doesn't exist yet. Keeping everything behind `authService` + `useAuth` means a real backend (httpOnly session cookie + `GET /me`, see ARCHITECTURE → "Replacing the mock auth") replaces two files without touching the pages.
+**Alternatives considered:** A loader with `redirect()` on the app routes (re-runs only on navigation, so a sign-out in another tab wouldn't be noticed until the next click, and it needs its own access to the store); `sessionStorage` (a new tab would start signed out, annoying in development); asking for university and student number on sign-up (duplicates Settings → Profile); persisting the signed-up profile (beyond "only the flag", and every other mock write is in memory too).
+**Known limitation:** after signing up and reloading, the student is still signed in but the profile (and the sign-in email) go back to the demo values, like every other in-memory mock change.
+
 ## D-030: Students manage what they add; Moodle items stay read-only (2026-12-08)
 **Decision:**
 - `Assignment`, `Project` and `Exam` get `source: ItemSource` (`'moodle' | 'student'`, in `types/common.ts`). All mock items are `'moodle'`; everything created in the app is `'student'`. Materials keep their own `MaterialSource`. `Project` also gets `estimatedHours` (0 = not set, like assignments).

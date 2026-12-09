@@ -1,13 +1,15 @@
 import { useEffect, useId, useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { Camera, ChevronDown, UserRound, type LucideIcon } from 'lucide-react'
+import { Camera, ChevronDown, LogOut, UserRound, type LucideIcon } from 'lucide-react'
 import { Avatar } from '@/components/ui/Avatar'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { useDismiss } from '@/hooks/useDismiss'
 import { useTheme } from '@/hooks/useTheme'
+import { queueToast } from '@/hooks/useToast'
 import { cn } from '@/lib/cn'
 import { academicYearLabel, displayFullName } from '@/lib/student'
 import { THEME_OPTIONS } from '@/lib/theme'
+import { signOut } from '@/services/authService'
 import { SETTINGS_ANCHOR, settingsPath } from '@/routes/paths'
 import type { Student } from '@/types'
 
@@ -45,6 +47,13 @@ export function ProfileMenu({ student, open, onOpenChange }: ProfileMenuProps) {
 
   const fullName = displayFullName(student)
   const close = () => onOpenChange(false)
+  // No confirmation. RequireAuth then opens /login, which shows the toast; leaving the app shell
+  // also resets the per-session UI (bell, search, drawer).
+  const handleSignOut = () => {
+    close()
+    queueToast({ tone: 'success', message: 'You’ve signed out.' })
+    void signOut()
+  }
   const details: { label: string; value: string }[] = [
     { label: 'Student number', value: student.studentNumber },
     { label: 'University', value: student.university },
@@ -122,6 +131,16 @@ export function ProfileMenu({ student, open, onOpenChange }: ProfileMenuProps) {
           <MenuLink to={settingsPath(SETTINGS_ANCHOR.photo)} icon={Camera} onSelect={close}>
             Change photo
           </MenuLink>
+          <div className="mt-1.5 border-t border-line pt-1.5">
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="flex h-9 w-full items-center gap-2.5 rounded-control px-2.5 text-sm text-ink transition-colors hover:bg-canvas"
+            >
+              <LogOut aria-hidden="true" className="size-4 text-ink-muted" />
+              Sign out
+            </button>
+          </div>
         </div>
       )}
     </div>
