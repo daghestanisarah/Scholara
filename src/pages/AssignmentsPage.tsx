@@ -33,13 +33,17 @@ import { useSearchQueryParam } from '@/hooks/useSearchQueryParam'
 import { useToast } from '@/hooks/useToast'
 import { linkedSessionsText, pluralize } from '@/lib/academics'
 import { NAV } from '@/routes/navigation'
-import { ASSIGNMENTS_ITEM_PARAM } from '@/routes/paths'
+import { ASSIGNMENTS_ITEM_PARAM, ASSIGNMENTS_TAB_PARAM } from '@/routes/paths'
 
 /** Assignments: every assignment, project and exam, with filters, details and an Add form. */
 export default function AssignmentsPage() {
   const now = useNow()
   const { data, error, addItem, editItem, deleteItem, setTaskStatus } = useAssignmentsData()
-  const [tab, setTab] = useState<AssessmentTab>('all')
+  // `?tab=overdue` (the Overview's "+N more overdue") opens on that tab; read once when the page opens
+  const [tab, setTab] = useState<AssessmentTab>(() => {
+    const linkedTab = new URLSearchParams(window.location.search).get(ASSIGNMENTS_TAB_PARAM)
+    return ASSESSMENT_TABS.find((option) => option === linkedTab) ?? 'all'
+  })
   const [filters, setFilters] = useState<AssessmentFilters>(NO_FILTERS)
   // Opened from the top-bar search's "See all" (`?q=`): search for it on the All tab, no other filters
   useSearchQueryParam((linkedQuery) => {

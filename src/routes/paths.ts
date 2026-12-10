@@ -57,6 +57,14 @@ export function assignmentDetailsPath(itemId: string): string {
   return `${ROUTES.ASSIGNMENTS}?${ASSIGNMENTS_ITEM_PARAM}=${encodeURIComponent(itemId)}`
 }
 
+/** Search parameter Assignments opens a status tab from, e.g. the Overview's "+1 more overdue". */
+export const ASSIGNMENTS_TAB_PARAM = 'tab'
+
+/** Assignments opened on one status tab, e.g. `/assignments?tab=overdue`. */
+export function assignmentsTabPath(tab: 'all' | 'upcoming' | 'overdue' | 'completed'): string {
+  return `${ROUTES.ASSIGNMENTS}?${ASSIGNMENTS_TAB_PARAM}=${tab}`
+}
+
 /** Settings section anchors other places link to (e.g. `/settings#settings-notifications`). */
 export const SETTINGS_ANCHOR = {
   profile: 'settings-profile',

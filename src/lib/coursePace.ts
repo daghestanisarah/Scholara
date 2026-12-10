@@ -14,6 +14,22 @@ export const PACE_STATUS_LABEL: Record<PaceStatus, string> = {
   on_track: 'On track',
 }
 
+/** From this hour (local time) "today" is nearly over, so "Start today" reads "Start tomorrow". */
+export const PACE_LATE_HOUR = 20
+
+/** "today", or "tomorrow" from 20:00: the day a study session can still realistically happen. */
+export function paceSessionDay(now: Date): 'today' | 'tomorrow' {
+  return now.getHours() >= PACE_LATE_HOUR ? 'tomorrow' : 'today'
+}
+
+/**
+ * The label students see for a status at this moment. Same status, tone and rule all day; only the
+ * wording of "Start today" changes late in the evening. Every page that shows pace uses this.
+ */
+export function paceStatusLabel(status: PaceStatus, now: Date): string {
+  return status === 'at_risk' ? `Start ${paceSessionDay(now)}` : PACE_STATUS_LABEL[status]
+}
+
 /**
  * How each status is shown, the same on the Overview, My Courses and Course Details (D-032):
  * On track = quiet muted text (no badge), Needs time = neutral badge, Start today = warning badge.

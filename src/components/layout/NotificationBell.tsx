@@ -38,6 +38,9 @@ export function NotificationBell({ open, onOpenChange }: NotificationBellProps) 
   const wasOpen = useRef(false)
   useEffect(() => {
     if (wasOpen.current && !open && document.activeElement === document.body) buttonRef.current?.focus()
+    // Opened from elsewhere on the page (the Overview's "N more in notifications"): move focus to the
+    // bell, so Tab continues into the panel and Escape closes it
+    if (!wasOpen.current && open && !containerRef.current?.contains(document.activeElement)) buttonRef.current?.focus()
     wasOpen.current = open
   }, [open])
 

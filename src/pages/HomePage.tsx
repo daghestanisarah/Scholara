@@ -1,10 +1,12 @@
 import { useMemo } from 'react'
+import { useLocation } from 'react-router-dom'
 import { CircleAlert } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Card } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Toast } from '@/components/ui/Toast'
-import { CourseWeekCard } from '@/features/overview/CourseWeekCard'
+import { CoursePaceCard } from '@/features/overview/CoursePaceCard'
+import { FocusCard } from '@/features/overview/FocusCard'
 import { NextExamCard } from '@/features/overview/NextExamCard'
 import { OverviewSkeleton } from '@/features/overview/OverviewSkeleton'
 import { OVERVIEW_GRID } from '@/features/overview/overviewLayout'
@@ -12,30 +14,41 @@ import {
   buildCourseLookup,
   buildOverviewSubtitle,
   selectCourseWeek,
-  selectLatestNotifications,
+  selectFocusItems,
   selectStudyPlan,
+  selectUnreadReminders,
   selectUpcomingDeadlines,
   selectUpcomingExams,
+  selectWeekTimeline,
   statusWhenNotCompleted,
+  type FocusItem,
 } from '@/features/overview/overviewSelectors'
 import { RemindersCard } from '@/features/overview/RemindersCard'
 import { StudyPlanCard } from '@/features/overview/StudyPlanCard'
 import { useOverviewData } from '@/features/overview/useOverviewData'
-import { useNotifications } from '@/hooks/useNotifications'
+import { WeekTimeline } from '@/features/overview/WeekTimeline'
+import {
+  markNotificationAsRead,
+  markNotificationAsUnread,
+  unreadOverdueNotificationIds,
+  useNotifications,
+} from '@/hooks/useNotifications'
 import { useNow } from '@/hooks/useNow'
 import { useToast } from '@/hooks/useToast'
+import { setTopbarPopover } from '@/hooks/useTopbarPopover'
 import { formatLongDate, getGreeting } from '@/lib/dates'
 import { displayFirstName } from '@/lib/student'
 import type { StudySession } from '@/types'
 
-/** Overview (dashboard): the student's day at a glance. Layout: see overviewLayout.ts. */
+/** Overview (dashboard): the student's week at a glance (D-033). Layout: see overviewLayout.ts. */
 export default function HomePage() {
   const now = useNow()
-  const { toast, dismissToast } = useToast() // e.g. the welcome toast after signing up
-  const { data, error, setSessionStatus } = useOverviewData()
+  const location = useLocation()
+  const { toast, showToast, dismissToast } = useToast() // welcome toast after signing up; "Marked as submitted"
+  const { data, error, setSessionStatus, setTaskStatus } = useOverviewData()
   // Shared with the bell: reading one anywhere, or switching a type off in Settings, updates both
   const { notifications, unreadCount, loaded: notificationsLoaded } = useNotifications()
-  const latestNotifications = useMemo(() => selectLatestNotifications(notifications), [notifications])
+  const reminders = useMemo(() => selectUnreadReminders(notifications), [notifications])
 
   const view = useMemo(() => {
     if (!data) return null
@@ -43,6 +56,8 @@ export default function HomePage() {
     const allDeadlines = selectUpcomingDeadlines(data.assignments, data.projects, now, Infinity)
     return {
       courses,
+      focus: selectFocusItems(data.assignments, data.projects, now),
+      timeline: selectWeekTimeline(data.sessions, data.assignments, data.projects, data.exams, now),
       plan: selectStudyPlan(data.sessions, now),
       exams: selectUpcomingExams(data.exams, now),
       subtitle: buildOverviewSubtitle(data.sessions, allDeadlines, now),
@@ -65,6 +80,37 @@ export default function HomePage() {
       session.status === 'completed' ? statusWhenNotCompleted(session, now) : 'completed',
     )
 
+  /**
+   * Focus card → "Mark as submitted": saves the status, marks the item's overdue alert as read (so the
+   * bell's count drops) and offers Undo, which restores both (same toast + Undo pattern as the planner).
+   */
+  const markSubmitted = async (item: FocusItem) => {
+    const previous = item.status
+    if (previous === 'graded') return // never the case for overdue (open) work; narrows the type
+    const alertIds = unreadOverdueNotificationIds(item.id)
+    if (!(await setTaskStatus(item.kind, item.id, 'submitted'))) {
+      showToast({ tone: 'danger', message: `“${item.title}” could not be marked as submitted. Please try again.` })
+      return
+    }
+    alertIds.forEach((id) => void markNotificationAsRead(id))
+
+    const undo = async () => {
+      if (await setTaskStatus(item.kind, item.id, previous)) {
+        alertIds.forEach((id) => void markNotificationAsUnread(id))
+        showToast({ tone: 'success', message: 'Change undone.' })
+      } else {
+        showToast({ tone: 'danger', message: 'The change could not be undone. Please try again.' })
+      }
+    }
+    showToast({
+      tone: 'success',
+      message: `Marked “${item.title}” as submitted.`,
+      action: { label: 'Undo', onClick: () => void undo() },
+    })
+  }
+
+  const [focusItem, ...otherOverdue] = view.focus
+  const openNotifications = () => setTopbarPopover({ name: 'notifications', locationKey: location.key })
 
   return (
     <>
@@ -76,7 +122,18 @@ export default function HomePage() {
       />
 
       <div className={OVERVIEW_GRID.grid}>
-        {/* Row 2 */}
+        {focusItem && (
+          <FocusCard
+            item={focusItem}
+            course={view.courses.get(focusItem.courseId)}
+            moreCount={otherOverdue.length}
+            onMarkSubmitted={(item) => void markSubmitted(item)}
+            className={OVERVIEW_GRID.full}
+          />
+        )}
+
+        <WeekTimeline timeline={view.timeline} courses={view.courses} className={OVERVIEW_GRID.full} />
+
         <StudyPlanCard
           plan={view.plan}
           courses={view.courses}
@@ -86,18 +143,18 @@ export default function HomePage() {
         />
         <NextExamCard exams={view.exams} courses={view.courses} className={OVERVIEW_GRID.narrow} />
 
-        {/* Row 3: one full-width card */}
-        <CourseWeekCard items={view.courseWeek} className={OVERVIEW_GRID.full} />
+        <CoursePaceCard items={view.courseWeek} className={OVERVIEW_GRID.full} />
 
-        {/* Row 4 */}
-        <RemindersCard
-          notifications={latestNotifications}
-          loaded={notificationsLoaded}
-          unreadCount={unreadCount}
-          courses={view.courses}
-          now={now}
-          className={OVERVIEW_GRID.full}
-        />
+        {notificationsLoaded && reminders.length > 0 && (
+          <RemindersCard
+            reminders={reminders}
+            moreCount={Math.max(0, unreadCount - reminders.length)}
+            courses={view.courses}
+            now={now}
+            onOpenNotifications={openNotifications}
+            className={OVERVIEW_GRID.full}
+          />
+        )}
       </div>
 
       <Toast toast={toast} onDismiss={dismissToast} />

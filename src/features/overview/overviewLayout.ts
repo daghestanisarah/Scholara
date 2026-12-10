@@ -1,8 +1,7 @@
 /**
- * Overview grid (from the reference layout):
- * Row 2 = wide left card (3/5) + narrow right card (2/5) from `lg`;
- * Row 3 (This week by course) and Row 4 span the full width.
- * Below `lg`, every card stacks in source order.
+ * Overview grid (D-033), top to bottom: focus card (only when something is overdue) → This week →
+ * Today's plan (wide, 3/5) + Next exam (narrow, 2/5) from `lg` → Course pace → Latest reminders.
+ * Everything except the two columns spans the full width. Below `lg`, cards stack in source order.
  */
 export const OVERVIEW_GRID = {
   grid: 'grid grid-cols-1 gap-4 lg:grid-cols-5 lg:gap-6',

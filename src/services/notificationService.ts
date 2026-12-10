@@ -16,6 +16,14 @@ export function markNotificationRead(id: ID): Promise<AppNotification> {
   return mockResponse(notification)
 }
 
+/** Marks one notification as unread again (e.g. Undo). Mock: in memory until reload. Later: a PATCH request. */
+export function markNotificationUnread(id: ID): Promise<AppNotification> {
+  const notification = mockNotifications.find((item) => item.id === id)
+  if (!notification) return Promise.reject(new Error(`Notification ${id} not found`))
+  notification.read = false
+  return mockResponse(notification)
+}
+
 /** Marks every notification as read. Mock: in memory until reload. */
 export function markAllNotificationsRead(): Promise<void> {
   mockNotifications.forEach((notification) => {

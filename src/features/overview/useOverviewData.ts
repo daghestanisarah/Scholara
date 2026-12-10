@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import { getAssignments } from '@/services/assignmentService'
+import { getAssignments, updateAssignmentStatus } from '@/services/assignmentService'
 import { getCourses } from '@/services/courseService'
 import { getExams } from '@/services/examService'
-import { getProjects } from '@/services/projectService'
+import { getProjects, updateProjectStatus } from '@/services/projectService'
 import { getCurrentStudent } from '@/services/studentService'
 import { getStudyProgress } from '@/services/studyProgressService'
 import { getStudySessions, updateStudySessionStatus } from '@/services/studySessionService'
@@ -13,6 +13,7 @@ import type {
   ID,
   Project,
   Student,
+  StudentTaskStatus,
   StudyProgress,
   StudySession,
   StudySessionStatus,
@@ -29,8 +30,9 @@ export interface OverviewData {
 }
 
 /**
- * Loads everything the Overview needs through the service layer (in parallel)
- * and exposes the one write action on this page: changing a session's status.
+ * Loads everything the Overview needs through the service layer (in parallel) and exposes the
+ * page's write actions: a session's status (Today's plan) and an assignment's or project's status
+ * (the focus card's "Mark as submitted" and its Undo).
  */
 export function useOverviewData() {
   const [data, setData] = useState<OverviewData | null>(null)
@@ -83,5 +85,39 @@ export function useOverviewData() {
     }
   }, [])
 
-  return { data, error, setSessionStatus }
+  /**
+   * Optimistically changes an assignment's or project's status, then saves. Resolves to false (and
+   * reverts) if saving fails, so the caller can show an error instead of a success toast.
+   */
+  const setTaskStatus = useCallback(
+    async (kind: 'assignment' | 'project', id: ID, status: StudentTaskStatus): Promise<boolean> => {
+      let previous: StudentTaskStatus | undefined
+      const key = kind === 'assignment' ? 'assignments' : 'projects'
+      const apply = (next: StudentTaskStatus) =>
+        setData((current) => {
+          if (!current) return current
+          const tasks = current[key] as (Assignment | Project)[]
+          return {
+            ...current,
+            [key]: tasks.map((task) => {
+              if (task.id !== id) return task
+              if (task.status !== 'graded') previous ??= task.status
+              return { ...task, status: next }
+            }),
+          }
+        })
+
+      apply(status)
+      try {
+        await (kind === 'assignment' ? updateAssignmentStatus(id, status) : updateProjectStatus(id, status))
+        return true
+      } catch {
+        if (previous) apply(previous)
+        return false
+      }
+    },
+    [],
+  )
+
+  return { data, error, setSessionStatus, setTaskStatus }
 }

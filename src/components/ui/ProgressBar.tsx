@@ -23,11 +23,13 @@ export interface ProgressBarProps {
    * It is independent of `value`. Describe it in `valueText` for screen readers.
    */
   marker?: number
+  /** "md" = 8px (default); "sm" = 6px for compact rows (e.g. the Overview's course pace). */
+  size?: 'sm' | 'md'
   className?: string
 }
 
 /** Thin horizontal progress bar on a light-navy track, with an optional target marker. */
-export function ProgressBar({ value, label, valueText, tone = 'primary', marker, className }: ProgressBarProps) {
+export function ProgressBar({ value, label, valueText, tone = 'primary', marker, size = 'md', className }: ProgressBarProps) {
   const clamped = clampPercent(value)
 
   return (
@@ -38,7 +40,7 @@ export function ProgressBar({ value, label, valueText, tone = 'primary', marker,
       aria-valuemax={100}
       aria-valuenow={clamped}
       aria-valuetext={valueText}
-      className={cn('relative h-2 w-full rounded-full bg-primary-50', className)}
+      className={cn('relative w-full rounded-full bg-primary-50', size === 'sm' ? 'h-1.5' : 'h-2', className)}
     >
       {/* overflow-hidden lives on this inner track so the marker can stick out above and below */}
       <div className="h-full w-full overflow-hidden rounded-full">

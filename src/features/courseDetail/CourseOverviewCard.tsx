@@ -22,7 +22,7 @@ function statusExplanation(item: CourseWeekItem): string {
   if (item.hoursDone >= expected || expected < 0.1) parts.push('You’re on pace.')
   else parts.push(`About ${formatHours(expected)} h by today keeps you on pace.`)
   if (item.nextDeadline?.overdue) parts.push(`${item.nextDeadline.title} is overdue. Submitting it comes first.`)
-  else if (item.status === 'at_risk') parts.push('A deadline is coming up, so a session today helps.')
+  else if (item.status === 'at_risk') parts.push(`A deadline is coming up, so a session ${item.sessionDay} helps.`)
   return parts.join(' ')
 }
 
@@ -110,7 +110,7 @@ export function CourseOverviewCard({ course, item, className }: CourseOverviewCa
           <section className="p-5 sm:p-6 md:pt-7">
             <p className="text-sm font-medium text-ink-muted">Status this week</p>
             <div className="mt-3">
-              <PaceStatusTag status={item.status} />
+              <PaceStatusTag status={item.status} label={item.statusLabel} />
             </div>
             <p className="mt-3 text-sm text-ink-muted">{statusExplanation(item)}</p>
           </section>

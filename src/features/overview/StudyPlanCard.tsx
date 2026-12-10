@@ -1,9 +1,10 @@
 import { CalendarClock, CalendarX, Check, Clock } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
-import { Card, CardHeader } from '@/components/ui/Card'
+import { Card } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { ProgressRing } from '@/components/ui/ProgressRing'
 import { TextLink } from '@/components/ui/TextLink'
-import { formatHours } from '@/lib/academics'
+import { formatHours, toPercent } from '@/lib/academics'
 import { cn } from '@/lib/cn'
 import { formatTime, formatWeekday } from '@/lib/dates'
 import { ROUTES } from '@/routes/paths'
@@ -23,21 +24,31 @@ interface StudyPlanCardProps {
   className?: string
 }
 
-/** Row 2, left: today's sessions with a completion toggle (light-navy brand card). */
+/**
+ * Today's sessions with a completion toggle (light-navy brand card). A small decorative ring next to
+ * the title shows today's progress; the text beside it ("1 of 2 done") carries the meaning (D-033).
+ */
 export function StudyPlanCard({ plan, courses, now, onToggleCompleted, className }: StudyPlanCardProps) {
   const completedToday = plan.today.filter((session) => session.status === 'completed').length
-  const description =
-    plan.today.length > 0
-      ? `${completedToday} of ${plan.today.length} completed today`
-      : 'No study sessions scheduled for today'
+  const hasToday = plan.today.length > 0
 
   return (
     <Card tone="brand" className={className}>
-      <CardHeader
-        title="Today’s study plan"
-        description={description}
-        action={<TextLink to={ROUTES.PLANNER}>Open planner</TextLink>}
-      />
+      {/* Same layout as CardHeader, with the ring before the title */}
+      <div className="mb-4 flex items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-3">
+          {hasToday && <ProgressRing value={toPercent(completedToday, plan.today.length)} />}
+          <div className="min-w-0">
+            <h3 className="text-h3 text-ink">Today’s study plan</h3>
+            <p className="mt-0.5 text-sm text-ink-muted">
+              {hasToday ? `${completedToday} of ${plan.today.length} done` : 'No study sessions scheduled for today'}
+            </p>
+          </div>
+        </div>
+        <div className="shrink-0">
+          <TextLink to={ROUTES.PLANNER}>Open planner</TextLink>
+        </div>
+      </div>
 
       {plan.today.length === 0 && plan.comingUp.length === 0 ? (
         <EmptyState

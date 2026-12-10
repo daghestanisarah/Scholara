@@ -7,7 +7,6 @@ import { PaceStatusTag } from '@/features/overview/PaceStatusTag'
 import { COUNTDOWN_TEXT_CLASS, countdownTone, formatHours } from '@/lib/academics'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
 import { cn } from '@/lib/cn'
-import { PACE_STATUS_LABEL } from '@/lib/coursePace'
 import { formatDueIn, formatShortDate } from '@/lib/dates'
 import { courseDetailPath } from '@/routes/paths'
 
@@ -27,7 +26,7 @@ export function CourseCard({ item }: { item: CourseWeekItem }) {
     <Link
       to={courseDetailPath(course.id)}
       // Short summary for screen readers instead of reading every piece of the card
-      aria-label={`${course.code} ${course.title}. ${PACE_STATUS_LABEL[status]}: ${hoursText} this week. Next: ${deadlineText}.`}
+      aria-label={`${course.code} ${course.title}. ${item.statusLabel}: ${hoursText} this week. Next: ${deadlineText}.`}
       className="group block h-full rounded-card"
     >
       <Card
@@ -60,7 +59,7 @@ export function CourseCard({ item }: { item: CourseWeekItem }) {
           <div className="mt-6">
             <div className="mb-2 flex items-center justify-between gap-3">
               <p className="text-sm font-medium text-ink">This week</p>
-              <PaceStatusTag status={status} />
+              <PaceStatusTag status={status} label={item.statusLabel} />
             </div>
             <ProgressBar
               value={item.actualPercent}

@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
-import { getNotifications, markAllNotificationsRead, markNotificationRead } from '@/services/notificationService'
+import {
+  getNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+  markNotificationUnread,
+} from '@/services/notificationService'
 import {
   getNotificationSettings,
   updateNotificationSettings,
@@ -76,6 +81,28 @@ export async function markNotificationAsRead(id: ID) {
   } catch {
     setRead([id], false)
   }
+}
+
+/** Marks one notification unread again everywhere, e.g. when an action is undone (reverts if saving fails). */
+export async function markNotificationAsUnread(id: ID) {
+  const wasRead = state.notifications?.some((notification) => notification.id === id && notification.read)
+  if (!wasRead) return
+  setRead([id], false)
+  try {
+    await markNotificationUnread(id)
+  } catch {
+    setRead([id], true)
+  }
+}
+
+/**
+ * The unread "overdue" notifications about one item (e.g. after it was marked as submitted), or [].
+ * Read from the store directly, so it works before or after the store has loaded.
+ */
+export function unreadOverdueNotificationIds(itemId: ID): ID[] {
+  return (state.notifications ?? [])
+    .filter((notification) => notification.type === 'overdue' && !notification.read && notification.relatedTo?.id === itemId)
+    .map((notification) => notification.id)
 }
 
 /** Marks every notification read (reverts if saving fails). */

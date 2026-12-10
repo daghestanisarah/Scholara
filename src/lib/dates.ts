@@ -82,6 +82,11 @@ export function formatDate(value: ISODateString | Date): string {
   return toDate(value).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
+/** "Wednesday 9 December" */
+export function formatWeekdayDayMonth(value: ISODateString | Date): string {
+  return toDate(value).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' })
+}
+
 /** "Mon" */
 export function formatWeekday(value: ISODateString | Date): string {
   return toDate(value).toLocaleDateString(LOCALE, { weekday: 'short' })

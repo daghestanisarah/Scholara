@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## D-033: Overview redesign: one focus, one picture of the week, less reading (2026-12-10)
+**Decision:** The Overview keeps the same data and features but is reorganised (approved by the project owner):
+- **Order:** greeting → **focus card** (only while something is overdue) → **This week** timeline → Today's plan + Next exam → **Course pace** → **Latest reminders** (only while something is unread).
+- **What moved where:** overdue work moved from a red deadline line in the course rows to one amber focus card (oldest item, "Open", "Mark as submitted" with Undo, "+N more overdue" → `/assignments?tab=overdue`). Per-course deadlines moved to the timeline (markers per day). "This week by course" became the compact "Course pace" (top 3 at risk, expand in place, no deadline line). Reminders shrank to the 3 newest unread, without overdue alerts (the focus card already shows them; they stay red in the bell).
+- **Mark as submitted** uses the existing status services through a new optimistic `setTaskStatus` in `useOverviewData`, marks the item's unread "overdue" notification read (the bell count drops), and Undo restores both (new `markNotificationAsUnread`). The toast reuses `Toast` + `useToast` with an Undo action, like the planner.
+- **Shared top-bar popover store** (`hooks/useTopbarPopover.ts`, `useSyncExternalStore` like `useAuth`/`useTheme`): the open popover moved out of `Topbar`'s local state so the reminders card's "N more in notifications" can open the bell panel. The bell moves focus to itself when opened from elsewhere.
+- **Late-evening wording:** from 20:00 "Start today" reads "Start tomorrow" (`paceStatusLabel`, label only). It is computed once in `selectCourseWeek` (`statusLabel`, `sessionDay`), so the Overview, My Courses and Course Details always agree.
+- **Subtitle** follows today's progress ("1 of 2 study sessions done, about 1 hour to go.", "You finished both study sessions today.").
+- Charts are plain SVG/CSS (`WeekTimeline`, `ProgressRing`); no new dependency. `ProgressBar` gained `size="sm"`; `buttonClasses()` lets a `Link` look like a button.
+**Why:** The old page was 2.1 screens at 1440×900 (3.2 at 1265×593) and answered "what now?" only after reading every card. Now: 1.65 screens (2.5 at 1265×593, 2.6 on phones), no red on the Overview, and amber only for the focus card, "Start today" and missed-session dots. The ~1.3-screen target wasn't reached because Today's plan keeps its "Coming up" rows unchanged (as requested).
+**Alternatives considered:** Course pace in the right column (leaves a gap under the shorter Today's plan); a chart library for the timeline (a dependency for 7 bars); deriving notifications from assignment status (a data-model change; marking the related alert read is enough for the mock); amber deadline markers for today/tomorrow (kept course accents so amber stays rare).
+
 ## D-032: Calmer screens: a colour budget, neutral complexity, softer pace status (2026-12-09)
 **Decision:** Status colours are now rationed so they keep their meaning (approved by the project owner).
 - **Colour budget:** red = overdue, form errors, destructive actions, failed saves. Amber = anything due today or tomorrow (exams included), missed sessions, "Start today". Green = completed/submitted/graded and success toasts. Everything else neutral. One signal per fact: overdue rows keep their red countdown and drop the red "Overdue" badge.

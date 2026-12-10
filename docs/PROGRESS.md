@@ -4,7 +4,7 @@ Update this file after completing each major task. Newest entries at the top of 
 
 ## Current status
 
-**Phase:** Calmer screens (D-032): colour budget, neutral complexity, softer pace status, light-mode contrast fixed → waiting for instructions.
+**Phase:** Overview redesign (D-033): focus card, week timeline, compact course pace and reminders → waiting for instructions.
 
 ## Next up
 
@@ -28,9 +28,35 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] Replace the default favicon once an icon-only logo file exists
 - [ ] `components/layout/PlaceholderPage.tsx` is unused now that every route is built; delete it if no new placeholder pages are planned (not deleted without approval)
 - [ ] Notification follow-ups (suggestions): real-time arrival (needs a backend), "mark as unread", notifications for student-added items
+- [ ] **Study Planner at 375px overflows the page by 2px on some days** (found by the light/dark sweep on Thu 10 Dec; the same 2px on the previous commit, so not caused by D-033; it passed on Wed 9 Dec). Probably the "Thu (today)" header label in the calendar grid. Not changed (another page)
+- [ ] Overview height: 1.65 screens at 1440×900 (target was ~1.3). The rest is mostly Today's plan's "Coming up" rows, kept unchanged as requested; showing them only when today has no sessions would bring it to about 1.4
 - [ ] Colour-budget follow-ups (D-032, suggestions, not changed): the Assignments "Due soon" tile counts items due within **3** days but is amber (the budget's amber means today/tomorrow); either count today/tomorrow only or keep the tile neutral. The bell's unread dot is red although unread isn't overdue; navy would fit the budget. Deadline-reminder tiles could follow the countdown once notifications carry a due date
 
 ## Done
+
+### 2026-12-10: Overview redesign (D-033)
+- **New order:** greeting → **focus card** (only while something is overdue) → **This week** timeline → Today's plan + Next exam → **Course pace** → **Latest reminders** (only while something is unread).
+- **Focus card:** the oldest overdue item in amber ("CS315 · Due yesterday · About 3 h of work"), secondary "Open" (details via `itemPath`) and "Mark as submitted" (success toast with Undo; also marks its overdue alert read, Undo restores both), "+N more overdue" → Assignments on the Overdue tab (new `?tab=` param).
+- **This week:** 7 day columns (studied solid, planned dashed, deadline markers with course accents, exams as a cap, missed-session dot, today highlighted), each a link to the planner with a full sentence for screen readers.
+- **Today's plan:** progress ring + "0 of 2 done". **Next exam:** compact. **Course pace:** top 3 at risk, expand in place, labels only when not On track, "All 5 courses are on pace this week." when calm. **Reminders:** 3 newest unread, no overdue alerts, "N more in notifications" opens the bell (shared top-bar popover store).
+- **Wording:** the subtitle follows today's progress ("1 of 2 study sessions done, about 1 hour to go.", "You finished both study sessions today."); "Start today" reads "Start tomorrow" from 20:00 on every page (one helper).
+- **Measured** (clock frozen at Wed 9 Dec 09:00):
+
+  | Viewport | Before | After |
+  |---|---|---|
+  | 1440×900 | 1861 px = 2.07 screens | 1489 px = 1.65 screens |
+  | 1265×593 | 1881 px = 3.17 screens | 1489 px = 2.51 screens |
+  | 1024×768 | — | 1529 px = 1.99 screens |
+  | 375×812 | 2556 px = 3.15 screens | 2080 px = 2.56 screens |
+
+  | Overview colours | Red | Amber |
+  |---|---|---|
+  | Before (after D-032) | 2 | 3 |
+  | After | **0** | 4 (focus card, "Start today" ×2, Tuesday's missed-session dot) |
+- **Verified:** `npm run lint`, `npm run build`.
+  - New Overview suite **88/88**, three runs in a row: focus card (content, amber only, Open → details, Mark as submitted by keyboard → card gone, subtitle "Nothing overdue…", bell 5 → 4, service status; Undo restores all; two overdue → oldest first + "+1 more overdue" → Assignments Overdue tab; no overdue → no card); timeline (all 7 day sentences, Thu CS360 / Fri CS301 / Sat MATH250 / Sun CS340, SQL Lab on Tuesday, today highlight, missed dot, bar scale, totals = planner's Planned 17 h / Completed 4 h, keyboard focus + Enter → planner); course pace (risk order, keyboard expand/collapse, all-on-track line after completing the week's sessions); reminders (3 unread, "2 more" opens the bell with focus, hidden when all read); subtitle progress wording; "Start tomorrow" at 21:00 and "Start today" at 09:00 on the Overview, My Courses and Course Details; no red, 4 amber; light/dark × 1440/1024/375 without overflow; at 1024 Next exam's title, date, location, duration and "Then" line each fit on one line; no console errors.
+  - Regression: D-032 calm suite 43/43, pace agreement at four times ALL PASS, bell 147/147 (updated for the new reminders card), light/dark sweep 213/215 (the 2 failures are the existing planner 375px overflow above, identical on the previous commit), manage 98/98, search 138/138 (twice), Settings 112/112, deep links 39/39, auth 76/76, planner Undo passed.
+  - **Search suite timing (checked, no app change):** its 375px "/" check failed intermittently. In headless Chrome, the details dialog can take 0.7–8 s to close after Escape (React 19 runs the close effect after a paint, the same quirk as the deep-link check), and "/" is deliberately ignored while a dialog is open. Measured on the previous commit and on this change with the same result; a bisect showed the Overview's extra code only shifts that timing. The suite now waits for the dialog to close before pressing "/".
 
 ### 2026-12-09: Calmer screens (D-032)
 - **Colour budget:** red only for overdue, form errors, destructive actions, failed saves; amber only for due today/tomorrow (exams included), missed sessions and "Start today"; green only for completed/submitted/graded and success toasts; everything else neutral. One signal per fact: overdue rows (Assignments, details modal, Course Details) keep the red countdown and drop the red "Overdue" badge. One countdown rule (`countdownTone`) everywhere.

@@ -8,6 +8,7 @@ import { SIDEBAR_ID } from '@/components/layout/Sidebar'
 import { SearchCombobox } from '@/features/search/SearchCombobox'
 import { useSearchShortcut } from '@/features/search/useSearchShortcut'
 import { useActiveNavItem } from '@/hooks/useActiveNavItem'
+import { setTopbarPopover, useTopbarPopover, type TopbarPopover } from '@/hooks/useTopbarPopover'
 import { ROUTES } from '@/routes/paths'
 import type { Student } from '@/types'
 
@@ -17,24 +18,21 @@ interface TopbarProps {
   student: Student | null
 }
 
-/** The desktop and the mobile search each have their own dropdown. */
-type Popover = 'notifications' | 'profile' | 'search-desktop' | 'search-mobile'
-
 /** Sticky top bar: breadcrumb, search, notifications and profile. */
 export function Topbar({ onOpenMenu, menuOpen, student }: TopbarProps) {
   const activeItem = useActiveNavItem()
   const location = useLocation()
   // Only one popover at a time. It belongs to the page it was opened on, so any navigation closes it.
-  const [popover, setPopover] = useState<{ name: Popover; locationKey: string } | null>(null)
-  const openPopover = popover?.locationKey === location.key ? popover.name : null
-  const setOpen = (name: Popover) => (open: boolean) =>
-    setPopover(open ? { name, locationKey: location.key } : null)
+  // Shared store, so a page can open one too (the Overview's "N more in notifications").
+  const openPopover = useTopbarPopover(location.key)
+  const setOpen = (name: TopbarPopover) => (open: boolean) =>
+    setTopbarPopover(open ? { name, locationKey: location.key } : null)
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
   const desktopSearchRef = useRef<HTMLInputElement>(null)
   const mobileSearchRef = useRef<HTMLInputElement>(null)
 
   const toggleMobileSearch = () => {
-    if (mobileSearchOpen && openPopover === 'search-mobile') setPopover(null)
+    if (mobileSearchOpen && openPopover === 'search-mobile') setTopbarPopover(null)
     setMobileSearchOpen(!mobileSearchOpen)
   }
 

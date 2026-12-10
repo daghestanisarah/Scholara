@@ -15,7 +15,7 @@ interface NextExamCardProps {
   className?: string
 }
 
-/** Row 2, right: countdown to the next exam, plus the one after it. */
+/** Next to Today's plan: countdown to the next exam, plus the one after it (compact, D-033). */
 export function NextExamCard({ exams, courses, className }: NextExamCardProps) {
   const [next, following] = exams
 
@@ -34,13 +34,13 @@ export function NextExamCard({ exams, courses, className }: NextExamCardProps) {
         <>
           <Countdown days={next.daysRemaining} />
 
-          <div className="mt-5">
+          <div className="mt-3">
             <p className="text-xs font-medium text-primary-600">{courses.get(next.exam.courseId)?.code}</p>
             <p className="text-h3 text-ink">{courses.get(next.exam.courseId)?.title ?? 'Unknown course'}</p>
             <p className="text-ink-muted">{next.exam.title}</p>
           </div>
 
-          <ul className="mt-4 space-y-1.5 text-sm text-ink">
+          <ul className="mt-3 space-y-1 text-sm text-ink">
             <ExamDetail icon={<CalendarDays className="size-4" />}>
               {formatShortDate(next.exam.date)} · {formatTime(next.exam.date)}
             </ExamDetail>
@@ -49,7 +49,7 @@ export function NextExamCard({ exams, courses, className }: NextExamCardProps) {
           </ul>
 
           {following && (
-            <div className="mt-auto pt-5">
+            <div className="mt-auto pt-4">
               <p className="border-t border-line pt-3 text-xs text-ink-muted">
                 Then:{' '}
                 <span className="font-medium text-ink">
