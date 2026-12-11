@@ -123,7 +123,7 @@ export function ToSchedulePanel({
             </label>
           </div>
         </div>
-        <p className="mt-2 hidden text-xs text-ink-muted xl:block">
+        <p className="mt-2 hidden text-xs text-ink-muted dock:block">
           Drag an item onto the calendar, or use <CalendarPlus aria-hidden="true" className="inline size-3.5" /> to pick
           a time.
         </p>
@@ -136,7 +136,7 @@ export function ToSchedulePanel({
         </p>
       </div>
 
-      <div className="min-h-0 flex-1 xl:max-h-128 xl:overflow-y-auto">
+      <div className="min-h-0 flex-1 dock:max-h-128 dock:overflow-y-auto">
         {groups.length === 0 ? (
           <div className="p-4">
             {filtered ? (

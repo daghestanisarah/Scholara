@@ -1,12 +1,12 @@
 /**
  * Pure functions that turn the planner's data into what the page shows:
- * the "To Schedule" items, the weekly summary and session status rules.
+ * the "To Schedule" items, the weekly summary, the phone day agenda and session status rules.
  * Nothing is invented: every item comes from an existing record.
  */
 import { MATERIAL_TYPE_LABEL } from '@/features/courseDetail/courseDetailSelectors'
 import { ASSIGNMENT_TYPE_LABEL, EXAM_TYPE_LABEL, sessionHours } from '@/features/overview/overviewSelectors'
 import { isOpenTask, isOverdue } from '@/lib/academics'
-import { addDays, formatShortDate } from '@/lib/dates'
+import { addDays, formatShortDate, isSameDay, startOfDay } from '@/lib/dates'
 import type {
   Assignment,
   Complexity,
@@ -24,7 +24,7 @@ import type {
   StudySessionType,
   StudyTask,
 } from '@/types'
-import { DEFAULT_SESSION_MINUTES, MAX_DEFAULT_SESSION_MINUTES, SNAP_MINUTES } from './plannerTime'
+import { DEFAULT_SESSION_MINUTES, MAX_DEFAULT_SESSION_MINUTES, SNAP_MINUTES, dayIndexInWeek } from './plannerTime'
 
 // ── "To Schedule" items ───────────────────────────────────────────────
 
@@ -302,6 +302,39 @@ export function selectWeekSummary(weekSessions: StudySession[]): WeekSummary {
     completedCount: weekSessions.filter((session) => session.status === 'completed').length,
     missedCount: weekSessions.filter((session) => session.status === 'missed').length,
   }
+}
+
+// ── Phone day agenda ──────────────────────────────────────────────────
+
+export interface AgendaDay {
+  date: Date
+  isToday: boolean
+  sessionCount: number
+}
+
+/** The seven day chips: which one is today and how many sessions each day has. */
+export function selectAgendaDays(days: Date[], weekSessions: StudySession[], now: Date): AgendaDay[] {
+  return days.map((date) => ({
+    date,
+    isToday: isSameDay(date, now),
+    sessionCount: weekSessions.filter((session) => isSameDay(session.start, date)).length,
+  }))
+}
+
+/** One day's sessions in time order. */
+export function sessionsOnDay(sessions: StudySession[], day: Date): StudySession[] {
+  return sessions
+    .filter((session) => isSameDay(session.start, day))
+    .sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime())
+}
+
+/**
+ * The day the agenda shows: the student's pick if it is in the shown week,
+ * otherwise today (current week) or the week's Monday (other weeks).
+ */
+export function agendaDay(picked: Date | null, weekStart: Date, now: Date): Date {
+  if (picked && dayIndexInWeek(picked, weekStart) !== -1) return picked
+  return dayIndexInWeek(now, weekStart) !== -1 ? startOfDay(now) : weekStart
 }
 
 // ── Status rules ──────────────────────────────────────────────────────

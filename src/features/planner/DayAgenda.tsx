@@ -1,0 +1,242 @@
+import { CalendarDays, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, ListTodo, Plus, TriangleAlert } from 'lucide-react'
+import { Button } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { pluralize } from '@/lib/academics'
+import { COURSE_ACCENT } from '@/lib/courseAccent'
+import { cn } from '@/lib/cn'
+import { formatDuration, formatTime, isSameDay } from '@/lib/dates'
+import type { Course, ID, StudySession } from '@/types'
+import type { AgendaDay } from './plannerSelectors'
+import { durationMinutes, formatWeekRange } from './plannerTime'
+
+interface DayAgendaProps {
+  weekStart: Date
+  isCurrentWeek: boolean
+  days: AgendaDay[]
+  selectedDay: Date
+  onSelectDay: (day: Date) => void
+  /** The selected day's sessions, in time order. */
+  sessions: StudySession[]
+  courses: Map<ID, Course>
+  overlapIds: Set<ID>
+  onPreviousWeek: () => void
+  onNextWeek: () => void
+  onToday: () => void
+  onSessionOpen: (session: StudySession) => void
+  /** Add a session on the selected day. */
+  onAdd: (day: Date) => void
+  toScheduleCount: number
+  onShowToSchedule: () => void
+}
+
+/**
+ * The planner on phones (below `md`): pick a day from the week, see its sessions as cards.
+ * Tap a card for its details. No drag and drop here; the week grid takes over from `md`.
+ */
+export function DayAgenda({
+  weekStart,
+  isCurrentWeek,
+  days,
+  selectedDay,
+  onSelectDay,
+  sessions,
+  courses,
+  overlapIds,
+  onPreviousWeek,
+  onNextWeek,
+  onToday,
+  onSessionOpen,
+  onAdd,
+  toScheduleCount,
+  onShowToSchedule,
+}: DayAgendaProps) {
+  const dayName = selectedDay.toLocaleDateString('en-GB', { weekday: 'long' })
+  const dayHeading = selectedDay.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+
+  return (
+    <Card padding="none" className="overflow-hidden">
+      {/* Toolbar: same week controls as the week grid */}
+      <div className="flex flex-col gap-3 border-b border-line p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="secondary" size="sm" icon={ChevronLeft} aria-label="Previous week" onClick={onPreviousWeek} />
+          <Button variant="secondary" size="sm" onClick={onToday} aria-pressed={isCurrentWeek}>
+            Today
+          </Button>
+          <Button variant="secondary" size="sm" icon={ChevronRight} aria-label="Next week" onClick={onNextWeek} />
+          <h2 className="ml-1 text-h3 text-ink" aria-live="polite">
+            {formatWeekRange(weekStart)}
+          </h2>
+        </div>
+        <div>
+          <Button variant="secondary" size="sm" icon={ListTodo} onClick={onShowToSchedule}>
+            To schedule · {toScheduleCount}
+          </Button>
+        </div>
+      </div>
+
+      {/* Day chips */}
+      <div role="group" aria-label="Day" className="grid grid-cols-7 gap-1 border-b border-line p-2">
+        {days.map((day) => {
+          const selected = isSameDay(day.date, selectedDay)
+          const label = [
+            day.date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }),
+            day.isToday ? 'today' : null,
+            day.sessionCount === 0 ? 'no sessions' : pluralize(day.sessionCount, 'session'),
+          ]
+            .filter(Boolean)
+            .join(', ')
+          return (
+            <button
+              key={day.date.toISOString()}
+              type="button"
+              aria-pressed={selected}
+              aria-label={label}
+              onClick={() => onSelectDay(day.date)}
+              className={cn(
+                'flex min-w-0 flex-col items-center gap-0.5 rounded-control py-1.5 transition-colors',
+                selected ? 'bg-primary-50 ring-1 ring-primary-200 ring-inset' : 'hover:bg-canvas',
+              )}
+            >
+              <span
+                aria-hidden="true"
+                className={cn('text-xs font-medium', selected || day.isToday ? 'text-primary-700' : 'text-ink-muted')}
+              >
+                {day.date.toLocaleDateString('en-GB', { weekday: 'narrow' })}
+              </span>
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'flex size-7 items-center justify-center rounded-full text-sm font-semibold tabular-nums',
+                  day.isToday ? 'bg-primary-fill text-white' : 'text-ink',
+                )}
+              >
+                {day.date.getDate()}
+              </span>
+              {/* Always takes its space, so chips with and without sessions line up */}
+              <span
+                aria-hidden="true"
+                className={cn('size-1.5 rounded-full', day.sessionCount > 0 ? 'bg-ink-muted' : 'bg-transparent')}
+              />
+            </button>
+          )
+        })}
+      </div>
+
+      {/* Selected day */}
+      <div className="p-4">
+        <h3 className="text-sm font-medium text-ink" aria-live="polite">
+          {dayHeading}
+          <span className="font-normal text-ink-muted">
+            {' · '}
+            {sessions.length === 0 ? 'nothing planned' : pluralize(sessions.length, 'session')}
+          </span>
+        </h3>
+
+        {sessions.length === 0 ? (
+          <>
+            <EmptyState
+              icon={CalendarDays}
+              title={`A free ${dayName}`}
+              description="Plan a study session for this day, or leave it free."
+              className="pb-4"
+            />
+            <div className="flex justify-center">
+              <Button variant="secondary" size="sm" icon={Plus} onClick={() => onAdd(selectedDay)}>
+                Add session
+              </Button>
+            </div>
+          </>
+        ) : (
+          <ul className="mt-3 space-y-2">
+            {sessions.map((session) => (
+              <li key={session.id}>
+                <AgendaSessionCard
+                  session={session}
+                  course={courses.get(session.courseId)}
+                  overlaps={overlapIds.has(session.id)}
+                  onOpen={onSessionOpen}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Card>
+  )
+}
+
+const STATUS_TEXT: Record<StudySession['status'], string> = {
+  planned: 'Planned',
+  completed: 'Completed',
+  missed: 'Missed',
+}
+
+interface AgendaSessionCardProps {
+  session: StudySession
+  course: Course | undefined
+  overlaps: boolean
+  onOpen: (session: StudySession) => void
+}
+
+/** One session in the agenda. Colours follow the budget: green = completed, amber = missed or overlapping. */
+function AgendaSessionCard({ session, course, overlaps, onOpen }: AgendaSessionCardProps) {
+  const accent = course ? COURSE_ACCENT[course.color] : null
+  const code = course?.code ?? 'Course'
+  const timeText = `${formatTime(session.start)}–${formatTime(session.end)}`
+  const completed = session.status === 'completed'
+  const missed = session.status === 'missed'
+  const label = [
+    `${code}: ${session.title}`,
+    `${timeText} (${formatDuration(durationMinutes(session))})`,
+    STATUS_TEXT[session.status],
+    overlaps ? 'Overlaps another session' : null,
+  ]
+    .filter(Boolean)
+    .join('. ')
+
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-haspopup="dialog"
+      onClick={() => onOpen(session)}
+      className="flex w-full gap-3 rounded-control border border-line bg-surface p-3 text-left transition-colors hover:bg-canvas"
+    >
+      <span
+        aria-hidden="true"
+        className={cn('w-1 shrink-0 rounded-full', accent?.line ?? 'bg-line-strong', completed && 'opacity-50')}
+      />
+      <span aria-hidden="true" className="min-w-0 flex-1">
+        <span className="block text-xs text-ink-muted tabular-nums">
+          {timeText} · {formatDuration(durationMinutes(session))}
+        </span>
+        <span className="mt-0.5 flex items-baseline gap-1.5">
+          <span className="shrink-0 text-xs font-semibold text-ink">{code}</span>
+          <span className={cn('truncate text-sm font-medium', completed ? 'text-ink-muted' : 'text-ink')}>
+            {session.title}
+          </span>
+        </span>
+        {(completed || missed || overlaps) && (
+          <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+            {completed && (
+              <span className="flex items-center gap-1 text-success">
+                <CircleCheck className="size-3.5" /> Completed
+              </span>
+            )}
+            {missed && (
+              <span className="flex items-center gap-1 text-warning">
+                <CircleAlert className="size-3.5" /> Missed
+              </span>
+            )}
+            {overlaps && (
+              <span className="flex items-center gap-1 text-warning">
+                <TriangleAlert className="size-3.5" /> Overlaps another session
+              </span>
+            )}
+          </span>
+        )}
+      </span>
+    </button>
+  )
+}

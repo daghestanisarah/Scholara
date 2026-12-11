@@ -49,7 +49,8 @@ export function NextExamCard({ exams, courses, className }: NextExamCardProps) {
           </ul>
 
           {following && (
-            <div className="mt-auto pt-4">
+            // Right under the details: when the row is taller, the spare room goes below the card's content
+            <div className="mt-4">
               <p className="border-t border-line pt-3 text-xs text-ink-muted">
                 Then:{' '}
                 <span className="font-medium text-ink">

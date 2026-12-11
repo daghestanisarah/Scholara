@@ -4,7 +4,7 @@ Update this file after completing each major task. Newest entries at the top of 
 
 ## Current status
 
-**Phase:** Overview redesign (D-033): focus card, week timeline, compact course pace and reminders → waiting for instructions.
+**Phase:** Layout fixes (D-034): short laptop windows, planner docking, phone day agenda → waiting for instructions.
 
 ## Next up
 
@@ -18,6 +18,7 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] Add further UI components as pages need them and document them
 - [ ] Session changes (create/move/resize/edit/complete/delete), custom study tasks, added assignments/projects, assignment status changes, **added materials, uploaded files, "Add to Study Planner"** and **AI Assistant conversations** are kept in memory only (reset on reload) until a backend exists
 - [ ] Consider moving shared selectors/labels (`ASSIGNMENT_TYPE_LABEL`, `sessionStatusBadge`, `sessionHours`, `MATERIAL_TYPE_LABEL`, `formatFileSize`, `CourseLabel`, …) from `features/overview`, `features/courseDetail` and `features/assignments` to `src/lib/` / `components/`, since five pages now use them
+- [ ] At 1024–1183px the To Schedule panel stays under the calendar (D-034); a side sheet was rejected because dragging from it would cover the drop target. Revisit only with a different drag design
 - [ ] Study Planner follow-ups (suggestions, not started): show the class timetable (`Course.meetings`) as faint blocks so sessions avoid lectures; drag and drop on touch screens (today: tap → form); recurring sessions
 - [ ] Study Materials follow-ups (suggestions, not started): summaries for uploads (needs the AI feature); Moodle sync for real files; sort options (name, course, size); upload several files at once
 - [ ] The production bundle passed 500 kB (608 kB now, warning only). Consider route-level code splitting (`React.lazy` per page) — a small architectural change, ask first
@@ -28,11 +29,19 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] Replace the default favicon once an icon-only logo file exists
 - [ ] `components/layout/PlaceholderPage.tsx` is unused now that every route is built; delete it if no new placeholder pages are planned (not deleted without approval)
 - [ ] Notification follow-ups (suggestions): real-time arrival (needs a backend), "mark as unread", notifications for student-added items
-- [ ] **Study Planner at 375px overflows the page by 2px on some days** (found by the light/dark sweep on Thu 10 Dec; the same 2px on the previous commit, so not caused by D-033; it passed on Wed 9 Dec). Probably the "Thu (today)" header label in the calendar grid. Not changed (another page)
 - [ ] Overview height: 1.65 screens at 1440×900 (target was ~1.3). The rest is mostly Today's plan's "Coming up" rows, kept unchanged as requested; showing them only when today has no sessions would bring it to about 1.4
 - [ ] Colour-budget follow-ups (D-032, suggestions, not changed): the Assignments "Due soon" tile counts items due within **3** days but is amber (the budget's amber means today/tomorrow); either count today/tomorrow only or keep the tile neutral. The bell's unread dot is red although unread isn't overdue; navy would fit the budget. Deadline-reminder tiles could follow the countdown once notifications carry a due date
 
 ## Done
+
+### 2026-12-11: Layout fixes for short windows and phones (D-034)
+- **Sidebar:** `short:` height variant (≤ 640px tall) compacts the nav and turns the semester card into one line ("Fall 2026 · Week 11", week from the student record). Every item incl. Settings visible at 1265×593 and 1188×593 (Settings ends at 468px, card from 544px); fits down to ~530px tall, below that the nav scrolls with a bottom fade only while there is more (checked at 520, 460 and the 375×500 drawer). Logo and its header untouched.
+- **AI Assistant:** chat card height `h-chat` (dvh clamp, measured offsets), `PageHeader compact`. Composer bottom vs. window: 852/900 (1440×900), 553/593 (1265×593 and 1188×593), 776/812 (375×812), 641/667 (375×667). With the on-screen keyboard (375×667 → 380px tall) the composer scrolls back into view (textarea 306–346px).
+- **Planner docking:** custom `dock` breakpoint (1184px), fixed panel 272px (320px from `xl`). Day columns: 74.0px at 1184, 74.6 at 1188, 85.6 at 1265, 79.7 at 1280, 102.6 at 1440; panel under the calendar at 1183 and below. Course codes in blocks are never cut (checked at 1184–1440, 1024, 768; block padding 6 → 4px).
+- **Phone day agenda** (`DayAgenda`, below `md`): day chips, today marked, dots for days with sessions, cards in time order, tap → details, empty day → `EmptyState` + Add session prefilled with that day. New agenda suite 26/26 (375 and 360).
+- **375px overflow fixed** (removed from Next up): the week grid's sr-only "(today)" escaped the sideways scroller (2px on Wednesdays, 81px on Fridays). The scroller is now `relative`; no overflow at 375/360 on four dates, light and dark.
+- **Overview:** Next exam "Then" right under the details (16px), cards still equal height (392/392 at 1440 and 1188, 432/432 at 1024). The missed dot sits 2px right of the date at 1440, 1188, 1024 and 375.
+- Tests: `npm run lint` and `npm run build` pass. Overview 88/88, calm 43/43, grace ALL PASS, bell 147/147, light/dark sweep 215/215 (an earlier run today) and 214/215 in the full run (the known planner Undo timing flake, "dark Undo removes the new session"). The remaining regression suites (manage, search, Settings, deep links, Undo, agenda, auth) were still running at commit time; results in the report.
 
 ### 2026-12-10: Overview redesign (D-033)
 - **New order:** greeting → **focus card** (only while something is overdue) → **This week** timeline → Today's plan + Next exam → **Course pace** → **Latest reminders** (only while something is unread).

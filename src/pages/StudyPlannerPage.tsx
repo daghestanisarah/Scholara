@@ -9,14 +9,18 @@ import { buildCourseLookup, statusWhenNotCompleted } from '@/features/overview/o
 import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { CustomTaskModal } from '@/features/planner/CustomTaskModal'
 import { PLANNER_GRID, PLANNER_MAIN, PLANNER_SIDE } from '@/features/planner/plannerLayout'
+import { DayAgenda } from '@/features/planner/DayAgenda'
 import {
+  agendaDay,
   defaultSessionMinutes,
   groupItemsByCourse,
   matchesItemFilters,
   NO_ITEM_FILTERS,
   refKey,
+  selectAgendaDays,
   selectPlannerItems,
   selectWeekSummary,
+  sessionsOnDay,
   sessionsInWeek,
   statusAfterReschedule,
   type ItemFilters,
@@ -74,6 +78,11 @@ function describeTime(start: Date | string, end: Date | string): string {
   return `${formatShortDate(start)}, ${formatTime(start)}–${formatTime(end)}`
 }
 
+/** Below `md` the planner is the one-day agenda (matches DayAgenda's `md:hidden`). */
+function isPhoneLayout(): boolean {
+  return window.matchMedia('(width < 48rem)').matches
+}
+
 /** The day a new session starts on: today when the shown week includes it, else the week's Monday (or today for past weeks). */
 function defaultDay(weekStart: Date, now: Date): Date {
   if (dayIndexInWeek(now, weekStart) !== -1 || weekStart < now) return startOfDay(now)
@@ -93,6 +102,8 @@ export default function StudyPlannerPage() {
   /** Changes every time the form opens, so it starts from fresh values. */
   const [formKey, setFormKey] = useState(0)
   const [detailsId, setDetailsId] = useState<ID | null>(null)
+  /** The day picked in the phone agenda (ignored once another week is shown, see `agendaDay`). */
+  const [pickedDay, setPickedDay] = useState<Date | null>(null)
   const [taskFormOpen, setTaskFormOpen] = useState(false)
   /** The custom task being edited; null = the form adds a new one. */
   const [editingTaskId, setEditingTaskId] = useState<ID | null>(null)
@@ -261,12 +272,25 @@ export default function StudyPlannerPage() {
 
   // ── Render ──────────────────────────────────────────────────────────
 
+  const selectedDay = agendaDay(pickedDay, weekStart, now)
+  /** Phones show one day at a time (DayAgenda), so a new session starts on that day. */
+  const newSessionDay = () => (isPhoneLayout() ? selectedDay : defaultDay(weekStart, now))
+  const showToSchedule = () => {
+    const heading = document.getElementById(PANEL_HEADING_ID)
+    heading?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    heading?.focus({ preventScroll: true })
+  }
+
   const header = (
     <PageHeader
       title={NAV.planner.label}
       description="Plan your study sessions around your schedule."
       actions={
-        <Button icon={Plus} onClick={() => openCreate({ day: defaultDay(weekStart, now) })} disabled={!data}>
+        <Button
+          icon={Plus}
+          onClick={() => openCreate({ day: newSessionDay() })}
+          disabled={!data}
+        >
           Add session
         </Button>
       }
@@ -316,31 +340,61 @@ export default function StudyPlannerPage() {
 
       <div className={PLANNER_GRID}>
         <div className={PLANNER_MAIN}>
-          <WeekCalendar
-            weekStart={weekStart}
-            days={days}
-            sessions={weekSessions}
-            courses={courseLookup}
-            overlapIds={overlapIds}
-            now={now}
-            range={range}
-            onRangeChange={setRange}
-            onPreviousWeek={() => setWeekStart((current) => addDays(current, -7))}
-            onNextWeek={() => setWeekStart((current) => addDays(current, 7))}
-            onToday={() => setWeekStart(startOfWeek(now))}
-            gridRef={gridRef}
-            drag={drag}
-            onSessionOpen={(session) => setDetailsId(session.id)}
-            onMoveStart={startMove}
-            onResizeStart={startResize}
-            onSlotClick={(day, startMinutes) => openCreate({ day, startMinutes })}
-            toScheduleCount={unscheduledCount}
-            onShowToSchedule={() => {
-              const heading = document.getElementById(PANEL_HEADING_ID)
-              heading?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-              heading?.focus({ preventScroll: true })
-            }}
-          />
+          {/* Phones: one day at a time */}
+          <div className="md:hidden">
+            <DayAgenda
+              weekStart={weekStart}
+              isCurrentWeek={isCurrentWeek}
+              days={selectAgendaDays(days, weekSessions, now)}
+              selectedDay={selectedDay}
+              onSelectDay={setPickedDay}
+              sessions={sessionsOnDay(weekSessions, selectedDay)}
+              courses={courseLookup}
+              overlapIds={overlapIds}
+              // A new week starts on its default day (today, or Monday)
+              onPreviousWeek={() => {
+                setPickedDay(null)
+                setWeekStart((current) => addDays(current, -7))
+              }}
+              onNextWeek={() => {
+                setPickedDay(null)
+                setWeekStart((current) => addDays(current, 7))
+              }}
+              onToday={() => {
+                setPickedDay(null)
+                setWeekStart(startOfWeek(now))
+              }}
+              onSessionOpen={(session) => setDetailsId(session.id)}
+              onAdd={(day) => openCreate({ day })}
+              toScheduleCount={unscheduledCount}
+              onShowToSchedule={showToSchedule}
+            />
+          </div>
+
+          {/* From md: the week grid with drag and drop */}
+          <div className="hidden md:block">
+            <WeekCalendar
+              weekStart={weekStart}
+              days={days}
+              sessions={weekSessions}
+              courses={courseLookup}
+              overlapIds={overlapIds}
+              now={now}
+              range={range}
+              onRangeChange={setRange}
+              onPreviousWeek={() => setWeekStart((current) => addDays(current, -7))}
+              onNextWeek={() => setWeekStart((current) => addDays(current, 7))}
+              onToday={() => setWeekStart(startOfWeek(now))}
+              gridRef={gridRef}
+              drag={drag}
+              onSessionOpen={(session) => setDetailsId(session.id)}
+              onMoveStart={startMove}
+              onResizeStart={startResize}
+              onSlotClick={(day, startMinutes) => openCreate({ day, startMinutes })}
+              toScheduleCount={unscheduledCount}
+              onShowToSchedule={showToSchedule}
+            />
+          </div>
         </div>
 
         <aside className={PLANNER_SIDE} aria-labelledby={PANEL_HEADING_ID}>
@@ -352,7 +406,7 @@ export default function StudyPlannerPage() {
             onFiltersChange={setFilters}
             draggingKey={draggedItem?.key ?? null}
             onItemDragStart={startItemDrag}
-            onSchedule={(item) => openCreate({ item, day: defaultDay(weekStart, now) })}
+            onSchedule={(item) => openCreate({ item, day: newSessionDay() })}
             onAddTask={() => {
               setEditingTaskId(null)
               setTaskFormKey((key) => key + 1)

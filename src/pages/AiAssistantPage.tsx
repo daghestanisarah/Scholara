@@ -71,6 +71,7 @@ export default function AiAssistantPage() {
   const header = (
     <PageHeader
       title={NAV.assistant.label}
+      compact
       description="Ask questions, get explanations and practice with your own course material."
       actions={
         <Button

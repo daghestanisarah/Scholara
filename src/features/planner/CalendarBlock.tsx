@@ -95,19 +95,21 @@ export function CalendarBlock({
         )}
       >
         <span aria-hidden="true" className={cn('w-1 shrink-0', accent?.line ?? 'bg-line-strong', completed && 'opacity-50')} />
-        <span className={cn('min-w-0 flex-1 px-1.5', size === 'small' ? 'py-0' : 'py-0.5')}>
+        <span className={cn('min-w-0 flex-1 px-1', size === 'small' ? 'py-0' : 'py-0.5')}>
           {size === 'small' ? (
             <span className="flex items-center gap-1 truncate">
               <StatusIcon status={session.status} overlaps={overlaps} />
-              <span className="font-semibold text-ink">{code}</span>
+              <span className="shrink-0 font-semibold text-ink">{code}</span>
               <span className={cn('truncate', completed ? 'text-ink-muted' : 'text-ink')}>{session.title}</span>
             </span>
           ) : (
             <>
-              <span className="flex items-center gap-1">
-                <span className="truncate font-semibold text-ink">{code}</span>
+              {/* The course code never shortens (narrow day columns, ≥ 72px); the time and status
+                  icons give way first. Missed sessions keep their dashed amber border. */}
+              <span className="flex items-center gap-1 overflow-hidden">
+                <span className="shrink-0 font-semibold text-ink">{code}</span>
                 {size === 'medium' && <span className="truncate text-ink-muted tabular-nums">· {timeText}</span>}
-                <span className="ml-auto flex shrink-0 items-center gap-0.5">
+                <span className="ml-auto flex min-w-0 items-center gap-0.5 overflow-hidden">
                   <StatusIcon status={session.status} overlaps={overlaps} />
                 </span>
               </span>

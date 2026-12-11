@@ -1,7 +1,8 @@
-import { useId, type FormEvent, type KeyboardEvent, type Ref } from 'react'
+import { useId, useRef, type FormEvent, type KeyboardEvent, type Ref } from 'react'
 import { SendHorizontal, X } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { fieldControlClasses } from '@/components/ui/fieldControl'
+import { useKeepFocusedInView } from '@/hooks/useKeepFocusedInView'
 import { cn } from '@/lib/cn'
 import type { AssistantAction } from '@/types'
 import {
@@ -46,6 +47,8 @@ export function ChatComposer({
   textareaRef,
 }: ChatComposerProps) {
   const hintId = useId()
+  const rootRef = useRef<HTMLDivElement>(null)
+  useKeepFocusedInView(rootRef)
   const toolHintId = useId()
   const busy = sending || waiting
   const canSend = value.trim() !== '' && !busy
@@ -66,7 +69,7 @@ export function ChatComposer({
   const lineCount = value.split('\n').length
 
   return (
-    <div className="space-y-3 border-t border-line px-4 py-3 sm:px-5 sm:py-4">
+    <div ref={rootRef} className="space-y-3 border-t border-line px-4 py-3 sm:px-5 sm:py-4">
       <div>
         <div role="group" aria-label="Study tools" className="flex flex-wrap gap-1.5">
           {STUDY_TOOLS.map((tool) => {

@@ -3,6 +3,9 @@
 /* `dark:` variant for the rare case a token swap isn't enough (keyed to the theme attribute, not the OS). */
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
+/* `short:` variant for short windows (laptops at 593px tall, phones in landscape): compacts chrome so content fits. */
+@custom-variant short (@media (max-height: 40rem));
+
 /*
  * Scholara design tokens (Tailwind CSS v4, CSS-first config).
  * Every token becomes utility classes, e.g. `bg-primary-600`, `text-ink-muted`,
@@ -102,6 +105,12 @@
   --shadow-card: 0 1px 2px 0 rgb(32 41 56 / 0.04);
   --shadow-raised: 0 1px 2px 0 rgb(32 41 56 / 0.04), 0 4px 12px -2px rgb(32 41 56 / 0.08);
   --shadow-overlay: 0 2px 6px 0 rgb(32 41 56 / 0.06), 0 16px 40px -8px rgb(32 41 56 / 0.18);
+
+  /* ── Layout ─────────────────────────────────────────────────── */
+  /* `dock:` breakpoint: from here the planner's To Schedule panel sits beside the calendar. */
+  --breakpoint-dock: 74rem; /* 1184px */
+  --spacing-dock-panel: 17rem; /* 272px: docked To Schedule panel (dock → xl), keeps day columns ≥ 72px */
+  --spacing-dock-panel-wide: 20rem; /* 320px: docked panel from xl */
 }
 
 /*
@@ -192,4 +201,43 @@
 /* Tallest a top-bar popover may get (bell panel): about 70% of the screen, scrolling inside. */
 @utility max-h-popover {
   max-height: min(70vh, 40rem);
+}
+
+/*
+ * AI Assistant chat card: fills the window below the top bar and page header, so the composer
+ * is on screen when the page opens. --chat-offset ≈ top bar + main padding + page header + a
+ * bottom gap (per layout size; see docs/DESIGN_SYSTEM.md → Layout). Never shorter than the floor
+ * (22rem on short windows, 26rem otherwise), never taller than the old fixed height.
+ */
+@utility h-chat {
+  --chat-offset: 14rem; /* phones: header stacks (title, then button); description hidden */
+  --chat-min: 26rem;
+  --chat-max: 40rem;
+  height: clamp(var(--chat-min), 100dvh - var(--chat-offset), var(--chat-max));
+
+  @media (width >= 40rem) {
+    --chat-offset: 13.5rem; /* header in one row, description may wrap to two lines */
+  }
+  @media (width >= 64rem) {
+    --chat-offset: 13.5rem;
+  }
+  @media (width >= 80rem) {
+    --chat-max: 43rem;
+  }
+  @media (max-height: 40rem) {
+    --chat-min: 22rem;
+    --chat-offset: 11rem; /* description hidden, tighter header margin */
+  }
+  @media (max-height: 40rem) and (width < 40rem) {
+    --chat-offset: 13.5rem;
+  }
+}
+
+/* Study Planner from `dock:`: calendar fills the row, To Schedule panel at a fixed width beside it. */
+@utility grid-cols-dock {
+  grid-template-columns: minmax(0, 1fr) var(--spacing-dock-panel);
+
+  @media (width >= 80rem) {
+    grid-template-columns: minmax(0, 1fr) var(--spacing-dock-panel-wide);
+  }
 }

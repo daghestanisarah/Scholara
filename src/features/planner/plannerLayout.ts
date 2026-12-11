@@ -1,8 +1,9 @@
 /**
  * Study Planner layout (shared by the page and its skeleton).
- * From `xl`: calendar ≈ 70% and the "To Schedule" panel ≈ 30% (7 + 3 of 10 columns),
- * with the panel sticky under the top bar. Below `xl`: one column, panel under the calendar.
+ * From `dock` (1184px): calendar fills the row and the "To Schedule" panel sits beside it at a
+ * fixed width (272px, 320px from `xl`), sticky under the top bar. Day columns stay ≥ 72px.
+ * Below `dock`: one column, panel under the calendar. Below `md` the calendar is a day agenda.
  */
-export const PLANNER_GRID = 'grid items-start gap-4 xl:grid-cols-10 xl:gap-6'
-export const PLANNER_MAIN = 'min-w-0 xl:col-span-7'
-export const PLANNER_SIDE = 'min-w-0 xl:sticky xl:top-20 xl:col-span-3'
+export const PLANNER_GRID = 'grid items-start gap-4 dock:grid-cols-dock xl:gap-6'
+export const PLANNER_MAIN = 'min-w-0'
+export const PLANNER_SIDE = 'min-w-0 dock:sticky dock:top-20'

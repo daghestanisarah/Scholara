@@ -66,12 +66,16 @@ function DayColumn({ day, maxHours, courses }: { day: TimelineDay; maxHours: num
           <span className="sm:hidden">{weekday.slice(0, 2)}</span>
           <span className="hidden sm:inline">{weekday}</span>
         </span>
-        <span className={cn('text-sm tabular-nums', day.isToday ? 'font-semibold text-primary-700' : 'text-ink')}>
+        <span
+          className={cn('relative text-sm tabular-nums', day.isToday ? 'font-semibold text-primary-700' : 'text-ink')}
+        >
           {day.date.getDate()}
+          {/* Missed sessions: always just right of the date, whatever the column width
+              (amber is allowed for missed by the colour budget) */}
+          {day.missedCount > 0 && (
+            <span className="absolute top-1/2 left-full ml-0.5 size-1.5 -translate-y-1/2 rounded-full bg-warning" />
+          )}
         </span>
-
-        {/* Missed sessions (amber is allowed for missed by the colour budget) */}
-        {day.missedCount > 0 && <span className="absolute top-1 right-1 size-1.5 rounded-full bg-warning" />}
 
         <DayBar studied={day.studiedHours} planned={day.plannedHours} maxHours={maxHours} />
         <DayMarkers deadlines={day.deadlines} courses={courses} />

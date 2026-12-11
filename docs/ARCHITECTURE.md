@@ -25,7 +25,7 @@ frontnd/
 ├── public/                 # Static files served as-is (favicon, brand/scholara-logo.png)
 ├── src/
 │   ├── main.tsx            # App entry: mounts <RouterProvider>, imports index.css
-│   ├── index.css           # Tailwind import + design tokens (@theme) + dark token overrides ([data-theme='dark'])
+│   ├── index.css           # Tailwind import + design tokens (@theme, incl. the `dock` breakpoint) + dark token overrides ([data-theme='dark']) + the `short:` height variant and small layout utilities (max-h-popover, h-chat, grid-cols-dock)
 │   ├── routes/
 │   │   ├── router.tsx      # Route tree (createBrowserRouter)
 │   │   ├── paths.ts        # ROUTES constants (use these, not raw strings)
@@ -37,7 +37,7 @@ frontnd/
 │   │   └── layout/         # App shell & page structure (Logo, Sidebar, Topbar, NotificationBell, ProfileMenu, PageHeader, PlaceholderPage (unused now))
 │   ├── data/mock/          # Mock data, one file per entity (+ dateHelpers.ts)
 │   ├── services/           # Data-access functions; the ONLY place pages get data from
-│   ├── hooks/              # Reusable hooks (useActiveNavItem, useCurrentStudent (shared store), useNotifications (shared store), useDismiss, useNow, useSearchQueryParam (reads `?q=`), useTheme, useToast (+ `queueToast` for the next page), useAuth (mock session store), useTopbarPopover (which top-bar popover is open, shared store))
+│   ├── hooks/              # Reusable hooks (useActiveNavItem, useCurrentStudent (shared store), useNotifications (shared store), useDismiss, useNow, useSearchQueryParam (reads `?q=`), useTheme, useToast (+ `queueToast` for the next page), useAuth (mock session store), useTopbarPopover (which top-bar popover is open, shared store), useHasMoreBelow (scroll container has more below: sidebar fade), useKeepFocusedInView (keeps a focused block visible when the on-screen keyboard opens))
 │   ├── types/              # Data models, one file per entity, re-exported from index.ts
 │   ├── features/           # Larger page features grouped by page (overview/, courses/, courseDetail/, assignments/, planner/, materials/, assistant/, settings/, notifications/, search/, auth/: cards, data hook, selectors)
 │   ├── lib/                # Pure helpers: cn(), dates.ts (formatting, day maths, addDays, formatDuration), academics.ts (isOverdue, countdownTone + COUNTDOWN_TEXT_CLASS, spellCount, percent), coursePace.ts (weekly pace status, PACE_STATUS_LABEL/PACE_STATUS_TONE, grace rules, risk score), courseAccent.ts (CourseColor → accent line/tile/soft classes), materialFiles.ts (upload rules: accepted types, 25 MB limit, file-signature check), theme.ts (theme preference, storage, resolve/apply), student.ts (display name with preferred name, academic-year labels), studyTimes.ts (time-of-day hour ranges, weekday order and labels), itemPath.ts (the URL that opens a course, assignment/project/exam, material or task), notificationTarget.ts (where a notification leads), search.ts (shared word-matching rule, ranking and highlight ranges), avatarImage.ts (profile photo checks + square crop), authRedirect.ts (`safeRedirectPath`: only same-app paths after sign-in)
@@ -297,9 +297,10 @@ Rules (DECISIONS D-021, D-030):
 |---|---|
 | `usePlannerData.ts` | Loads courses, sessions, assignments, projects, exams, materials and custom tasks **through the services** (in parallel). Exposes `createSession`, `updateSession` (optimistic, reverts and re-throws on failure), `deleteSession`, `addTask`, `editTask`, `deleteTask` (also unlinks the page's copy of its sessions), `removeMaterialFromPlan`. |
 | `plannerTime.ts` | Pure calendar maths: hour range (default 07:00–22:00), 56 px per hour, 15-min snapping, block positions/clipping, `findConflicts`, `overlappingIds`, `layoutLanes` (overlapping blocks side by side), week helpers. |
-| `plannerSelectors.ts` | `selectPlannerItems` (the "To Schedule" items), filters/grouping, `defaultSessionMinutes`, `sessionsInWeek`, `selectWeekSummary`, `statusAfterReschedule`, `canDragSession`. |
+| `plannerSelectors.ts` | `selectPlannerItems` (the "To Schedule" items), filters/grouping, `defaultSessionMinutes`, `sessionsInWeek`, `selectWeekSummary`, the phone agenda helpers `selectAgendaDays` (chips: today, session count), `sessionsOnDay` (time order) and `agendaDay` (picked day if in the shown week, else today / Monday), `statusAfterReschedule`, `canDragSession`. |
 | `useCalendarDrag.ts` | Drag and drop on **Pointer Events** (no library, D-022): panel item → calendar, move a block, resize a block's bottom edge. Snaps to 15 min, shows a drop preview, auto-scrolls near the window edge, Escape cancels. Mouse/pen only; touch taps open forms instead. |
 | `sessionForm.ts` | Add/Edit form values, `validateSessionForm`, `valuesToSessionInput`, duration options. |
+| `DayAgenda` | Phones (below `md`, D-034): week toolbar, 7 day chips, the selected day's sessions as cards (tap → `SessionDetailsModal`), empty day → `EmptyState` + Add session for that day. The page renders it in `md:hidden` and the `WeekCalendar` in `hidden md:block`; the picked day is page state (`pickedDay`, reset when the week changes). |
 | `WeekCalendar`, `CalendarBlock`, `ToSchedulePanel`, `PlannerSummary`, `SessionFormModal`, `SessionDetailsModal`, `CustomTaskModal`, `PlannerSkeleton`, `plannerLayout.ts` | Presentational. (`ConfirmModal` moved to `components/ui/` once Study Materials needed it.) |
 
 Rules (DECISIONS D-022):

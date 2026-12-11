@@ -109,7 +109,7 @@ export function WeekCalendar({
         </div>
 
         <div className="flex flex-wrap items-end gap-2">
-          <span className="xl:hidden">
+          <span className="dock:hidden">
             <Button variant="secondary" size="sm" icon={ListTodo} onClick={onShowToSchedule}>
               To schedule · {toScheduleCount}
             </Button>
@@ -142,9 +142,11 @@ export function WeekCalendar({
         </div>
       )}
 
-      {/* Calendar: scrolls sideways inside the card on narrow screens */}
-      <div className="overflow-x-auto">
-        <div className="min-w-160">
+      {/* Calendar: scrolls sideways inside the card if a day column would get narrower than 72px
+          (min width = 56px time gutter + 7 × 72px). `relative` keeps absolutely positioned
+          children (e.g. the sr-only "(today)") inside the scroller, so they can't widen the page. */}
+      <div className="relative overflow-x-auto">
+        <div className="min-w-140">
           {/* Day headers */}
           <div className="flex border-b border-line">
             <div className="w-14 shrink-0" />
