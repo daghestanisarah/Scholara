@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 import { useNow } from '@/hooks/useNow'
 import { getAssignments } from '@/services/assignmentService'
 import { getCourseMaterials } from '@/services/courseMaterialService'
+import { getConversations } from '@/services/conversationService'
 import { getCourses } from '@/services/courseService'
 import { getExams } from '@/services/examService'
 import { getProjects } from '@/services/projectService'
@@ -20,10 +21,10 @@ export function useSearchIndex(): { index: SearchIndex | null; failed: boolean; 
 
   const load = useCallback(() => {
     const request = ++latestRequest.current
-    Promise.all([getCourses(), getAssignments(), getProjects(), getExams(), getCourseMaterials()])
-      .then(([courses, assignments, projects, exams, materials]) => {
+    Promise.all([getCourses(), getAssignments(), getProjects(), getExams(), getCourseMaterials(), getConversations()])
+      .then(([courses, assignments, projects, exams, materials, conversations]) => {
         if (request !== latestRequest.current) return
-        setData({ courses, assignments, projects, exams, materials })
+        setData({ courses, assignments, projects, exams, materials, conversations })
         setFailed(false)
       })
       .catch(() => {

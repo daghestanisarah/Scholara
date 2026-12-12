@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/cn'
-import { SETTINGS_SECTIONS, type SettingsSectionId } from './settingsSections'
+import { SETTINGS_SECTIONS, type SettingsSectionId } from '@/routes/settingsSections'
 
 /** Top-bar height + a little air: a section counts as "in view" once its top passes this line. */
 const ACTIVE_LINE_PX = 120

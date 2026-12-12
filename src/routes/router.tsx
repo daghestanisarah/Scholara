@@ -1,20 +1,12 @@
-import { createBrowserRouter } from 'react-router-dom'
+import { createBrowserRouter, Outlet } from 'react-router-dom'
 import { RedirectIfSignedIn } from '@/features/auth/RedirectIfSignedIn'
 import { RequireAuth } from '@/features/auth/RequireAuth'
+import { PageLoading } from '@/components/layout/PageLoading'
 import AppLayout from '@/layouts/AppLayout'
 import RootLayout from '@/layouts/RootLayout'
-import AiAssistantPage from '@/pages/AiAssistantPage'
-import AssignmentsPage from '@/pages/AssignmentsPage'
-import CourseDetailPage from '@/pages/CourseDetailPage'
-import CoursesPage from '@/pages/CoursesPage'
-import ForgotPasswordPage from '@/pages/ForgotPasswordPage'
 import HomePage from '@/pages/HomePage'
-import LoginPage from '@/pages/LoginPage'
 import NotFoundPage from '@/pages/NotFoundPage'
-import SettingsPage from '@/pages/SettingsPage'
-import SignupPage from '@/pages/SignupPage'
-import StudyMaterialsPage from '@/pages/StudyMaterialsPage'
-import StudyPlannerPage from '@/pages/StudyPlannerPage'
+import { lazyPage } from './lazyPages'
 import { ROUTES } from './paths'
 
 /**
@@ -22,6 +14,11 @@ import { ROUTES } from './paths'
  * RootLayout → RequireAuth + AppLayout (sidebar + top bar) → pages: signed out → /login?redirect=… (D-031).
  * RootLayout → RedirectIfSignedIn → sign-in pages (no app shell): signed in → the redirect page or Overview.
  * Unknown URLs show NotFoundPage (the error element) whether signed in or not.
+ *
+ * Code splitting (D-035): pages other than the Overview load on demand (`lazy`, see lazyPages.ts).
+ * During in-app navigation the current page stays until the next one has loaded (no spinner).
+ * On a cold load of a lazy page, the pathless "page slot" routes below render a blank content
+ * area (`PageLoading`) inside the app shell, so the sidebar and top bar don't jump.
  */
 export const router = createBrowserRouter([
   {
@@ -36,22 +33,35 @@ export const router = createBrowserRouter([
           </RequireAuth>
         ),
         children: [
-          { index: true, element: <HomePage /> },
-          { path: ROUTES.COURSES, element: <CoursesPage /> },
-          { path: ROUTES.COURSE_DETAIL, element: <CourseDetailPage /> },
-          { path: ROUTES.PLANNER, element: <StudyPlannerPage /> },
-          { path: ROUTES.ASSIGNMENTS, element: <AssignmentsPage /> },
-          { path: ROUTES.ASSISTANT, element: <AiAssistantPage /> },
-          { path: ROUTES.MATERIALS, element: <StudyMaterialsPage /> },
-          { path: ROUTES.SETTINGS, element: <SettingsPage /> },
+          {
+            // Page slot: blank content area while a lazy page loads on a cold start
+            element: <Outlet />,
+            hydrateFallbackElement: <PageLoading />,
+            children: [
+              { index: true, element: <HomePage /> },
+              { path: ROUTES.COURSES, lazy: lazyPage(ROUTES.COURSES) },
+              { path: ROUTES.COURSE_DETAIL, lazy: lazyPage(ROUTES.COURSE_DETAIL) },
+              { path: ROUTES.PLANNER, lazy: lazyPage(ROUTES.PLANNER) },
+              { path: ROUTES.ASSIGNMENTS, lazy: lazyPage(ROUTES.ASSIGNMENTS) },
+              { path: ROUTES.ASSISTANT, lazy: lazyPage(ROUTES.ASSISTANT) },
+              { path: ROUTES.MATERIALS, lazy: lazyPage(ROUTES.MATERIALS) },
+              { path: ROUTES.SETTINGS, lazy: lazyPage(ROUTES.SETTINGS) },
+            ],
+          },
         ],
       },
       {
         element: <RedirectIfSignedIn />,
         children: [
-          { path: ROUTES.LOGIN, element: <LoginPage /> },
-          { path: ROUTES.SIGNUP, element: <SignupPage /> },
-          { path: ROUTES.FORGOT_PASSWORD, element: <ForgotPasswordPage /> },
+          {
+            element: <Outlet />,
+            hydrateFallbackElement: <PageLoading />,
+            children: [
+              { path: ROUTES.LOGIN, lazy: lazyPage(ROUTES.LOGIN) },
+              { path: ROUTES.SIGNUP, lazy: lazyPage(ROUTES.SIGNUP) },
+              { path: ROUTES.FORGOT_PASSWORD, lazy: lazyPage(ROUTES.FORGOT_PASSWORD) },
+            ],
+          },
         ],
       },
     ],

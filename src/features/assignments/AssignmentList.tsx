@@ -2,8 +2,10 @@ import { Badge } from '@/components/ui/Badge'
 import { ComplexityMeter } from '@/components/ui/ComplexityMeter'
 import { ADDED_BY_YOU_LABEL, COUNTDOWN_TEXT_CLASS, countdownTone } from '@/lib/academics'
 import { cn } from '@/lib/cn'
-import { CategoryIcon, CourseLabel } from './AssessmentBits'
-import { ASSESSMENT_STATUS_BADGE, dueText, itemDateText, type AssessmentListItem } from './assignmentSelectors'
+import { CourseLabel } from '@/components/course/CourseLabel'
+import { ASSESSMENT_STATUS_BADGE, itemDateText, type AssessmentListItem } from '@/lib/assessments'
+import { CategoryIcon } from './CategoryIcon'
+import { dueText } from './assignmentSelectors'
 
 interface AssignmentListProps {
   items: AssessmentListItem[]

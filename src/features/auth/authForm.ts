@@ -1,12 +1,12 @@
 /** Validation for the sign-in, sign-up and forgot-password forms (pure, no React). */
-import { EMAIL_PATTERN, PROFILE_MAX_LENGTH } from '@/features/settings/settingsForm'
+import { EMAIL_MAX_LENGTH, EMAIL_PATTERN, NAME_MAX_LENGTH } from '@/lib/validation'
 import { MIN_PASSWORD_LENGTH } from '@/services/authService'
 
 /** Same limits as Settings → Profile, so a signed-up name can always be saved there. */
 export const AUTH_MAX_LENGTH = {
-  firstName: PROFILE_MAX_LENGTH.firstName,
-  lastName: PROFILE_MAX_LENGTH.lastName,
-  email: PROFILE_MAX_LENGTH.email,
+  firstName: NAME_MAX_LENGTH,
+  lastName: NAME_MAX_LENGTH,
+  email: EMAIL_MAX_LENGTH,
   /** Generous; only stops absurd pastes. */
   password: 128,
 } as const
@@ -21,7 +21,7 @@ function emailError(email: string): string | undefined {
 }
 
 /** What a new password still misses, e.g. ["at least 8 characters", "a number"]. Empty = OK. */
-export function missingPasswordRules(password: string): string[] {
+function missingPasswordRules(password: string): string[] {
   const missing: string[] = []
   if (password.length < MIN_PASSWORD_LENGTH) missing.push(`at least ${MIN_PASSWORD_LENGTH} characters`)
   if (!/\p{L}/u.test(password)) missing.push('a letter')

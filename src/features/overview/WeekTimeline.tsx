@@ -6,7 +6,8 @@ import { COURSE_ACCENT } from '@/lib/courseAccent'
 import { cn } from '@/lib/cn'
 import { formatWeekday, formatWeekdayDayMonth } from '@/lib/dates'
 import { ROUTES } from '@/routes/paths'
-import type { CourseLookup, TimelineDay, TimelineDeadline, WeekTimeline as WeekTimelineData } from './overviewSelectors'
+import type { CourseLookup } from '@/lib/courses'
+import type { TimelineDay, TimelineDeadline, WeekTimeline as WeekTimelineData } from './overviewSelectors'
 
 /** Height of the bar area in px (Tailwind `h-12`). */
 const BAR_AREA_PX = 48

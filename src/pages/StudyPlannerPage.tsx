@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Toast } from '@/components/ui/Toast'
-import { buildCourseLookup, statusWhenNotCompleted } from '@/features/overview/overviewSelectors'
 import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { CustomTaskModal } from '@/features/planner/CustomTaskModal'
 import { PLANNER_GRID, PLANNER_MAIN, PLANNER_SIDE } from '@/features/planner/plannerLayout'
@@ -57,6 +56,8 @@ import { addDays, formatDuration, formatShortDate, formatTime, startOfDay, start
 import { NAV } from '@/routes/navigation'
 import type { NewStudySessionInput } from '@/services/studySessionService'
 import type { ID, StudySession } from '@/types'
+import { buildCourseLookup } from '@/lib/courses'
+import { statusWhenNotCompleted } from '@/lib/sessions'
 
 const PANEL_HEADING_ID = 'to-schedule'
 interface Feedback {

@@ -3,13 +3,13 @@ import { Badge } from '@/components/ui/Badge'
 import { Card, CardHeader } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { TextLink } from '@/components/ui/TextLink'
-import { sessionHours } from '@/features/overview/overviewSelectors'
 import { formatHours, pluralize } from '@/lib/academics'
 import { cn } from '@/lib/cn'
 import { formatTime, isSameDay } from '@/lib/dates'
 import { ROUTES } from '@/routes/paths'
 import type { StudySession } from '@/types'
-import { SESSION_TYPE_LABEL, sessionStatusBadge } from './courseDetailSelectors'
+import { sessionHours, sessionStatusBadge } from '@/lib/sessions'
+import { SESSION_TYPE_LABEL } from '@/lib/labels'
 
 interface StudyActivityCardProps {
   sessions: StudySession[]

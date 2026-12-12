@@ -27,20 +27,24 @@ frontnd/
 │   ├── main.tsx            # App entry: mounts <RouterProvider>, imports index.css
 │   ├── index.css           # Tailwind import + design tokens (@theme, incl. the `dock` breakpoint) + dark token overrides ([data-theme='dark']) + the `short:` height variant and small layout utilities (max-h-popover, h-chat, grid-cols-dock)
 │   ├── routes/
-│   │   ├── router.tsx      # Route tree (createBrowserRouter)
-│   │   ├── paths.ts        # ROUTES constants (use these, not raw strings)
+│   │   ├── router.tsx      # Route tree (createBrowserRouter, lazy page routes)
+│   │   ├── lazyPages.ts    # Per-page dynamic imports: lazyPage(path) for the router, preloadPage(to) for hover/focus (D-035)
+│   │   ├── paths.ts        # ROUTES constants (use these, not raw strings) + deep-link param helpers
+│   │   ├── settingsSections.ts # Settings section IDs and labels in page order (Settings cards, side nav, search)
 │   │   └── navigation.ts   # NAV config: label, path, icon, description, sidebar section
 │   ├── layouts/            # Route layouts that render <Outlet /> (RootLayout, AppLayout)
 │   ├── pages/              # One component per route (HomePage = Overview, CoursesPage, …, LoginPage, SignupPage, ForgotPasswordPage, NotFoundPage)
 │   ├── components/
 │   │   ├── ui/             # Generic reusable primitives (Button, Input, Select, Textarea, Modal, SegmentedControl, Card, Badge, …)
-│   │   └── layout/         # App shell & page structure (Logo, Sidebar, Topbar, NotificationBell, ProfileMenu, PageHeader, PlaceholderPage (unused now))
+│   │   ├── layout/         # App shell & page structure (Logo, Sidebar, Topbar, NotificationBell, ProfileMenu, PageHeader, PageLoading)
+│   │   ├── course/         # Course pieces used by several pages (CourseLabel, PaceStatusTag)
+│   │   └── notifications/  # Notification rows shared by the bell and the Overview (NotificationAction, notificationStyle)
 │   ├── data/mock/          # Mock data, one file per entity (+ dateHelpers.ts)
 │   ├── services/           # Data-access functions; the ONLY place pages get data from
 │   ├── hooks/              # Reusable hooks (useActiveNavItem, useCurrentStudent (shared store), useNotifications (shared store), useDismiss, useNow, useSearchQueryParam (reads `?q=`), useTheme, useToast (+ `queueToast` for the next page), useAuth (mock session store), useTopbarPopover (which top-bar popover is open, shared store), useHasMoreBelow (scroll container has more below: sidebar fade), useKeepFocusedInView (keeps a focused block visible when the on-screen keyboard opens))
 │   ├── types/              # Data models, one file per entity, re-exported from index.ts
-│   ├── features/           # Larger page features grouped by page (overview/, courses/, courseDetail/, assignments/, planner/, materials/, assistant/, settings/, notifications/, search/, auth/: cards, data hook, selectors)
-│   ├── lib/                # Pure helpers: cn(), dates.ts (formatting, day maths, addDays, formatDuration), academics.ts (isOverdue, countdownTone + COUNTDOWN_TEXT_CLASS, spellCount, percent), coursePace.ts (weekly pace status, PACE_STATUS_LABEL/PACE_STATUS_TONE, grace rules, risk score), courseAccent.ts (CourseColor → accent line/tile/soft classes), materialFiles.ts (upload rules: accepted types, 25 MB limit, file-signature check), theme.ts (theme preference, storage, resolve/apply), student.ts (display name with preferred name, academic-year labels), studyTimes.ts (time-of-day hour ranges, weekday order and labels), itemPath.ts (the URL that opens a course, assignment/project/exam, material or task), notificationTarget.ts (where a notification leads), search.ts (shared word-matching rule, ranking and highlight ranges), avatarImage.ts (profile photo checks + square crop), authRedirect.ts (`safeRedirectPath`: only same-app paths after sign-in)
+│   ├── features/           # Larger page features grouped by page (overview/, courses/, courseDetail/, assignments/, planner/, materials/, assistant/, settings/, search/, auth/: cards, data hook, selectors)
+│   ├── lib/                # Pure helpers: cn(), dates.ts (formatting, day maths, addDays, formatDuration), academics.ts (isOverdue, countdownTone + COUNTDOWN_TEXT_CLASS, spellCount, percent), coursePace.ts (weekly pace status, PACE_STATUS_LABEL/PACE_STATUS_TONE, grace rules, risk score), courseAccent.ts (CourseColor → accent line/tile/soft classes), materialFiles.ts (upload rules: accepted types, 25 MB limit, file-signature check), theme.ts (theme preference, storage, resolve/apply), student.ts (display name with preferred name, academic-year labels), studyTimes.ts (time-of-day hour ranges, weekday order and labels), itemPath.ts (the URL that opens a course, assignment/project/exam, material or task), notificationTarget.ts (where a notification leads), search.ts (shared word-matching rule, ranking and highlight ranges), avatarImage.ts (profile photo checks + square crop), authRedirect.ts (`safeRedirectPath`: only same-app paths after sign-in), labels.ts (assignment/exam/session/material type labels), courses.ts (course lookup by ID, `courseSearchText`), courseWeek.ts (`selectCourseWeek`, `selectWeeklyProgress`: the weekly pace rows shared by the Overview, My Courses and Course Details), sessions.ts (session status helpers, `sessionHours`, `sessionStatusBadge`, session length limits and `DURATION_OPTIONS`, shared by the planner forms and "Add to Study Planner"), assessments.ts (assignments + projects + exams as one list item: categories, status, `assessmentSearchText`), materials.ts (material formats, labels/icons, `materialSearchText`, `sortMaterials`, `formatFileSize`), validation.ts (shared name/email limits, `EMAIL_PATTERN`, `normalizeUrl`)
 │   └── assets/             # Images/SVGs imported from code
 ├── vite.config.ts          # Plugins (react, tailwindcss) + `@` alias
 ├── tsconfig*.json          # TS config (`@/*` path alias in tsconfig.app.json)
@@ -58,6 +62,19 @@ The empty `assets` folder contains a `.gitkeep` so it is kept in version control
 | A generic, reusable UI element | `src/components/ui/` |
 | A sidebar/topbar/header piece | `src/components/layout/` |
 | A component used by only one feature | Next to its page first. Move it to `components/` once a second place needs it. If a feature grows large, group it in `src/features/<feature>/` (record that in DECISIONS.md). |
+| A helper or selector a second feature needs | `src/lib/` (pure) or `src/hooks/` (React). Don't import it from the other feature (see below). |
+
+### Feature boundaries (D-035)
+
+**`features/X` may import from `lib/`, `components/`, `hooks/`, `services/`, `types/`, `data/` and `routes/`, not from `features/Y`.** When a second feature needs something, move it to the shared folder first. Pages (`src/pages/`) compose features and may import from any of them.
+
+No feature imports another feature. The shell and the router compose features, like pages do:
+
+| Import | Why it stays |
+|---|---|
+| `components/layout/Topbar` → `features/search` (`SearchCombobox`, `useSearchShortcut`) | The shell hosts the search feature. Search is only ever shown in the top bar, so it stays a feature (with its data hook and index) instead of becoming a generic component. |
+| `components/layout/ProfileMenu` → `features/auth/signOutNavigation` (`SIGN_OUT_STATE`) | "Sign out" is a navigation that the auth guards finish; the marker belongs with them. |
+| `routes/router.tsx` → `features/auth` (`RequireAuth`, `RedirectIfSignedIn`) | The router composes the route guards, like it composes pages. |
 | Fake data | `src/data/mock/` |
 | Fetching/changing data | `src/services/` |
 | A shared type | `src/types/` |
@@ -74,7 +91,12 @@ The empty `assets` folder contains a `.gitkeep` so it is kept in version control
   - `features/auth/RequireAuth.tsx`: signed out → `/login?redirect=<path + search + hash>` (`loginPath()`; the Overview gets no param). After the student chose "Sign out" it goes to plain `/login`.
   - `features/auth/RedirectIfSignedIn.tsx`: arriving with the profile menu's sign-out marker → `SignOutOnArrival` (signs out; see App shell → Profile menu). Otherwise signed in → `safeRedirectPath(?redirect)` (`lib/authRedirect.ts`): only paths starting with one `/` (not `//` or `/\`), no control characters, same origin after parsing, never a sign-in page; anything else → the Overview (prevents open redirects).
 - Always link with `ROUTES.X` from `@/routes/paths`.
-- **Deep-link params** (D-027) use constants from `paths.ts` (`MATERIALS_COURSE_PARAM`, `MATERIALS_MATERIAL_PARAM`, `ASSIGNMENTS_ITEM_PARAM`, and `ASSIGNMENTS_TAB_PARAM`: `/assignments?tab=overdue` opens that status tab, read once when the page opens; built with `assignmentsTabPath(tab)`, D-033). Build item URLs with `itemPath({ type, id })` (`lib/itemPath.ts`), which notifications and search share. Opening a page with a details param shows the details once data has loaded; closing removes the param with `replace` (so Back doesn't reopen it); an unknown ID loads the page normally with a warning toast ("…is no longer available", auto-hides).
+- **Code splitting (D-035):** every page except the Overview (`HomePage`) and `NotFoundPage` is its own chunk, loaded with React Router's `lazy` route property (`lazyPage(path)` in `routes/lazyPages.ts`). The Overview stays in the main chunk because every sign-in lands there; the 404 page because it is the error element.
+  - **Page slots:** the lazy routes sit in pathless routes (`element: <Outlet />`, `hydrateFallbackElement: <PageLoading />`), one inside `AppLayout` and one inside `RedirectIfSignedIn`. On a cold load of a lazy page the router renders down to the slot, so the sidebar and top bar appear at once and the content area stays blank (`PageLoading`: a visually hidden "Loading page…" status) until the chunk arrives; then the page shows its own skeleton while its data loads. No spinner.
+  - **In-app navigation:** the current page stays until the next page's chunk has loaded.
+  - **Preloading:** `preloadPage(to)` starts loading a page's chunk (matched with `matchPath`; errors are ignored, the navigation retries). Called when a sidebar link is hovered or focused and when a search result becomes the active option.
+  - Adding a page: add its import to `PAGE_IMPORTS` in `lazyPages.ts` and a `{ path, lazy: lazyPage(path) }` route in the slot.
+- **Deep-link params** (D-027) use constants from `paths.ts` (`MATERIALS_COURSE_PARAM`, `MATERIALS_MATERIAL_PARAM`, `ASSIGNMENTS_ITEM_PARAM`, `ASSISTANT_CONVERSATION_PARAM` (see the `/assistant` row), and `ASSIGNMENTS_TAB_PARAM`: `/assignments?tab=overdue` opens that status tab, read once when the page opens; built with `assignmentsTabPath(tab)`, D-033). Build item URLs with `itemPath({ type, id })` (`lib/itemPath.ts`), which notifications and search share. Opening a page with a details param shows the details once data has loaded; closing removes the param with `replace` (so Back doesn't reopen it); an unknown ID loads the page normally with a warning toast ("…is no longer available", auto-hides).
 - **`?q=` search param** (D-029, `SEARCH_QUERY_PARAM`, link with `searchPagePath(page, query)`): My Courses, Assignments and Study Materials open with their search box filled in and every other filter/tab reset to All. Read by `hooks/useSearchQueryParam.ts` when the page opens and on later push/pop navigations that carry one (e.g. "See all" while already on the page); replace navigations (closing a dialog, changing a filter) don't re-apply it. Typing on the page doesn't update the URL.
 - There is **no Notifications page** (removed, D-027): `/notifications` shows the 404 page. Notifications live in the bell panel.
 
@@ -85,7 +107,7 @@ The empty `assets` folder contains a `.gitkeep` so it is kept in version control
 | `/courses/:courseId` | `COURSE_DETAIL` | `CourseDetailPage` | **Built** (one page for every course, see Course Details feature). Link with `courseDetailPath(course.id)` from `paths.ts`. Not in the sidebar; highlights My Courses. |
 | `/planner` | `PLANNER` | `StudyPlannerPage` | **Built** (weekly calendar with drag and drop, see Study Planner feature) |
 | `/assignments` | `ASSIGNMENTS` | `AssignmentsPage` | **Built** (see Assignments feature). `?item=<id>` (assignment, project or exam ID) opens that item's details whatever the tab or filters: link with `assignmentDetailsPath(id)`. `?q=` fills the search box (tab and filters reset). |
-| `/assistant` | `ASSISTANT` | `AiAssistantPage` | **Built** (chat with course/material context, demo responses until an AI provider is connected, see AI Assistant feature) |
+| `/assistant` | `ASSISTANT` | `AiAssistantPage` | **Built** (chat with course/material context, demo responses until an AI provider is connected, see AI Assistant feature). `?conversation=<id>` opens that conversation (`conversationPath(id)`, D-035): choosing one in History sets it and "New conversation" removes it, both with `replace`; an unknown ID shows the welcome screen and the warning toast "This conversation is no longer available." |
 | `/materials` | `MATERIALS` | `StudyMaterialsPage` | **Built** (library, upload, Add to Study Planner, see Study Materials feature). `?course=<id>` preselects a course: link with `materialsPath(courseId)`. `?material=<id>` opens that material's details (`materialDetailsPath(id)`); both work together. `?q=` fills the search box (course and type reset to all). |
 | `/login` | `LOGIN` | `LoginPage` | **Built** (mock sign-in, D-031). Outside the app shell. `?redirect=` (`REDIRECT_PARAM`, build with `loginPath(path)`) = where to go after signing in. |
 | `/signup` | `SIGNUP` | `SignupPage` | **Built** (mock sign-up: renames the demo student). Outside the app shell. |
@@ -94,9 +116,9 @@ The empty `assets` folder contains a `.gitkeep` so it is kept in version control
 
 ### Navigation config
 
-`src/routes/navigation.ts` exports `NAV` (keyed by section, e.g. `NAV.planner`), `NAV_ITEMS` (ordered list) and `NAV_SECTIONS` (sidebar groups: Workspace, Learning, Account). It is the **single source** for nav labels, icons and page descriptions. The sidebar, the top-bar breadcrumb, the browser tab title (set in `AppLayout`) and placeholder pages all read from it. `useActiveNavItem()` returns the entry for the current URL (nested URLs like `/courses/cs301` match their section).
+`src/routes/navigation.ts` exports `NAV` (keyed by section, e.g. `NAV.planner`), `NAV_ITEMS` (ordered list) and `NAV_SECTIONS` (sidebar groups: Workspace, Learning, Account). It is the **single source** for nav labels, icons and page descriptions. The sidebar, the top-bar breadcrumb and the browser tab title (set in `AppLayout`) read from it. `useActiveNavItem()` returns the entry for the current URL (nested URLs like `/courses/cs301` match their section).
 
-**Adding a page:** add the path to `paths.ts` → add an entry to `NAV` (if it belongs in the sidebar) → create `src/pages/XxxPage.tsx` → add the route under `AppLayout` in `router.tsx`.
+**Adding a page:** add the path to `paths.ts` → add an entry to `NAV` (if it belongs in the sidebar) → create `src/pages/XxxPage.tsx` → add its import to `routes/lazyPages.ts` and the lazy route to the page slot under `AppLayout` in `router.tsx`.
 
 ### App shell (`AppLayout`)
 
@@ -217,10 +239,9 @@ Layout and patterns: DESIGN_SYSTEM → Dashboard grid (D-033).
 | File | Role |
 |---|---|
 | `useOverviewData.ts` | Loads student, courses, sessions, assignments, projects, exams and progress **in parallel through the services** (notifications come from the shared notification store). Exposes `setSessionStatus()` (optimistic → `updateStudySessionStatus`, reverts on failure) and `setTaskStatus(kind, id, status)` (optimistic → `updateAssignmentStatus` / `updateProjectStatus`; resolves to false and reverts on failure). |
-| `overviewSelectors.ts` | Pure functions: `selectFocusItems`, `selectWeekTimeline`, `selectStudyPlan`, `selectUpcomingExams`, `selectUpcomingDeadlines`, `buildOverviewSubtitle`, `selectWeeklyProgress`, `selectCourseWeek`, `selectUnreadReminders`, … |
+| `overviewSelectors.ts` | Pure functions: `selectFocusItems`, `selectWeekTimeline`, `selectStudyPlan`, `selectUpcomingExams`, `selectUpcomingDeadlines`, `buildOverviewSubtitle`, `selectUnreadReminders`. The course pace rows come from `lib/courseWeek.ts` (`selectCourseWeek`). |
 | `overviewLayout.ts` | Grid classes (shared by the page and the skeleton). |
 | `FocusCard`, `WeekTimeline`, `StudyPlanCard`, `NextExamCard`, `CoursePaceCard`, `RemindersCard` | Presentational cards (props in, no fetching). |
-| `PaceStatusTag.tsx` | The one pace-status display (from `PACE_STATUS_TONE` + the row's `statusLabel`), also used by My Courses and Course Details. |
 | `OverviewSkeleton.tsx` | Static loading layout (timeline, the two columns, course pace). |
 
 Derivation rules used by the Overview:
@@ -229,7 +250,7 @@ Derivation rules used by the Overview:
 - **Today’s study plan:** sessions starting today (max 4). If fewer than 3, the next upcoming sessions are added under "Coming up" (labelled with their weekday; no completion toggle). The ring = completed ÷ today's sessions.
 - **Next exam:** first exam whose start time is in the future. Days remaining = calendar days from today.
 - **Subtitle** (`buildOverviewSubtitle`, D-032/D-033): today's sessions part follows progress (none done: "Two study sessions today, about 2.5 hours."; some: "1 of 2 study sessions done, about 1 hour to go." (hours of the not-completed ones); all: "You finished both study sessions today."), then the number of **overdue** open assignments + projects (`selectUpcomingDeadlines(…, Infinity)`, `isOverdue`): "Nothing overdue. You’re on top of things." or "Two things need your attention." Counts 1–10 are spelled out (`spellCount`).
-- **Course pace** (`selectCourseWeek`, rules in `src/lib/coursePace.ts`), one row per course with a `StudyProgress` record:
+- **Course pace** (`selectCourseWeek` in `src/lib/courseWeek.ts`, rules in `src/lib/coursePace.ts`; shown with `components/course/PaceStatusTag`, the one pace-status display, also used by My Courses and Course Details), one row per course with a `StudyProgress` record:
   - *Hours done* = hours of `completed` sessions this week (Mon–Sun). *Target* = `StudyProgress.weeklyGoalHours`. Each course is measured against its own target. Updates live when a session is ticked.
   - *Expected by now* = target × fraction of the Mon 00:00 → Sun 24:00 week elapsed. Bar fill = done ÷ target; marker = expected ÷ target (both clamped 0–100%).
   - *Next deadline* (`selectNextDeadlines`, `NextDeadline.overdue`) = the oldest **overdue** open assignment/project if there is one, otherwise the earliest future item among open assignments, open projects and future exams. It drives the status and is shown on My Courses and Course Details (no longer in the Overview rows). An overdue item counts as `daysUntil ≤ −1`.
@@ -248,7 +269,7 @@ Derivation rules used by the Overview:
 | `CourseCard.tsx`, `CoursesToolbar.tsx` | Presentational: one linked card per course; search field + pace filter (segmented buttons with counts). |
 | `coursesLayout.ts`, `CoursesSkeleton.tsx` | Grid classes (1 column, 2 from `md`) and the loading layout. |
 
-- Card values come from **`selectCourseWeek`** (imported from `features/overview/overviewSelectors.ts`), so hours, status and next deadline are identical on the Overview and My Courses. The list is shown in enrollment order (not risk order). Only courses with a `StudyProgress` record appear (all 5 have one). If a third page needs these selectors, move them to `src/lib/`.
+- Card values come from **`selectCourseWeek`** (`lib/courseWeek.ts`), so hours, status and next deadline are identical on the Overview and My Courses. The list is shown in enrollment order (not risk order). Only courses with a `StudyProgress` record appear (all 5 have one).
 - The count in the header is `courses.length` from `getCourses()`.
 
 ### Course Details (`src/features/courseDetail/`)
@@ -258,23 +279,24 @@ One page component serves every course: `useParams()` reads `courseId` and the h
 | File | Role |
 |---|---|
 | `useCourseDetailData.ts` | Loads the course, its progress, sessions, assignments, projects, exams and materials through the **`…ByCourse` / `getCourseById`** services (in parallel). Returns `loading` / `not_found` / `error` / `ready`. The result is tagged with its `courseId`, so switching courses shows loading instead of the previous course's data. |
-| `courseDetailSelectors.ts` | `selectUpcomingAssessments` (open assignments/projects incl. overdue + exams not yet started, soonest first, with status, complexity and an `overdue` flag), `selectCourseSessions`, `selectMaterials` (newest week first), `sessionStatusBadge`, label maps, `formatFileSize`. |
+| `courseDetailSelectors.ts` | `selectUpcomingAssessments` (open assignments/projects incl. overdue + exams not yet started, soonest first, with status, complexity and an `overdue` flag), `selectCourseSessions`, `selectMaterials` (newest week first). Session badges, type labels and file sizes come from `lib/sessions.ts`, `lib/labels.ts` and `lib/materials.ts`. |
 | `CourseDetailHeader`, `CourseOverviewCard`, `AssessmentsCard`, `StudyActivityCard`, `MaterialsCard`, `CourseDetailSkeleton` | Presentational. |
 
 `CourseDetailPage` passes `CourseOverviewCard` the course's row from `selectCourseWeek` (same status as the Overview and My Courses) and explains it in one sentence: hours studied, the hours that keep you on pace, then the overdue item ("… is overdue. Submitting it comes first.") or, for Start today, "A deadline is coming up, so a session today helps." Its "Next deadline" shows an overdue item first ("Overdue by N days").
 
 - **This week** (overview card) uses `selectCourseWeek` with this course's data, so hours, status and next deadline match the Overview and My Courses. Without a `StudyProgress` record the card shows an empty state.
 - Assessment, session and material rows are **not links** (no detail pages). Card-level links go to the existing Study Planner and Study Materials routes; "All materials" opens Study Materials filtered to the course.
-- Type labels for assignments/exams are reused from `overviewSelectors.ts` (`ASSIGNMENT_TYPE_LABEL`, `EXAM_TYPE_LABEL`, now exported).
+- Type labels for assignments/exams come from `lib/labels.ts` (`ASSIGNMENT_TYPE_LABEL`, `EXAM_TYPE_LABEL`), shared with the Overview, Assignments and search.
 
 ### Assignments (`src/features/assignments/`)
 
 | File | Role |
 |---|---|
 | `useAssignmentsData.ts` | Loads courses, assignments, projects, exams and sessions **through the services** (in parallel). Exposes `addItem()` (assignment, project or exam: saves, then appends the saved record), `editItem(ref, input)` and `deleteItem(ref)` (student items only; a delete also unlinks the page's copy of its sessions), and `setTaskStatus()` (optimistic, reverts on failure). |
-| `assignmentSelectors.ts` | `toAssessmentItems` (assignments + projects + exams → one item shape with category, type label, course, days remaining, derived status, complexity), `sortAssessments`, `selectSummary`, `isDueSoon`, tab/filter matching (search uses the shared rule over `assessmentSearchText`: title, type label, course code and title), `ASSESSMENT_CATEGORY_ICON`, `selectRelatedSessions`, `dueText`, `itemDateText`. |
-| `assignmentForm.ts` | Form values for every kind, `NEW_ITEM_TYPE_GROUPS`, `itemKind`, `validateAssignmentForm(values, { now, original })`, `parseDueDate(date, time?)`, `parseTopics`, `toAssessmentInput`, `valuesFromItem` (edit prefill). |
-| `AssignmentSummary`, `AssignmentsToolbar`, `AssignmentList`, `AssignmentFormModal` (add + edit), `AssignmentDetailsModal`, `AssessmentBits`, `AssignmentsSkeleton` | Presentational. |
+| `lib/assessments.ts` | Shared with Course Details and search: `toAssessmentItems` (assignments + projects + exams → one item shape with category, type label, course, days remaining, derived status, complexity), categories with labels/icons, `ASSESSMENT_STATUS_BADGE`, `itemDateText`, `assessmentSearchText` (title, type label, course code and title). |
+| `assignmentSelectors.ts` | `sortAssessments`, `selectSummary`, tabs (`ASSESSMENT_TABS`, `matchesTab`), filters (`matchesFilters`; search uses the shared rule over `assessmentSearchText`), `selectRelatedSessions`, `dueText`. |
+| `assignmentForm.ts` | Form values for every kind, `NEW_ITEM_TYPE_GROUPS`, `itemKind`, `validateAssignmentForm(values, { now, original })` (parses the due date and topics internally), `toAssessmentInput`, `valuesFromItem` (edit prefill). |
+| `AssignmentSummary`, `AssignmentsToolbar`, `AssignmentList`, `AssignmentFormModal` (add + edit), `AssignmentDetailsModal`, `CategoryIcon`, `AssignmentsSkeleton` | Presentational. |
 
 Rules (DECISIONS D-021, D-030):
 - **Categories:** Assignment = homework/problem set/lab/report · Quiz = quiz-type assignments + quiz exams · Project · Exam = midterm/final.
@@ -299,7 +321,7 @@ Rules (DECISIONS D-021, D-030):
 | `plannerTime.ts` | Pure calendar maths: hour range (default 07:00–22:00), 56 px per hour, 15-min snapping, block positions/clipping, `findConflicts`, `overlappingIds`, `layoutLanes` (overlapping blocks side by side), week helpers. |
 | `plannerSelectors.ts` | `selectPlannerItems` (the "To Schedule" items), filters/grouping, `defaultSessionMinutes`, `sessionsInWeek`, `selectWeekSummary`, the phone agenda helpers `selectAgendaDays` (chips: today, session count), `sessionsOnDay` (time order) and `agendaDay` (picked day if in the shown week, else today / Monday), `statusAfterReschedule`, `canDragSession`. |
 | `useCalendarDrag.ts` | Drag and drop on **Pointer Events** (no library, D-022): panel item → calendar, move a block, resize a block's bottom edge. Snaps to 15 min, shows a drop preview, auto-scrolls near the window edge, Escape cancels. Mouse/pen only; touch taps open forms instead. |
-| `sessionForm.ts` | Add/Edit form values, `validateSessionForm`, `valuesToSessionInput`, duration options. |
+| `sessionForm.ts` | Add/Edit form values, `validateSessionForm`, `valuesToSessionInput` (length choices: `DURATION_OPTIONS` in `lib/sessions.ts`). |
 | `DayAgenda` | Phones (below `md`, D-034): week toolbar, 7 day chips, the selected day's sessions as cards (tap → `SessionDetailsModal`), empty day → `EmptyState` + Add session for that day. The page renders it in `md:hidden` and the `WeekCalendar` in `hidden md:block`; the picked day is page state (`pickedDay`, reset when the week changes). |
 | `WeekCalendar`, `CalendarBlock`, `ToSchedulePanel`, `PlannerSummary`, `SessionFormModal`, `SessionDetailsModal`, `CustomTaskModal`, `PlannerSkeleton`, `plannerLayout.ts` | Presentational. (`ConfirmModal` moved to `components/ui/` once Study Materials needed it.) |
 
@@ -321,8 +343,9 @@ Rules (DECISIONS D-022):
 | File | Role |
 |---|---|
 | `useMaterialsData.ts` | Loads courses, materials and sessions **through the services**. Exposes `uploadFile`, `addLink`, `addNote`, `editMaterial`, `setStudyPlan`, `removeMaterial` (save first, then show the saved record; errors are thrown to the form). |
-| `materialSelectors.ts` | Format (`pdf`/`pptx`/`docx`/`note`/`link`) labels and icons, search (shared rule over `materialSearchText`: title, file name, type label, course code and title) + type filter, counts per course, newest-first sort, Study Planner status (`none` / `to_schedule` / `scheduled` from linked sessions). |
-| `materialForm.ts` | Add/edit validation: title (≤ 120), file (via `lib/materialFiles`), web address (`normalizeUrl`: http/https only, adds `https://`), note text (≤ 5000). |
+| `materialSelectors.ts` | Filters (search with the shared rule over `materialSearchText` from `lib/materials.ts`: title, file name, type label, course code and title; format filter), counts per course, Study Planner status (`none` / `to_schedule` / `scheduled` from linked sessions). |
+| `materialForm.ts` | Add/edit validation: title (≤ 120), file (via `lib/materialFiles`), web address (`normalizeUrl` from `lib/validation.ts`: http/https only, adds `https://`), note text (≤ 5000). |
+| `lib/materials.ts` | Shared with Course Details and search: formats (`pdf`/`pptx`/`docx`/`note`/`link`) with labels and icons, `materialSearchText`, `sortMaterials` (newest first), `formatFileSize`, `linkHost`. |
 | `MaterialsToolbar`, `MaterialList`, `AddMaterialModal`, `EditMaterialModal`, `MaterialDetailsModal`, `AddToPlannerModal`, `MaterialsSkeleton` | Presentational. |
 
 Rules (DECISIONS D-023):
@@ -348,15 +371,16 @@ Rules (DECISIONS D-024):
 - **Response style** (Simple, Detailed, Exam-focused) is chosen per message (stored on it).
 - Enter sends, Shift+Enter adds a line (ignored while an IME is composing). Sending is blocked while the conversation waits for its reply.
 - **Honesty:** while `getAssistantStatus().connected` is false, the chat shows a permanent demo notice, and every demo reply carries a "Demo response" badge.
-- Conversations are kept in memory until reload (the history card says so).
+- Conversations are kept in memory until reload (the history card says so). They live in `conversationService` (the module's array), so search reads the same list through `getConversations()`.
+- **Open conversation = the URL** (D-035): `AiAssistantPage` reads the open conversation from `?conversation=` (`ASSISTANT_CONVERSATION_PARAM`); choosing one in History sets it, "New conversation" and deleting the open one remove it (all `replace`, so Back leaves the page). An unknown ID (deleted, or lost on reload) removes the param and shows the warning toast "This conversation is no longer available.".
 
 ### Settings (`src/features/settings/`)
 
 | File | Role |
 |---|---|
 | `useSettingsData.ts` | Loads the student and Moodle connection **through the services** (`retry` on error). `saveProfile` / `savePreferences` / `saveAvatar` / `removeAvatar` also call `setCurrentStudent` so the whole app updates. `syncNow`, `connect`, `disconnect`. Notification settings are read and saved through the shared notification store instead (`useNotificationStore`, `saveNotificationSettings`), so the bell and Overview update at once. |
-| `settingsForm.ts` | Pure form logic: values ↔ data, validation (profile, study preferences, Moodle connect), limits (`PROFILE_MAX_LENGTH`, daily hours 0.5–8 in 0.5 steps, `SESSION_LENGTH_OPTIONS`), dirty checks. |
-| `settingsSections.ts` | Section IDs and labels in page order (used by the cards and the side nav). |
+| `settingsForm.ts` | Pure form logic: values ↔ data, validation (profile, study preferences, Moodle connect), limits (name/email from `lib/validation.ts`, daily hours 0.5–8 in 0.5 steps, `SESSION_LENGTH_OPTIONS`), dirty checks. |
+| `routes/settingsSections.ts` | Section IDs and labels in page order (used by the cards, the side nav and search). |
 | `SettingsSection`, `ProfileSection`, `ProfilePhoto` (upload/remove photo), `AppearanceSection`, `StudyPreferencesSection`, `NotificationsSection`, `MoodleSection`, `ConnectMoodleModal`, `ToggleChip`, `SettingsNav` (sticky, scroll-spy), `SettingsSkeleton`, `settingsLayout.ts` | Presentational. |
 
 Rules (DECISIONS D-026):
@@ -368,14 +392,14 @@ Rules (DECISIONS D-026):
 - **Moodle** is a demo: only site address + username, never a password.
 - Everything is in memory until reload, like the other mock writes (including the photo and read states). The theme is the exception (`localStorage`).
 
-### Notifications (`src/features/notifications/` + `components/layout/NotificationBell.tsx`)
+### Notifications (`components/notifications/` + `components/layout/NotificationBell.tsx`)
 
 | File | Role |
 |---|---|
 | `hooks/useNotifications.ts` | The shared store (see Data flow). |
 | `lib/notificationTarget.ts` | `notificationTarget(n)`: the path a notification opens, or `null`. Type first: `schedule_update` → Study Planner. Then `relatedTo` → `itemPath()` (assignment/project/exam → Assignments details, material → Study Materials details, task → Study Planner). `new_material` with only a course → that course's materials. Otherwise (e.g. study tips) `null`. |
-| `features/notifications/NotificationAction.tsx` | Makes a row clickable: a link (marks read + goes there), a "Mark as read" button (no destination, unread) or plain (no destination, read). Used by the bell panel and the Overview card. |
-| `features/notifications/notificationStyle.ts` | `NOTIFICATION_TYPE_STYLE`: icon + tile colors per type, shared by both lists. |
+| `components/notifications/NotificationAction.tsx` | Makes a row clickable: a link (marks read + goes there), a "Mark as read" button (no destination, unread) or plain (no destination, read). Used by the bell panel and the Overview card. |
+| `components/notifications/notificationStyle.ts` | `NOTIFICATION_TYPE_STYLE`: icon + tile colors per type, shared by both lists. |
 
 ### Sign-in pages (`src/features/auth/`, D-031)
 
@@ -383,7 +407,7 @@ Rules (DECISIONS D-026):
 |---|---|
 | `AuthLayout.tsx` | Frame for `/login`, `/signup`, `/forgot-password`: canvas, centered `Card` (max-w-md, padding lg) with the `Logo`, `h1` and subtitle, the compact theme control top-right, muted footer. Sets the tab title ("Sign in · Scholara"). |
 | `PasswordInput.tsx` | `Input` + an icon-only Show/Hide button in its `trailing` slot. |
-| `authForm.ts` | Pure validation: `validateSignIn` (presence + email format only), `validateSignUp` (names, email, password rule, confirm, terms), `validateResetEmail`, `missingPasswordRules`, `PASSWORD_RULE_HINT`, `AUTH_MAX_LENGTH` (same as Settings → Profile). Reuses `EMAIL_PATTERN` from `settings/settingsForm.ts`. |
+| `authForm.ts` | Pure validation: `validateSignIn` (presence + email format only), `validateSignUp` (names, email, password rule, confirm, terms), `validateResetEmail`, `PASSWORD_RULE_HINT`, `AUTH_MAX_LENGTH`. Name/email limits and `EMAIL_PATTERN` come from `lib/validation.ts` (same as Settings → Profile). |
 | `useFirstInvalidFocus.ts`, `authStyles.ts` | Focus the first `aria-invalid` field after a failed submit; shared link and error-box classes. |
 | `RequireAuth.tsx`, `RedirectIfSignedIn.tsx` | The route guards (see Routing). |
 | `signOutNavigation.ts`, `SignOutOnArrival.tsx` | "Sign out" as a blockable navigation: the state marker, and the step that signs out once it arrives at `/login`. |
@@ -392,22 +416,23 @@ Rules: real `<form method="post" noValidate>` with `preventDefault` (a password 
 
 ### Search (`src/features/search/`, D-029)
 
-The top-bar search looks through courses, assignments/projects/exams, materials and the app's pages and Settings sections, entirely in the browser.
+The top-bar search looks through courses, assignments/projects/exams, materials, AI Assistant conversations and the app's pages and Settings sections, entirely in the browser.
 
 | File | Role |
 |---|---|
 | `lib/search.ts` | Pure, shared with the page search boxes: `normalizeText` (lowercase, accents removed), `searchWords`, `matchesQuery` (every word must appear), `matchRank`, `rankMatches`, `highlightRanges`, `MIN_QUERY_LENGTH` (2). |
 | `searchEntries.ts` | `buildSearchIndex(data, now)` turns service data into entries (title, searchable text, course code, meta line, icon/tile, destination via `itemPath`), each list pre-sorted by its tie rule. Fixed entries for the sidebar pages and Settings sections (with keywords). `searchGroups(index, query)` matches, ranks and groups them (max 5 per group + a "See all N in …" option); `JUMP_TO_GROUP` for an empty query. |
-| `useSearchIndex.ts` | Loads courses, assignments, projects, exams and materials **through the services** each time the field is focused (`load()`), so items added since appear; older results stay while it reloads. |
+| `useSearchIndex.ts` | Loads courses, assignments, projects, exams, materials and conversations **through the services** each time the field is focused (`load()`), so items added since appear; older results stay while it reloads. |
 | `SearchCombobox.tsx` | The field (shared `Input` with a `trailing` clear button / shortcut hint) and the combobox behaviour: keys, `aria-activedescendant`, live result count, closing rules, choosing a result (clears the field, blurs, navigates). |
 | `SearchResults.tsx`, `SearchResultRow.tsx` | The dropdown (groups, "Searching…", "No results") and one option (icon tile, highlighted title, meta line, or a "See all" row). |
 | `useSearchShortcut.ts` | The "/" and Ctrl/⌘+K listener and the `⌘K` / `Ctrl K` hint label. |
 
 Rules:
 - **Match:** every typed word must appear in the item's searchable text, which is the **same text its page's search box uses** (`courseSearchText`, `assessmentSearchText`, `materialSearchText`), so "See all N" opens a page showing N rows. Queries under 2 characters only match course codes by prefix (Courses group only, no "See all").
-- **Rank within a group:** the query is the item's course code (spaces ignored) → title starts with the query → title contains it → matched only elsewhere. Ties: courses in enrollment order, assignments/exams by nearest date (before or after now), materials newest first, pages in sidebar order.
-- **Groups**, in this order, empty ones hidden: Courses · Assignments & exams · Materials · Pages & settings. While the data loads, pages are already searched and a "Searching…" row shows.
-- **Not searched yet:** study sessions and AI Assistant conversations (neither can be opened by a link yet).
+- **Rank within a group:** the query is the item's course code (spaces ignored) → title starts with the query → title contains it → matched only elsewhere. Ties: courses in enrollment order, assignments/exams by nearest date (before or after now), materials newest first, conversations most recent first, pages in sidebar order.
+- **Groups**, in this order, empty ones hidden: Courses · Assignments & exams · Materials · Conversations · Pages & settings. While the data loads, pages are already searched and a "Searching…" row shows.
+- **Conversations** (D-035): matched on the title, course and material **and every message's text**; meta line "CS301 · 2 messages · Yesterday" (course code, message count, last activity); open with `conversationPath(id)`. No "See all" (the Assistant has no search box).
+- **Not searched yet:** study sessions (they can't be opened by a link yet).
 
 ### Replacing the mock auth (D-031)
 

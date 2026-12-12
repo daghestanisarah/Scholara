@@ -1,10 +1,10 @@
 import { Card, CardHeader } from '@/components/ui/Card'
-import { NotificationAction } from '@/features/notifications/NotificationAction'
-import { NOTIFICATION_TYPE_STYLE } from '@/features/notifications/notificationStyle'
+import { NotificationAction } from '@/components/notifications/NotificationAction'
+import { NOTIFICATION_TYPE_STYLE } from '@/components/notifications/notificationStyle'
 import { cn } from '@/lib/cn'
 import { formatRelativeTime } from '@/lib/dates'
 import type { AppNotification } from '@/types'
-import type { CourseLookup } from './overviewSelectors'
+import type { CourseLookup } from '@/lib/courses'
 
 interface RemindersCardProps {
   /** Up to 3 newest unread reminders (`selectUnreadReminders`); the card isn't rendered when empty. */

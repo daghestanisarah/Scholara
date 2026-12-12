@@ -4,17 +4,12 @@ import { Button } from '@/components/ui/Button'
 import { Card, CardHeader } from '@/components/ui/Card'
 import { Select } from '@/components/ui/Select'
 import { TextLink } from '@/components/ui/TextLink'
-import { MATERIAL_TYPE_LABEL } from '@/features/courseDetail/courseDetailSelectors'
-import {
-  MATERIAL_FORMAT_ICON,
-  MATERIAL_FORMAT_LABEL,
-  materialFormat,
-  sortMaterials,
-} from '@/features/materials/materialSelectors'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
 import { cn } from '@/lib/cn'
 import { materialsPath } from '@/routes/paths'
 import type { Course, CourseMaterial } from '@/types'
+import { MATERIAL_TYPE_LABEL } from '@/lib/labels'
+import { MATERIAL_FORMAT_ICON, MATERIAL_FORMAT_LABEL, materialFormat, sortMaterials } from '@/lib/materials'
 import type { ResolvedContext } from './assistantOptions'
 
 interface ContextPanelProps {

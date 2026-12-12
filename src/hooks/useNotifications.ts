@@ -58,7 +58,7 @@ export function retryNotifications() {
 }
 
 /** Overdue alerts can't be turned off (D-026); every other type follows the student's switches. */
-export function isTypeEnabled(type: NotificationType, settings: NotificationSettings): boolean {
+function isTypeEnabled(type: NotificationType, settings: NotificationSettings): boolean {
   return type === 'overdue' || settings.enabledTypes[type] !== false
 }
 

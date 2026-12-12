@@ -13,9 +13,8 @@ export const HOUR_HEIGHT_PX = 56
 /** Dragging, resizing and clicking snap to this many minutes. */
 export const SNAP_MINUTES = 15
 
-/** Shortest and longest session the planner allows. */
-export const MIN_SESSION_MINUTES = 15
-export const MAX_SESSION_MINUTES = 6 * 60
+/** Shortest and longest session the planner allows (defined in lib/sessions.ts). */
+export { MAX_SESSION_MINUTES, MIN_SESSION_MINUTES } from '@/lib/sessions'
 
 /** Length of a new session when the item has no estimate (and the cap when it does). */
 export const DEFAULT_SESSION_MINUTES = 60
@@ -132,7 +131,7 @@ export interface TimeSpan {
   end: ISODateString | Date
 }
 
-export function spansOverlap(a: TimeSpan, b: TimeSpan): boolean {
+function spansOverlap(a: TimeSpan, b: TimeSpan): boolean {
   return toDate(a.start) < toDate(b.end) && toDate(b.start) < toDate(a.end)
 }
 

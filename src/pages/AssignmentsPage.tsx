@@ -10,20 +10,7 @@ import { Toast } from '@/components/ui/Toast'
 import { AssignmentDetailsModal } from '@/features/assignments/AssignmentDetailsModal'
 import { AssignmentFormModal } from '@/features/assignments/AssignmentFormModal'
 import { AssignmentList } from '@/features/assignments/AssignmentList'
-import {
-  ASSESSMENT_TAB_LABEL,
-  ASSESSMENT_TABS,
-  hasActiveFilters,
-  matchesFilters,
-  matchesTab,
-  NO_FILTERS,
-  selectRelatedSessions,
-  selectSummary,
-  sortAssessments,
-  toAssessmentItems,
-  type AssessmentFilters,
-  type AssessmentTab,
-} from '@/features/assignments/assignmentSelectors'
+import { ASSESSMENT_TAB_LABEL, ASSESSMENT_TABS, hasActiveFilters, matchesFilters, matchesTab, NO_FILTERS, selectRelatedSessions, selectSummary, sortAssessments, type AssessmentFilters, type AssessmentTab } from '@/features/assignments/assignmentSelectors'
 import { AssignmentsSkeleton } from '@/features/assignments/AssignmentsSkeleton'
 import { AssignmentsToolbar } from '@/features/assignments/AssignmentsToolbar'
 import { AssignmentSummary } from '@/features/assignments/AssignmentSummary'
@@ -34,6 +21,7 @@ import { useToast } from '@/hooks/useToast'
 import { linkedSessionsText, pluralize } from '@/lib/academics'
 import { NAV } from '@/routes/navigation'
 import { ASSIGNMENTS_ITEM_PARAM, ASSIGNMENTS_TAB_PARAM } from '@/routes/paths'
+import { toAssessmentItems } from '@/lib/assessments'
 
 /** Assignments: every assignment, project and exam, with filters, details and an Add form. */
 export default function AssignmentsPage() {

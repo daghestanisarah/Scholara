@@ -3,12 +3,12 @@ import { ChevronLeft, ChevronRight, ListTodo, TriangleAlert } from 'lucide-react
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Select } from '@/components/ui/Select'
-import type { CourseLookup } from '@/features/overview/overviewSelectors'
 import { pluralize } from '@/lib/academics'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
 import { cn } from '@/lib/cn'
 import { formatDuration, formatTime, isSameDay } from '@/lib/dates'
 import type { ID, StudySession } from '@/types'
+import type { CourseLookup } from '@/lib/courses'
 import { CalendarBlock } from './CalendarBlock'
 import { canDragSession } from './plannerSelectors'
 import {

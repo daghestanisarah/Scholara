@@ -2,8 +2,7 @@
  * Add / Edit Study Session form: values, validation and conversion to service input.
  * Pure functions, so the rules are easy to read and test.
  */
-import { toDateInputValue } from '@/features/assignments/assignmentForm'
-import { formatDuration } from '@/lib/dates'
+import { formatDuration, toDateInputValue } from '@/lib/dates'
 import type { NewStudySessionInput } from '@/services/studySessionService'
 import type { ID, RelatedItem, StudySession, StudySessionType } from '@/types'
 import { defaultSessionMinutes, refKey, type PlannerItem } from './plannerSelectors'
@@ -14,7 +13,6 @@ import {
   MIN_SESSION_MINUTES,
   MINUTES_PER_DAY,
   minutesOfDay,
-  SNAP_MINUTES,
 } from './plannerTime'
 
 export interface SessionFormValues {
@@ -35,12 +33,6 @@ export type SessionFormErrors = Partial<Record<keyof SessionFormValues, string>>
 
 export const SESSION_TITLE_MAX_LENGTH = 120
 export const SESSION_NOTES_MAX_LENGTH = 500
-
-/** 15 min, 30 min, … 6 h */
-export const DURATION_OPTIONS = Array.from(
-  { length: MAX_SESSION_MINUTES / SNAP_MINUTES },
-  (_, index) => (index + 1) * SNAP_MINUTES,
-).map((minutes) => ({ value: String(minutes), label: formatDuration(minutes) }))
 
 function pad(value: number): string {
   return String(value).padStart(2, '0')
@@ -78,7 +70,7 @@ export function sessionToValues(session: StudySession): SessionFormValues {
 }
 
 /** "2026-12-03" → local midnight of that day, or null if it isn't a real date. */
-export function parseDateInput(value: string): Date | null {
+function parseDateInput(value: string): Date | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
   if (!match) return null
   const [, year, month, day] = match.map(Number)
@@ -87,7 +79,7 @@ export function parseDateInput(value: string): Date | null {
 }
 
 /** "18:30" → 1110, or null if it isn't a valid time. */
-export function parseTimeInput(value: string): number | null {
+function parseTimeInput(value: string): number | null {
   const match = /^(\d{2}):(\d{2})$/.exec(value)
   if (!match) return null
   const [hours, minutes] = [Number(match[1]), Number(match[2])]

@@ -17,9 +17,10 @@ import { CourseOverviewCard } from '@/features/courseDetail/CourseOverviewCard'
 import { MaterialsCard } from '@/features/courseDetail/MaterialsCard'
 import { StudyActivityCard } from '@/features/courseDetail/StudyActivityCard'
 import { useCourseDetailData } from '@/features/courseDetail/useCourseDetailData'
-import { buildCourseLookup, selectCourseWeek } from '@/features/overview/overviewSelectors'
 import { useNow } from '@/hooks/useNow'
 import { ROUTES } from '@/routes/paths'
+import { buildCourseLookup } from '@/lib/courses'
+import { selectCourseWeek } from '@/lib/courseWeek'
 
 /**
  * One course (route `/courses/:courseId`). A single page for every course:

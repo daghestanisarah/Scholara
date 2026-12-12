@@ -4,6 +4,7 @@ import { Search, X } from 'lucide-react'
 import { Input } from '@/components/ui/Input'
 import { useDismiss } from '@/hooks/useDismiss'
 import { cn } from '@/lib/cn'
+import { preloadPage } from '@/routes/lazyPages'
 import { countResults, JUMP_TO_GROUP, searchGroups, type SearchOption } from './searchEntries'
 import { SearchResults } from './SearchResults'
 import { useSearchIndex } from './useSearchIndex'
@@ -54,6 +55,12 @@ export function SearchCombobox({ variant, open, onOpenChange, inputRef, onChoose
   useEffect(() => {
     if (activeDomId) document.getElementById(activeDomId)?.scrollIntoView({ block: 'nearest' })
   }, [activeDomId])
+
+  // Hovered or keyboard-highlighted result: start loading its page's code (D-035)
+  const activeTo = open && active ? active.to : null
+  useEffect(() => {
+    if (activeTo) preloadPage(activeTo)
+  }, [activeTo])
 
   const openList = () => {
     if (!open) onOpenChange(true)

@@ -5,13 +5,8 @@ import { Select } from '@/components/ui/Select'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
 import { cn } from '@/lib/cn'
 import type { Course, ID } from '@/types'
-import {
-  hasActiveMaterialFilters,
-  MATERIAL_FORMAT_FILTER_LABEL,
-  MATERIAL_FORMATS,
-  type MaterialFilters,
-  type MaterialFormat,
-} from './materialSelectors'
+import { MATERIAL_FORMATS, type MaterialFormat } from '@/lib/materials'
+import { hasActiveMaterialFilters, MATERIAL_FORMAT_FILTER_LABEL, type MaterialFilters } from './materialSelectors'
 
 interface MaterialsToolbarProps {
   courses: Course[]

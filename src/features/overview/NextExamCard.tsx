@@ -6,7 +6,8 @@ import { TextLink } from '@/components/ui/TextLink'
 import { cn } from '@/lib/cn'
 import { formatShortDate, formatTime } from '@/lib/dates'
 import { ROUTES } from '@/routes/paths'
-import type { CourseLookup, UpcomingExam } from './overviewSelectors'
+import type { CourseLookup } from '@/lib/courses'
+import type { UpcomingExam } from './overviewSelectors'
 
 interface NextExamCardProps {
   /** Upcoming exams, soonest first. */

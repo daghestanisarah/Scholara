@@ -1,13 +1,4 @@
-import {
-  Award,
-  CalendarClock,
-  Clock,
-  FileText,
-  GraduationCap,
-  Lightbulb,
-  TriangleAlert,
-  type LucideIcon,
-} from 'lucide-react'
+import { Award, CalendarClock, Clock, FileText, GraduationCap, Lightbulb, TriangleAlert, type LucideIcon } from 'lucide-react'
 import type { NotificationType } from '@/types'
 
 /**

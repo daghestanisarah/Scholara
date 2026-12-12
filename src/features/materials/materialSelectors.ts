@@ -2,25 +2,11 @@
  * Study Materials: labels, icons, filters and Study Planner status, derived from the
  * material records (no copies are stored).
  */
-import { FileText, FileType, Link2, NotebookPen, Presentation, type LucideIcon } from 'lucide-react'
-import { formatFileSize, MATERIAL_TYPE_LABEL } from '@/features/courseDetail/courseDetailSelectors'
-import { matchesQuery, searchText } from '@/lib/search'
+import { linkHost, materialFormat, materialSearchText, formatFileSize, type MaterialFormat } from '@/lib/materials'
+import { matchesQuery } from '@/lib/search'
 import type { Course, CourseMaterial, ID, MaterialType, StudySession } from '@/types'
 
 // ── Format (what the "Material type" filter and the icon use) ─────────
-
-/** PDF, PowerPoint and Word files, personal notes and external links. */
-export type MaterialFormat = 'pdf' | 'pptx' | 'docx' | 'note' | 'link'
-
-export const MATERIAL_FORMATS: MaterialFormat[] = ['pdf', 'pptx', 'docx', 'note', 'link']
-
-export const MATERIAL_FORMAT_LABEL: Record<MaterialFormat, string> = {
-  pdf: 'PDF',
-  pptx: 'PowerPoint',
-  docx: 'Word',
-  note: 'Personal note',
-  link: 'Link',
-}
 
 /** Plural labels for the type filter. */
 export const MATERIAL_FORMAT_FILTER_LABEL: Record<MaterialFormat, string> = {
@@ -31,18 +17,6 @@ export const MATERIAL_FORMAT_FILTER_LABEL: Record<MaterialFormat, string> = {
   link: 'Links',
 }
 
-export const MATERIAL_FORMAT_ICON: Record<MaterialFormat, LucideIcon> = {
-  pdf: FileText,
-  pptx: Presentation,
-  docx: FileType,
-  note: NotebookPen,
-  link: Link2,
-}
-
-export function materialFormat(material: CourseMaterial): MaterialFormat {
-  return material.kind === 'file' ? material.fileType : material.kind
-}
-
 /** Categories a student can pick for an upload or a link (notes are always "Notes"). */
 export const MATERIAL_CATEGORIES: MaterialType[] = ['slides', 'reading', 'lab_sheet', 'past_exam', 'notes']
 
@@ -51,15 +25,6 @@ export function materialDetailText(material: CourseMaterial): string | null {
   if (material.kind === 'file') return formatFileSize(material.fileSizeKb)
   if (material.kind === 'link') return linkHost(material.url)
   return null
-}
-
-/** "https://www.youtube.com/watch?v=…" → "youtube.com" */
-export function linkHost(url: string): string {
-  try {
-    return new URL(url).hostname.replace(/^www\./, '')
-  } catch {
-    return url
-  }
 }
 
 /** Students change only what they added; Moodle materials come from the course. */
@@ -81,17 +46,6 @@ export function hasActiveMaterialFilters(filters: MaterialFilters): boolean {
   return filters.query.trim() !== '' || filters.courseId !== 'all' || filters.format !== 'all'
 }
 
-/** What a search looks through (also the top-bar search, D-029): title, file name, type, course code and title. */
-export function materialSearchText(material: CourseMaterial, course: Course | undefined): string {
-  return searchText([
-    material.title,
-    material.kind === 'file' ? material.fileName : undefined,
-    MATERIAL_TYPE_LABEL[material.type],
-    course?.code,
-    course?.title,
-  ])
-}
-
 /** Search (every typed word must appear, shared rule in `lib/search`) + material type. */
 export function matchesSearchAndFormat(
   material: CourseMaterial,
@@ -100,11 +54,6 @@ export function matchesSearchAndFormat(
 ): boolean {
   if (filters.format !== 'all' && materialFormat(material) !== filters.format) return false
   return matchesQuery(materialSearchText(material, course), filters.query)
-}
-
-/** Newest first. */
-export function sortMaterials(materials: CourseMaterial[]): CourseMaterial[] {
-  return [...materials].sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt) || a.title.localeCompare(b.title))
 }
 
 /** How many materials each course has (after search and type filters), keyed by course ID. */

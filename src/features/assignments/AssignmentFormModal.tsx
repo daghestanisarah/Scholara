@@ -5,27 +5,10 @@ import { Modal } from '@/components/ui/Modal'
 import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
 import { COMPLEXITY_LABEL } from '@/lib/academics'
-import { formatDuration } from '@/lib/dates'
+import { formatDuration, toDateInputValue } from '@/lib/dates'
 import type { Complexity, Course } from '@/types'
-import type { AssessmentListItem } from './assignmentSelectors'
-import {
-  DESCRIPTION_MAX_LENGTH,
-  EMPTY_FORM,
-  ESTIMATE_MAX_HOURS,
-  ESTIMATE_MIN_HOURS,
-  EXAM_DURATIONS,
-  ITEM_KIND_LABEL,
-  itemKind,
-  LOCATION_MAX_LENGTH,
-  NEW_ITEM_TYPE_GROUPS,
-  TITLE_MAX_LENGTH,
-  toAssessmentInput,
-  toDateInputValue,
-  validateAssignmentForm,
-  valuesFromItem,
-  type AssignmentFormErrors,
-  type AssignmentFormValues,
-} from './assignmentForm'
+import type { AssessmentListItem } from '@/lib/assessments'
+import { DESCRIPTION_MAX_LENGTH, EMPTY_FORM, ESTIMATE_MAX_HOURS, ESTIMATE_MIN_HOURS, EXAM_DURATIONS, ITEM_KIND_LABEL, itemKind, LOCATION_MAX_LENGTH, NEW_ITEM_TYPE_GROUPS, TITLE_MAX_LENGTH, toAssessmentInput, validateAssignmentForm, valuesFromItem, type AssignmentFormErrors, type AssignmentFormValues } from './assignmentForm'
 import type { NewAssessmentInput } from './useAssignmentsData'
 
 const COMPLEXITIES: Complexity[] = ['low', 'medium', 'high']

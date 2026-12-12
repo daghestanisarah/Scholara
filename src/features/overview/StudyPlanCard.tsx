@@ -9,12 +9,9 @@ import { cn } from '@/lib/cn'
 import { formatTime, formatWeekday } from '@/lib/dates'
 import { ROUTES } from '@/routes/paths'
 import type { ID, StudySession } from '@/types'
-import {
-  isSessionInProgress,
-  sessionHours,
-  type CourseLookup,
-  type StudyPlan,
-} from './overviewSelectors'
+import { isSessionInProgress, sessionHours } from '@/lib/sessions'
+import type { CourseLookup } from '@/lib/courses'
+import { type StudyPlan } from './overviewSelectors'
 
 interface StudyPlanCardProps {
   plan: StudyPlan

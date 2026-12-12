@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ToastMessage } from '@/components/ui/Toast'
 
 /** Success messages (and toasts with `autoHide`) disappear after this long; others stay until dismissed. */
-export const TOAST_TIMEOUT_MS = 8000
+const TOAST_TIMEOUT_MS = 8000
 
 /** A toast for the next page that mounts a `useToast()` (e.g. "You've signed out." on the sign-in page). */
 let queued: ToastMessage | null = null

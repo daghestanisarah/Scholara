@@ -2,10 +2,10 @@
  * Assignment form (add and edit, D-030): field values, validation and conversion to a service input.
  * Pure functions, so the rules are easy to read and test.
  */
-import { ASSIGNMENT_TYPE_LABEL, EXAM_TYPE_LABEL } from '@/features/overview/overviewSelectors'
-import { startOfDay } from '@/lib/dates'
+import { startOfDay, toDateInputValue } from '@/lib/dates'
 import type { AssignmentType, Complexity, ExamType, ID } from '@/types'
-import type { AssessmentListItem } from './assignmentSelectors'
+import { ASSIGNMENT_TYPE_LABEL, EXAM_TYPE_LABEL } from '@/lib/labels'
+import type { AssessmentListItem } from '@/lib/assessments'
 import type { NewAssessmentInput } from './useAssignmentsData'
 
 /**
@@ -88,8 +88,8 @@ export type AssignmentFormErrors = Partial<Record<keyof AssignmentFormValues, st
 export const TITLE_MAX_LENGTH = 120
 export const DESCRIPTION_MAX_LENGTH = 1000
 export const LOCATION_MAX_LENGTH = 120
-export const TOPIC_MAX_LENGTH = 120
-export const MAX_TOPICS = 20
+const TOPIC_MAX_LENGTH = 120
+const MAX_TOPICS = 20
 export const ESTIMATE_MIN_HOURS = 0.5
 export const ESTIMATE_MAX_HOURS = 100
 
@@ -97,7 +97,7 @@ export const ESTIMATE_MAX_HOURS = 100
 const DUE_TIME = { hours: 23, minutes: 59 }
 
 /** "2026-12-03" → that day at 23:59 (or at `time` "HH:mm") local time, or null if it isn't valid. */
-export function parseDueDate(value: string, time?: string): Date | null {
+function parseDueDate(value: string, time?: string): Date | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
   if (!match) return null
   const [, year, month, day] = match.map(Number)
@@ -117,18 +117,13 @@ export function parseDueDate(value: string, time?: string): Date | null {
 
 const pad = (value: number) => String(value).padStart(2, '0')
 
-/** A date as "YYYY-MM-DD" in local time (date inputs). */
-export function toDateInputValue(date: Date): string {
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
-}
-
 /** A time as "HH:mm" in local time (time inputs). */
 export function toTimeInputValue(date: Date): string {
   return `${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
 /** The non-empty, trimmed lines of the topics field. */
-export function parseTopics(value: string): string[] {
+function parseTopics(value: string): string[] {
   return value
     .split('\n')
     .map((topic) => topic.trim())

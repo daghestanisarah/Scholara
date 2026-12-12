@@ -17,7 +17,7 @@ export interface AuthState {
   signedOutByUser: boolean
 }
 
-export const SESSION_STORAGE_KEY = 'scholara-session'
+const SESSION_STORAGE_KEY = 'scholara-session'
 
 let state: AuthState | null = null
 const listeners = new Set<() => void>()

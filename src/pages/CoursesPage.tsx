@@ -10,11 +10,12 @@ import { COURSE_GRID } from '@/features/courses/coursesLayout'
 import { CoursesSkeleton } from '@/features/courses/CoursesSkeleton'
 import { CoursesToolbar } from '@/features/courses/CoursesToolbar'
 import { useCoursesData } from '@/features/courses/useCoursesData'
-import { buildCourseLookup, selectCourseWeek } from '@/features/overview/overviewSelectors'
 import { useNow } from '@/hooks/useNow'
 import { useSearchQueryParam } from '@/hooks/useSearchQueryParam'
 import { pluralize } from '@/lib/academics'
 import { NAV } from '@/routes/navigation'
+import { buildCourseLookup } from '@/lib/courses'
+import { selectCourseWeek } from '@/lib/courseWeek'
 
 /** My Courses: every enrolled course with this week's study progress and next deadline. */
 export default function CoursesPage() {

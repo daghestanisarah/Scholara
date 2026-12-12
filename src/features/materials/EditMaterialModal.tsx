@@ -5,15 +5,8 @@ import { Modal } from '@/components/ui/Modal'
 import { Textarea } from '@/components/ui/Textarea'
 import type { MaterialChanges } from '@/services/courseMaterialService'
 import type { CourseMaterial } from '@/types'
-import {
-  MATERIAL_TITLE_MAX_LENGTH,
-  normalizeUrl,
-  NOTE_MAX_LENGTH,
-  URL_MAX_LENGTH,
-  validateNoteBody,
-  validateTitle,
-  validateUrl,
-} from './materialForm'
+import { normalizeUrl } from '@/lib/validation'
+import { MATERIAL_TITLE_MAX_LENGTH, NOTE_MAX_LENGTH, URL_MAX_LENGTH, validateNoteBody, validateTitle, validateUrl } from './materialForm'
 
 const TITLE: Record<CourseMaterial['kind'], string> = { file: 'Rename material', link: 'Edit link', note: 'Edit note' }
 

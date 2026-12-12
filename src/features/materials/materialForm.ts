@@ -3,6 +3,7 @@
  * Pure functions, so the rules are easy to read and test.
  */
 import { checkUploadFile, fileTypeFromName } from '@/lib/materialFiles'
+import { normalizeUrl } from '@/lib/validation'
 import type { ID, MaterialType } from '@/types'
 
 export const MATERIAL_TITLE_MAX_LENGTH = 120
@@ -37,24 +38,6 @@ export function validateTitle(title: string): string | undefined {
   if (!trimmed) return 'Enter a title.'
   if (trimmed.length > MATERIAL_TITLE_MAX_LENGTH) return `Keep the title under ${MATERIAL_TITLE_MAX_LENGTH} characters.`
   return undefined
-}
-
-/**
- * "example.com/page" → "https://example.com/page". Returns null if it isn't a web address
- * (only http/https, and the host needs a dot, e.g. not "notes").
- */
-export function normalizeUrl(input: string): string | null {
-  const trimmed = input.trim()
-  if (!trimmed || /\s/.test(trimmed)) return null
-  const withScheme = /^[a-z][a-z\d+.-]*:/i.test(trimmed) ? trimmed : `https://${trimmed}`
-  try {
-    const url = new URL(withScheme)
-    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null
-    if (!url.hostname.includes('.') || url.hostname.startsWith('.') || url.hostname.endsWith('.')) return null
-    return url.href
-  } catch {
-    return null
-  }
 }
 
 export function validateUrl(url: string): string | undefined {

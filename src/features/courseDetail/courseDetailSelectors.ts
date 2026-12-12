@@ -3,7 +3,6 @@
  * sections display. Nothing is invented: items are filtered, sorted and labelled.
  */
 import type { BadgeTone } from '@/components/ui/Badge'
-import { ASSIGNMENT_TYPE_LABEL, EXAM_TYPE_LABEL, isSessionInProgress } from '@/features/overview/overviewSelectors'
 import { isOpenTask, isOverdue } from '@/lib/academics'
 import { calendarDaysBetween } from '@/lib/dates'
 import type {
@@ -13,10 +12,10 @@ import type {
   Exam,
   ID,
   ISODateString,
-  MaterialType,
   Project,
   StudySession,
 } from '@/types'
+import { ASSIGNMENT_TYPE_LABEL, EXAM_TYPE_LABEL } from '@/lib/labels'
 
 // ── Upcoming assessments ──────────────────────────────────────────────
 
@@ -98,37 +97,12 @@ export function selectUpcomingAssessments(
 
 // ── Study activity ────────────────────────────────────────────────────
 
-export const SESSION_TYPE_LABEL: Record<StudySession['type'], string> = {
-  lecture_review: 'Lecture review',
-  assignment_work: 'Assignment work',
-  project_work: 'Project work',
-  exam_prep: 'Exam prep',
-  reading: 'Reading',
-  other: 'Study',
-}
-
-/** Completion status shown for a session: the stored status, or "Now" while a planned session is running. */
-export function sessionStatusBadge(session: StudySession, now: Date): { label: string; tone: BadgeTone } {
-  if (session.status === 'completed') return { label: 'Completed', tone: 'success' }
-  if (session.status === 'missed') return { label: 'Missed', tone: 'warning' }
-  if (isSessionInProgress(session, now)) return { label: 'Now', tone: 'primary' }
-  return { label: 'Planned', tone: 'neutral' }
-}
-
 /** All of the course's sessions in date order (the schedule covers this week and early next week). */
 export function selectCourseSessions(sessions: StudySession[]): StudySession[] {
   return [...sessions].sort((a, b) => a.start.localeCompare(b.start))
 }
 
 // ── Materials ─────────────────────────────────────────────────────────
-
-export const MATERIAL_TYPE_LABEL: Record<MaterialType, string> = {
-  slides: 'Lecture slides',
-  notes: 'Notes',
-  reading: 'Reading',
-  lab_sheet: 'Lab sheet',
-  past_exam: 'Past exam',
-}
 
 /**
  * Newest teaching week first; within a week, newest upload first.
@@ -139,7 +113,3 @@ export function selectMaterials(materials: CourseMaterial[]): CourseMaterial[] {
   return [...materials].sort((a, b) => week(b) - week(a) || b.uploadedAt.localeCompare(a.uploadedAt))
 }
 
-/** 420 → "420 KB", 3150 → "3.1 MB" */
-export function formatFileSize(kb: number): string {
-  return kb < 1024 ? `${kb} KB` : `${(kb / 1024).toFixed(1)} MB`
-}

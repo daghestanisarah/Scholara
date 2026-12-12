@@ -3,8 +3,6 @@
  * the "To Schedule" items, the weekly summary, the phone day agenda and session status rules.
  * Nothing is invented: every item comes from an existing record.
  */
-import { MATERIAL_TYPE_LABEL } from '@/features/courseDetail/courseDetailSelectors'
-import { ASSIGNMENT_TYPE_LABEL, EXAM_TYPE_LABEL, sessionHours } from '@/features/overview/overviewSelectors'
 import { isOpenTask, isOverdue } from '@/lib/academics'
 import { addDays, formatShortDate, isSameDay, startOfDay } from '@/lib/dates'
 import type {
@@ -24,6 +22,8 @@ import type {
   StudySessionType,
   StudyTask,
 } from '@/types'
+import { MATERIAL_TYPE_LABEL, ASSIGNMENT_TYPE_LABEL, EXAM_TYPE_LABEL } from '@/lib/labels'
+import { sessionHours } from '@/lib/sessions'
 import { DEFAULT_SESSION_MINUTES, MAX_DEFAULT_SESSION_MINUTES, SNAP_MINUTES, dayIndexInWeek } from './plannerTime'
 
 // ── "To Schedule" items ───────────────────────────────────────────────

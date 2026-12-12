@@ -4,16 +4,8 @@ import { Input } from '@/components/ui/Input'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { Select } from '@/components/ui/Select'
 import type { Course } from '@/types'
-import {
-  ASSESSMENT_CATEGORIES,
-  ASSESSMENT_CATEGORY_LABEL,
-  ASSESSMENT_TAB_LABEL,
-  ASSESSMENT_TABS,
-  hasActiveFilters,
-  type AssessmentCategory,
-  type AssessmentFilters,
-  type AssessmentTab,
-} from './assignmentSelectors'
+import { ASSESSMENT_CATEGORIES, ASSESSMENT_CATEGORY_LABEL, type AssessmentCategory } from '@/lib/assessments'
+import { ASSESSMENT_TAB_LABEL, ASSESSMENT_TABS, hasActiveFilters, type AssessmentFilters, type AssessmentTab } from './assignmentSelectors'
 
 interface AssignmentsToolbarProps {
   tab: AssessmentTab

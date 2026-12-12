@@ -2,13 +2,13 @@ import { Link } from 'react-router-dom'
 import { ArrowUpRight, BookOpen, CalendarClock } from 'lucide-react'
 import { Card } from '@/components/ui/Card'
 import { ProgressBar } from '@/components/ui/ProgressBar'
-import type { CourseWeekItem } from '@/features/overview/overviewSelectors'
-import { PaceStatusTag } from '@/features/overview/PaceStatusTag'
+import { PaceStatusTag } from '@/components/course/PaceStatusTag'
 import { COUNTDOWN_TEXT_CLASS, countdownTone, formatHours } from '@/lib/academics'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
 import { cn } from '@/lib/cn'
 import { formatDueIn, formatShortDate } from '@/lib/dates'
 import { courseDetailPath } from '@/routes/paths'
+import type { CourseWeekItem } from '@/lib/courseWeek'
 
 /** One course in the My Courses grid. The whole card is a link to the course page. */
 export function CourseCard({ item }: { item: CourseWeekItem }) {

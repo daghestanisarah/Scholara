@@ -4,7 +4,7 @@ Update this file after completing each major task. Newest entries at the top of 
 
 ## Current status
 
-**Phase:** Layout fixes (D-034): short laptop windows, planner docking, phone day agenda → waiting for instructions.
+**Phase:** Cleanup (D-035): feature boundaries, code splitting, conversation links → waiting for instructions.
 
 ## Next up
 
@@ -17,22 +17,42 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] Real Moodle connection (backend + Moodle token/OAuth flow; never a password in the frontend), then fill the profile from Moodle
 - [ ] Add further UI components as pages need them and document them
 - [ ] Session changes (create/move/resize/edit/complete/delete), custom study tasks, added assignments/projects, assignment status changes, **added materials, uploaded files, "Add to Study Planner"** and **AI Assistant conversations** are kept in memory only (reset on reload) until a backend exists
-- [ ] Consider moving shared selectors/labels (`ASSIGNMENT_TYPE_LABEL`, `sessionStatusBadge`, `sessionHours`, `MATERIAL_TYPE_LABEL`, `formatFileSize`, `CourseLabel`, …) from `features/overview`, `features/courseDetail` and `features/assignments` to `src/lib/` / `components/`, since five pages now use them
 - [ ] At 1024–1183px the To Schedule panel stays under the calendar (D-034); a side sheet was rejected because dragging from it would cover the drop target. Revisit only with a different drag design
 - [ ] Study Planner follow-ups (suggestions, not started): show the class timetable (`Course.meetings`) as faint blocks so sessions avoid lectures; drag and drop on touch screens (today: tap → form); recurring sessions
 - [ ] Study Materials follow-ups (suggestions, not started): summaries for uploads (needs the AI feature); Moodle sync for real files; sort options (name, course, size); upload several files at once
-- [ ] The production bundle passed 500 kB (608 kB now, warning only). Consider route-level code splitting (`React.lazy` per page) — a small architectural change, ask first
 - [ ] **Connect a real AI provider** (needs the backend; the key must stay on the server): replace `requestAssistantReply()`/`getAssistantStatus()` in `services/assistantService.ts` (steps in ARCHITECTURE → "Connecting a real AI provider"). The backend also needs the materials' real content (mock Moodle materials have no file) to answer about them.
 - [ ] AI Assistant follow-ups (suggestions, not started): an "Ask AI" button on Study Materials / Course Details that opens the assistant with that material selected (e.g. `?material=` in the URL); streaming replies; copy/regenerate a reply; search in the history
-- [ ] `?conversation=` deep link for AI Assistant conversations (then make them searchable in the top-bar search)
-- [ ] Search follow-ups (suggestions): study sessions in search (needs the planner to open a session from a link, incl. its week); a backend search endpoint could replace `useSearchIndex` once there is a real API
+- [ ] Search follow-ups (suggestions): study sessions in search (needs the planner to open a session from a link, incl. its week); show which message matched in a conversation result; a backend search endpoint could replace `useSearchIndex` once there is a real API
 - [ ] Replace the default favicon once an icon-only logo file exists
-- [ ] `components/layout/PlaceholderPage.tsx` is unused now that every route is built; delete it if no new placeholder pages are planned (not deleted without approval)
 - [ ] Notification follow-ups (suggestions): real-time arrival (needs a backend), "mark as unread", notifications for student-added items
 - [ ] Overview height: 1.65 screens at 1440×900 (target was ~1.3). The rest is mostly Today's plan's "Coming up" rows, kept unchanged as requested; showing them only when today has no sessions would bring it to about 1.4
 - [ ] Colour-budget follow-ups (D-032, suggestions, not changed): the Assignments "Due soon" tile counts items due within **3** days but is amber (the budget's amber means today/tomorrow); either count today/tomorrow only or keep the tile neutral. The bell's unread dot is red although unread isn't overdue; navy would fit the budget. Deadline-reminder tiles could follow the countdown once notifications carry a due date
 
 ## Done
+
+### 2026-12-11: Cleanup: feature boundaries, code splitting, conversation links (D-035)
+- **Feature boundaries:** new rule in ARCHITECTURE (features import only from `lib/`, `components/`, `hooks/`, `services/`, `types/`, `data/`, `routes/`). Shared helpers moved to `lib/` (`labels`, `courses`, `courseWeek`, `sessions`, `assessments`, `materials`, `validation`, `toDateInputValue` in `dates`). `CourseLabel` and `PaceStatusTag` moved to `components/course/`, the notification row and styles to `components/notifications/`, and `settingsSections` to `routes/`. Search imports only from `lib/`, and `DURATION_OPTIONS` (with the session length limits) moved to `lib/sessions.ts`, so no feature imports another. Three places where the shell or router composes a feature are listed with their reasons.
+- **Code splitting:** every page except the Overview and the 404 page loads on demand (React Router `lazy`). On a cold load the shell renders at once with a blank content area, then the page's skeleton. Chunks preload on sidebar hover/focus and on the active search result. Production build, no size warning:
+
+  | Chunk | Before (raw / gzip) | After (raw / gzip) |
+  |---|---|---|
+  | Main (`index`, incl. Overview, shell, search) | 665.3 / 195.3 kB (everything) | **334.5 / 104.4 kB** |
+  | Shared (React Router + UI, preloaded at start) | — | 110.5 / 37.1 kB |
+  | Shared `Badge` (preloaded) | — | 8.2 / 3.2 kB |
+  | Study Planner | — | 58.1 / 17.0 kB |
+  | Study Materials | — | 33.9 / 10.4 kB |
+  | Settings | — | 31.7 / 10.6 kB |
+  | AI Assistant | — | 29.7 / 9.5 kB |
+  | Assignments | — | 28.5 / 9.2 kB |
+  | Course Details | — | 16.3 / 5.2 kB |
+  | My Courses | — | 7.4 / 2.9 kB |
+  | Sign up / Sign in / Forgot password | — | 3.4 / 1.5 · 2.6 / 1.3 · 2.1 / 1.1 kB |
+  | CSS | 56.1 / 10.4 kB | 55.7 / 10.4 kB |
+
+  JavaScript at start: 665 → 453 kB raw (195 → 145 kB gzip). The other chunks are small shared pieces (`Select`, form helpers, icons, …), all under 4 kB.
+- **Conversation links:** `/assistant?conversation=<id>` opens a conversation. History and "New conversation" update the URL with `replace`. An unknown ID shows the welcome screen and "This conversation is no longer available.". Search has a **Conversations** group (titles and message text; "CS301 · 2 messages · Yesterday").
+- **Tidy-ups:** deleted `PlaceholderPage`, the unused `MaterialKind` type and the empty `features/notifications/` folder. Made module-private (exported but unused elsewhere): `PROFILE_MAX_LENGTH`, `parseAcademicYear`, `MOODLE_USERNAME_MAX_LENGTH` (settingsForm); `TOPIC_MAX_LENGTH`, `MAX_TOPICS`, `parseDueDate`, `parseTopics` (assignmentForm); `isDueSoon` (assignmentSelectors); `missingPasswordRules` (authForm); `spansOverlap` (plannerTime); `parseDateInput`, `parseTimeInput` (sessionForm); `RESULTS_PER_GROUP` (searchEntries); `matchesSearch` (courseFilters); `TOAST_TIMEOUT_MS` (useToast); `SESSION_STORAGE_KEY` (useAuth); `setThemePreference` (useTheme); `isTypeEnabled` (useNotifications). ARCHITECTURE now matches the code (folder tree, routing, moved files). Colour-budget follow-ups untouched (no visual changes).
+- Tests: `npm run lint` and `npm run build` pass. **Cold loads 528/528 + 24/24** (production build, cache off, Fast 3G): every route and deep-link param (`?item=`, `?tab=`, `?q=`, `?material=`, `?course=`, `?conversation=`, Settings anchors), the 404 and the sign-in pages, in light and dark, at 1440 and 375. The signed-out pages at 375 in dark were run separately afterwards (24/24). The shell never moves, no console errors, no sideways scroll. The largest layout shift was 0.035 (sign in at 375), well under the 0.1 "good" threshold. It varies between runs: the same page measured 0.0003 in one light run and 0.035 in the next. **Conversations 22/22** (open by URL, switching and New update the URL with replace, unknown ID shows the toast, search by title and by message text, group order). Overview 88/88, calm 43/43, grace ALL PASS, bell 147/147, light/dark sweep 215/215, manage 98/98, search 138/138, Settings 112/112, deep links 39/39, planner Undo passed, agenda 26/26, auth 76/76. Several suites checked the page right after a click, before React had committed it (headless Chrome renders only when a frame is forced). Their waits were fixed; the bell suite still missed a row once in five runs.
 
 ### 2026-12-11: Layout fixes for short windows and phones (D-034)
 - **Sidebar:** `short:` height variant (≤ 640px tall) compacts the nav and turns the semester card into one line ("Fall 2026 · Week 11", week from the student record). Every item incl. Settings visible at 1265×593 and 1188×593 (Settings ends at 468px, card from 544px); fits down to ~530px tall, below that the nav scrolls with a bottom fade only while there is more (checked at 520, 460 and the 375×500 drawer). Logo and its header untouched.

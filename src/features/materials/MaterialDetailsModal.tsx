@@ -3,23 +3,16 @@ import { Link } from 'react-router-dom'
 import { CalendarPlus, Download, ExternalLink, Info, Pencil, Sparkles, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
-import { CourseLabel } from '@/features/assignments/AssessmentBits'
-import { MATERIAL_TYPE_LABEL } from '@/features/courseDetail/courseDetailSelectors'
 import { COMPLEXITY_LABEL } from '@/lib/academics'
 import { formatDate, formatDuration, formatShortDate, formatTime } from '@/lib/dates'
 import { ROUTES } from '@/routes/paths'
 import { getMaterialFile } from '@/services/courseMaterialService'
 import type { Course, CourseMaterial, StudySession } from '@/types'
+import { CourseLabel } from '@/components/course/CourseLabel'
+import { MATERIAL_TYPE_LABEL } from '@/lib/labels'
+import { linkHost, MATERIAL_FORMAT_ICON, MATERIAL_FORMAT_LABEL, materialFormat } from '@/lib/materials'
 import { PlannerBadge } from './MaterialList'
-import {
-  isOwnMaterial,
-  linkHost,
-  MATERIAL_FORMAT_ICON,
-  MATERIAL_FORMAT_LABEL,
-  materialDetailText,
-  materialFormat,
-  plannerStatus,
-} from './materialSelectors'
+import { isOwnMaterial, materialDetailText, plannerStatus } from './materialSelectors'
 
 const actionLinkClass =
   'inline-flex h-8 items-center justify-center gap-1.5 rounded-control border border-line-strong bg-surface px-3 text-xs font-medium whitespace-nowrap text-ink transition-colors hover:bg-canvas'

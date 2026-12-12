@@ -2,11 +2,11 @@
  * Settings forms: values, validation and conversion to service inputs.
  * Pure functions, like the Assignments and Study Materials forms.
  */
-import { normalizeUrl } from '@/features/materials/materialForm'
 import { ACADEMIC_YEARS } from '@/lib/student'
 import { STUDY_TIMES, WEEKDAYS } from '@/lib/studyTimes'
 import type { StudentProfilePatch } from '@/services/studentService'
 import type { AcademicYear, Student, StudyPreferences, StudyTimeOfDay, Weekday } from '@/types'
+import { EMAIL_MAX_LENGTH, EMAIL_PATTERN, NAME_MAX_LENGTH, normalizeUrl } from '@/lib/validation'
 
 // ── Profile ───────────────────────────────────────────────────────────
 
@@ -27,11 +27,11 @@ export interface ProfileValues {
 export type ProfileField = keyof ProfileValues
 export type ProfileErrors = Partial<Record<ProfileField, string>>
 
-export const PROFILE_MAX_LENGTH: Record<ProfileField, number> = {
-  firstName: 50,
-  lastName: 50,
-  preferredName: 50,
-  email: 254,
+const PROFILE_MAX_LENGTH: Record<ProfileField, number> = {
+  firstName: NAME_MAX_LENGTH,
+  lastName: NAME_MAX_LENGTH,
+  preferredName: NAME_MAX_LENGTH,
+  email: EMAIL_MAX_LENGTH,
   studentNumber: 30,
   university: 100,
   faculty: 100,
@@ -64,8 +64,6 @@ const REQUIRED: Partial<Record<ProfileField, string>> = {
 }
 
 /** Simple, permissive check: something@domain.tld, no spaces. Also used by the sign-in forms. */
-export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
 export function profileToValues(student: Student): ProfileValues {
   return {
     firstName: student.firstName,
@@ -81,7 +79,7 @@ export function profileToValues(student: Student): ProfileValues {
   }
 }
 
-export function parseAcademicYear(value: string): AcademicYear | null {
+function parseAcademicYear(value: string): AcademicYear | null {
   return ACADEMIC_YEARS.find((year) => String(year) === value) ?? null
 }
 
@@ -191,7 +189,7 @@ export interface ConnectMoodleValues {
 
 export type ConnectMoodleErrors = Partial<Record<keyof ConnectMoodleValues, string>>
 
-export const MOODLE_USERNAME_MAX_LENGTH = 100
+const MOODLE_USERNAME_MAX_LENGTH = 100
 
 export function validateConnectMoodle(values: ConnectMoodleValues): ConnectMoodleErrors {
   const errors: ConnectMoodleErrors = {}

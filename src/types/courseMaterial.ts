@@ -69,5 +69,3 @@ export interface NoteMaterial extends MaterialBase {
 }
 
 export type CourseMaterial = FileMaterial | LinkMaterial | NoteMaterial
-
-export type MaterialKind = CourseMaterial['kind']

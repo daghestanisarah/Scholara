@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Card } from '@/components/ui/Card'
-import type { SettingsSectionId } from './settingsSections'
+import type { SettingsSectionId } from '@/routes/settingsSections'
 
 interface SettingsSectionProps {
   id: SettingsSectionId

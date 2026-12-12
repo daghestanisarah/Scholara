@@ -57,6 +57,14 @@ export function assignmentDetailsPath(itemId: string): string {
   return `${ROUTES.ASSIGNMENTS}?${ASSIGNMENTS_ITEM_PARAM}=${encodeURIComponent(itemId)}`
 }
 
+/** Search parameter the AI Assistant opens a conversation from (D-035). */
+export const ASSISTANT_CONVERSATION_PARAM = 'conversation'
+
+/** The AI Assistant with one conversation open, e.g. `/assistant?conversation=conv-1`. */
+export function conversationPath(conversationId: string): string {
+  return `${ROUTES.ASSISTANT}?${ASSISTANT_CONVERSATION_PARAM}=${encodeURIComponent(conversationId)}`
+}
+
 /** Search parameter Assignments opens a status tab from, e.g. the Overview's "+1 more overdue". */
 export const ASSIGNMENTS_TAB_PARAM = 'tab'
 

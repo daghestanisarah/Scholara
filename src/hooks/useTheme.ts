@@ -64,7 +64,7 @@ function subscribe(listener: () => void) {
 }
 
 /** Sets and saves the theme for this device. */
-export function setThemePreference(preference: ThemePreference) {
+function setThemePreference(preference: ThemePreference) {
   storePreference(preference)
   update(preference)
 }

@@ -14,7 +14,8 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { TextLink } from '@/components/ui/TextLink'
 import { materialsPath } from '@/routes/paths'
 import type { CourseMaterial, ID, MaterialType } from '@/types'
-import { formatFileSize, MATERIAL_TYPE_LABEL } from './courseDetailSelectors'
+import { formatFileSize } from '@/lib/materials'
+import { MATERIAL_TYPE_LABEL } from '@/lib/labels'
 
 const TYPE_ICON: Record<MaterialType, LucideIcon> = {
   slides: Presentation,

@@ -2,13 +2,13 @@ import { CalendarCheck, Flag } from 'lucide-react'
 import { Card } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { ProgressBar } from '@/components/ui/ProgressBar'
-import type { CourseWeekItem } from '@/features/overview/overviewSelectors'
-import { PaceStatusTag } from '@/features/overview/PaceStatusTag'
+import { PaceStatusTag } from '@/components/course/PaceStatusTag'
 import { COUNTDOWN_TEXT_CLASS, countdownTone, formatHours } from '@/lib/academics'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
 import { cn } from '@/lib/cn'
 import { formatShortDate } from '@/lib/dates'
 import type { Course } from '@/types'
+import type { CourseWeekItem } from '@/lib/courseWeek'
 
 /**
  * Encouraging, concrete reason for the status (D-032), built from the same numbers the status uses,

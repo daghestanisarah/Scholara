@@ -7,8 +7,8 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { formatHours } from '@/lib/academics'
 import { courseDetailPath } from '@/routes/paths'
-import type { CourseWeekItem } from './overviewSelectors'
-import { PaceStatusTag } from './PaceStatusTag'
+import { PaceStatusTag } from '@/components/course/PaceStatusTag'
+import type { CourseWeekItem } from '@/lib/courseWeek'
 
 /** Courses shown before "Show all". */
 const COLLAPSED_COUNT = 3

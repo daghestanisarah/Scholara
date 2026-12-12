@@ -6,7 +6,6 @@ import { Modal } from '@/components/ui/Modal'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
-import { MATERIAL_TYPE_LABEL } from '@/features/courseDetail/courseDetailSelectors'
 import { cn } from '@/lib/cn'
 import {
   ACCEPTED_FILES_TEXT,
@@ -18,18 +17,11 @@ import {
   UPLOAD_ACCEPT,
 } from '@/lib/materialFiles'
 import type { Course, CourseMaterial, ID, MaterialType } from '@/types'
-import {
-  categoryForFile,
-  emptyAddValues,
-  MATERIAL_TITLE_MAX_LENGTH,
-  normalizeUrl,
-  NOTE_MAX_LENGTH,
-  URL_MAX_LENGTH,
-  validateAddMaterial,
-  type AddMaterialValues,
-  type AddMode,
-} from './materialForm'
-import { MATERIAL_CATEGORIES, MATERIAL_FORMAT_ICON, MATERIAL_FORMAT_LABEL } from './materialSelectors'
+import { MATERIAL_TYPE_LABEL } from '@/lib/labels'
+import { normalizeUrl } from '@/lib/validation'
+import { MATERIAL_FORMAT_ICON, MATERIAL_FORMAT_LABEL } from '@/lib/materials'
+import { categoryForFile, emptyAddValues, MATERIAL_TITLE_MAX_LENGTH, NOTE_MAX_LENGTH, URL_MAX_LENGTH, validateAddMaterial, type AddMaterialValues, type AddMode } from './materialForm'
+import { MATERIAL_CATEGORIES } from './materialSelectors'
 import type { useMaterialsData } from './useMaterialsData'
 
 type Actions = Pick<ReturnType<typeof useMaterialsData>, 'uploadFile' | 'addLink' | 'addNote'>

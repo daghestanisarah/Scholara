@@ -7,6 +7,7 @@ import { useDismiss } from '@/hooks/useDismiss'
 import { useHasMoreBelow } from '@/hooks/useHasMoreBelow'
 import { cn } from '@/lib/cn'
 import { NAV_ITEMS, NAV_SECTIONS, type NavItem } from '@/routes/navigation'
+import { preloadPage } from '@/routes/lazyPages'
 import { ROUTES } from '@/routes/paths'
 import type { Student } from '@/types'
 
@@ -129,6 +130,9 @@ function SidebarLink({ item, onNavigate }: SidebarLinkProps) {
       to={item.path}
       end={item.path === ROUTES.OVERVIEW}
       onClick={onNavigate}
+      // Start loading the page's code on hover or keyboard focus, before the click (D-035)
+      onMouseEnter={() => preloadPage(item.path)}
+      onFocus={() => preloadPage(item.path)}
       className={({ isActive }) =>
         cn(
           'group relative flex h-10 short:h-9 items-center gap-3 rounded-control px-3 text-sm font-medium transition-colors',

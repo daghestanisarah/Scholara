@@ -5,9 +5,10 @@ import { Modal } from '@/components/ui/Modal'
 import { Select } from '@/components/ui/Select'
 import { COMPLEXITY_LABEL } from '@/lib/academics'
 import { formatDuration } from '@/lib/dates'
+import { DURATION_OPTIONS } from '@/lib/sessions'
 import type { NewStudyTaskInput } from '@/services/studyTaskService'
 import type { Course, ID, Priority, StudyTask } from '@/types'
-import { DURATION_OPTIONS, SESSION_TITLE_MAX_LENGTH } from './sessionForm'
+import { SESSION_TITLE_MAX_LENGTH } from './sessionForm'
 
 const PRIORITIES: Priority[] = ['low', 'medium', 'high']
 

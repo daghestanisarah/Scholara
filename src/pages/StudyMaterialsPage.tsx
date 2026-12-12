@@ -12,18 +12,7 @@ import { AddToPlannerModal } from '@/features/materials/AddToPlannerModal'
 import { EditMaterialModal } from '@/features/materials/EditMaterialModal'
 import { MaterialDetailsModal } from '@/features/materials/MaterialDetailsModal'
 import { MaterialList } from '@/features/materials/MaterialList'
-import {
-  countByCourse,
-  hasActiveMaterialFilters,
-  matchesSearchAndFormat,
-  MATERIAL_FORMAT_FILTER_LABEL,
-  NO_MATERIAL_FILTERS,
-  plannerStatus,
-  sessionsByMaterial,
-  sortMaterials,
-  type MaterialFilters,
-  type MaterialFormat,
-} from '@/features/materials/materialSelectors'
+import { countByCourse, hasActiveMaterialFilters, matchesSearchAndFormat, MATERIAL_FORMAT_FILTER_LABEL, NO_MATERIAL_FILTERS, plannerStatus, sessionsByMaterial, type MaterialFilters } from '@/features/materials/materialSelectors'
 import { MaterialsSkeleton } from '@/features/materials/MaterialsSkeleton'
 import { MaterialsToolbar } from '@/features/materials/MaterialsToolbar'
 import { useMaterialsData } from '@/features/materials/useMaterialsData'
@@ -33,6 +22,7 @@ import { pluralize } from '@/lib/academics'
 import { NAV } from '@/routes/navigation'
 import { MATERIALS_COURSE_PARAM, MATERIALS_MATERIAL_PARAM, ROUTES } from '@/routes/paths'
 import type { CourseMaterial, ID } from '@/types'
+import { sortMaterials, type MaterialFormat } from '@/lib/materials'
 
 /** One dialog at a time (they never stack). */
 type Dialog =

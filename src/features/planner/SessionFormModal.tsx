@@ -5,14 +5,14 @@ import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
-import type { CourseLookup } from '@/features/overview/overviewSelectors'
 import { formatShortDate, formatTime } from '@/lib/dates'
 import type { NewStudySessionInput } from '@/services/studySessionService'
 import type { Course, StudySession } from '@/types'
+import type { CourseLookup } from '@/lib/courses'
+import { DURATION_OPTIONS } from '@/lib/sessions'
 import { compareItems, PLANNER_ITEM_TYPE_LABEL, refKey, type PlannerItem } from './plannerSelectors'
 import { findConflicts } from './plannerTime'
 import {
-  DURATION_OPTIONS,
   SESSION_NOTES_MAX_LENGTH,
   SESSION_TITLE_MAX_LENGTH,
   validateSessionForm,

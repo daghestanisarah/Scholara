@@ -3,34 +3,23 @@
  * from service data, matched and ranked with `lib/search`, and grouped here.
  * Each kind uses the same searchable text as its page's search box, so "See all N" shows N rows.
  */
-import { BookOpen, Settings, type LucideIcon } from 'lucide-react'
-import { MATERIAL_TYPE_LABEL } from '@/features/courseDetail/courseDetailSelectors'
-import { courseSearchText } from '@/features/courses/courseFilters'
-import {
-  ASSESSMENT_CATEGORY_ICON,
-  assessmentSearchText,
-  itemDateText,
-  toAssessmentItems,
-} from '@/features/assignments/assignmentSelectors'
-import {
-  linkHost,
-  MATERIAL_FORMAT_ICON,
-  materialFormat,
-  materialSearchText,
-  sortMaterials,
-} from '@/features/materials/materialSelectors'
-import { SETTINGS_SECTIONS } from '@/features/settings/settingsSections'
-import { ADDED_BY_YOU_LABEL } from '@/lib/academics'
+import { BookOpen, MessageSquare, Settings, type LucideIcon } from 'lucide-react'
+import { ADDED_BY_YOU_LABEL, pluralize } from '@/lib/academics'
+import { ASSESSMENT_CATEGORY_ICON, assessmentSearchText, itemDateText, toAssessmentItems } from '@/lib/assessments'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
-import { formatShortDate } from '@/lib/dates'
+import { courseSearchText } from '@/lib/courses'
+import { formatRelativeTime, formatShortDate } from '@/lib/dates'
 import { itemPath } from '@/lib/itemPath'
+import { MATERIAL_TYPE_LABEL } from '@/lib/labels'
+import { linkHost, MATERIAL_FORMAT_ICON, materialFormat, materialSearchText, sortMaterials } from '@/lib/materials'
 import { isShortQuery, rankMatches, searchText, type Searchable } from '@/lib/search'
 import { NAV, NAV_ITEMS, type NavItem } from '@/routes/navigation'
-import { ROUTES, searchPagePath, settingsPath, SETTINGS_ANCHOR } from '@/routes/paths'
-import type { Assignment, Course, CourseMaterial, Exam, Project } from '@/types'
+import { conversationPath, ROUTES, searchPagePath, settingsPath, SETTINGS_ANCHOR } from '@/routes/paths'
+import { SETTINGS_SECTIONS } from '@/routes/settingsSections'
+import type { Assignment, Conversation, Course, CourseMaterial, Exam, Project } from '@/types'
 
 /** Most results shown per group; more matches add a "See all N" row. */
-export const RESULTS_PER_GROUP = 5
+const RESULTS_PER_GROUP = 5
 
 /** One part of a result's muted meta line; `danger` for "Overdue". */
 export interface MetaPart {
@@ -55,7 +44,7 @@ export type SearchOption =
   | { key: string; to: string; kind: 'more'; label: string }
 
 export interface SearchGroup {
-  id: 'courses' | 'assessments' | 'materials' | 'pages' | 'jump'
+  id: 'courses' | 'assessments' | 'materials' | 'conversations' | 'pages' | 'jump'
   label: string
   /** All matches (shown + hidden). */
   total: number
@@ -69,6 +58,7 @@ export interface SearchData {
   projects: Project[]
   exams: Exam[]
   materials: CourseMaterial[]
+  conversations: Conversation[]
 }
 
 /** Entries per data group, each already in its tie order (see `rankMatches`). */
@@ -76,6 +66,7 @@ export interface SearchIndex {
   courses: SearchEntry[]
   assessments: SearchEntry[]
   materials: SearchEntry[]
+  conversations: SearchEntry[]
 }
 
 const NEUTRAL_TILE = 'bg-canvas text-ink-muted'
@@ -141,7 +132,37 @@ export function buildSearchIndex(data: SearchData, now: Date): SearchIndex {
     }
   })
 
-  return { courses, assessments, materials }
+  // AI Assistant conversations (D-035): most recent first, found by title, message text and course
+  const materialById = new Map(data.materials.map((material) => [material.id, material]))
+  const conversations = [...data.conversations]
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .map((conversation): SearchEntry => {
+      const course = conversation.context ? courseById.get(conversation.context.courseId) : undefined
+      const material = conversation.context?.materialId ? materialById.get(conversation.context.materialId) : undefined
+      return {
+        key: `conversation:${conversation.id}`,
+        title: conversation.title,
+        text: searchText([
+          conversation.title,
+          course?.code,
+          course?.title,
+          material?.title,
+          ...conversation.messages.map((message) => message.content),
+        ]),
+        code: course?.code,
+        to: conversationPath(conversation.id),
+        icon: MessageSquare,
+        tile: accentTile(course),
+        // "CS301 · 2 messages · Yesterday"
+        meta: [
+          ...(course ? [{ text: course.code }] : []),
+          { text: pluralize(conversation.messages.length, 'message') },
+          { text: formatRelativeTime(conversation.updatedAt, now) },
+        ],
+      }
+    })
+
+  return { courses, assessments, materials, conversations }
 }
 
 // ── Pages and settings (fixed) ────────────────────────────────────────
@@ -207,7 +228,7 @@ export const JUMP_TO_GROUP: SearchGroup = {
 
 /**
  * Results for a query, grouped in a fixed order (Courses, Assignments & exams, Materials,
- * Pages & settings). Empty groups are left out. Without an index (still loading) only pages are searched.
+ * Conversations, Pages & settings). Empty groups are left out. Without an index (still loading) only pages are searched.
  */
 export function searchGroups(index: SearchIndex | null, query: string): SearchGroup[] {
   const groups: { id: SearchGroup['id']; label: string; entries: SearchEntry[]; seeAllIn?: SeeAllPage }[] = [
@@ -216,6 +237,7 @@ export function searchGroups(index: SearchIndex | null, query: string): SearchGr
           { id: 'courses' as const, label: 'Courses', entries: index.courses, seeAllIn: SEE_ALL.courses },
           { id: 'assessments' as const, label: 'Assignments & exams', entries: index.assessments, seeAllIn: SEE_ALL.assessments },
           { id: 'materials' as const, label: 'Materials', entries: index.materials, seeAllIn: SEE_ALL.materials },
+          { id: 'conversations' as const, label: 'Conversations', entries: index.conversations },
         ]
       : []),
     { id: 'pages', label: 'Pages & settings', entries: PAGE_ENTRIES },

@@ -10,19 +10,7 @@ import { FocusCard } from '@/features/overview/FocusCard'
 import { NextExamCard } from '@/features/overview/NextExamCard'
 import { OverviewSkeleton } from '@/features/overview/OverviewSkeleton'
 import { OVERVIEW_GRID } from '@/features/overview/overviewLayout'
-import {
-  buildCourseLookup,
-  buildOverviewSubtitle,
-  selectCourseWeek,
-  selectFocusItems,
-  selectStudyPlan,
-  selectUnreadReminders,
-  selectUpcomingDeadlines,
-  selectUpcomingExams,
-  selectWeekTimeline,
-  statusWhenNotCompleted,
-  type FocusItem,
-} from '@/features/overview/overviewSelectors'
+import { buildOverviewSubtitle, selectFocusItems, selectStudyPlan, selectUnreadReminders, selectUpcomingDeadlines, selectUpcomingExams, selectWeekTimeline, type FocusItem } from '@/features/overview/overviewSelectors'
 import { RemindersCard } from '@/features/overview/RemindersCard'
 import { StudyPlanCard } from '@/features/overview/StudyPlanCard'
 import { useOverviewData } from '@/features/overview/useOverviewData'
@@ -39,6 +27,9 @@ import { setTopbarPopover } from '@/hooks/useTopbarPopover'
 import { formatLongDate, getGreeting } from '@/lib/dates'
 import { displayFirstName } from '@/lib/student'
 import type { StudySession } from '@/types'
+import { buildCourseLookup } from '@/lib/courses'
+import { selectCourseWeek } from '@/lib/courseWeek'
+import { statusWhenNotCompleted } from '@/lib/sessions'
 
 /** Overview (dashboard): the student's week at a glance (D-033). Layout: see overviewLayout.ts. */
 export default function HomePage() {

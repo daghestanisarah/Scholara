@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { CircleAlert, Info, Pencil, SquarePen, Trash2 } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
@@ -6,6 +7,7 @@ import { Card } from '@/components/ui/Card'
 import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
+import { Toast } from '@/components/ui/Toast'
 import {
   contextLabel,
   defaultPlaceholder,
@@ -29,8 +31,10 @@ import { RenameConversationModal } from '@/features/assistant/RenameConversation
 import { useAssistantData } from '@/features/assistant/useAssistantData'
 import { useCurrentStudent } from '@/hooks/useCurrentStudent'
 import { useNow } from '@/hooks/useNow'
+import { useToast } from '@/hooks/useToast'
 import { displayFirstName } from '@/lib/student'
 import { NAV } from '@/routes/navigation'
+import { ASSISTANT_CONVERSATION_PARAM } from '@/routes/paths'
 import type { AssistantAction, ChatContext, ID, ResponseStyle } from '@/types'
 
 type Dialog = { name: 'rename'; id: ID } | { name: 'delete'; id: ID }
@@ -45,8 +49,26 @@ export default function AiAssistantPage() {
   const student = useCurrentStudent()
   const now = useNow()
 
-  /** null = a new conversation that hasn't been saved yet (no messages). */
-  const [activeId, setActiveId] = useState<ID | null>(null)
+  const { toast, showToast, dismissToast } = useToast()
+  const [searchParams, setSearchParams] = useSearchParams()
+
+  /**
+   * The open conversation lives in the URL (`?conversation=`, D-035), so it can be linked to and
+   * survives a reload. null = a new conversation that hasn't been saved yet (no messages).
+   * Changes replace the history entry: switching conversations doesn't fill the Back button.
+   */
+  const activeId: ID | null = searchParams.get(ASSISTANT_CONVERSATION_PARAM)
+  const setActiveId = (id: ID | null) => {
+    setSearchParams(
+      (current) => {
+        const params = new URLSearchParams(current)
+        if (id) params.set(ASSISTANT_CONVERSATION_PARAM, id)
+        else params.delete(ASSISTANT_CONVERSATION_PARAM)
+        return params
+      },
+      { replace: true },
+    )
+  }
   /** Context of the new (unsaved) conversation. Saved conversations keep their own. */
   const [draftContext, setDraftContext] = useState<ChatContext | undefined>()
   const [style, setStyle] = useState<ResponseStyle>('simple')
@@ -67,6 +89,21 @@ export default function AiAssistantPage() {
     ? resolveContext(active ? active.context : draftContext, data.courses, data.materials)
     : {}
   const waiting = active ? pendingIds.has(active.id) : false
+
+  // A link to a conversation that no longer exists: say so and show the welcome screen
+  const linkIsUnknown = Boolean(data && activeId && !active)
+  useEffect(() => {
+    if (!linkIsUnknown) return
+    showToast({ tone: 'warning', message: 'This conversation is no longer available.', autoHide: true })
+    setSearchParams(
+      (current) => {
+        const params = new URLSearchParams(current)
+        params.delete(ASSISTANT_CONVERSATION_PARAM)
+        return params
+      },
+      { replace: true },
+    )
+  }, [linkIsUnknown, setSearchParams, showToast])
 
   const header = (
     <PageHeader
@@ -310,12 +347,14 @@ export default function AiAssistantPage() {
         onCancel={() => setDialog(null)}
         onConfirm={async () => {
           if (!dialogConversation) return
+          // Leave the conversation first, so the URL never points at a deleted one
+          // (that would show "no longer available")
+          if (dialogConversation.id === activeId) {
+            setActiveId(null)
+            resetComposer(false)
+          }
           try {
             await remove(dialogConversation.id)
-            if (dialogConversation.id === activeId) {
-              setActiveId(null)
-              resetComposer(false)
-            }
           } catch {
             setChatError('The conversation could not be deleted. Please try again.')
           }
@@ -329,6 +368,8 @@ export default function AiAssistantPage() {
         </p>
         <p>This can’t be undone.</p>
       </ConfirmModal>
+
+      <Toast toast={toast} onDismiss={dismissToast} />
     </>
   )
 }

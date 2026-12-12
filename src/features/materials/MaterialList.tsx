@@ -1,19 +1,14 @@
 import { CalendarCheck2, CalendarPlus, ListTodo } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
-import { CourseLabel } from '@/features/assignments/AssessmentBits'
-import { MATERIAL_TYPE_LABEL } from '@/features/courseDetail/courseDetailSelectors'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
 import { cn } from '@/lib/cn'
 import { formatDate } from '@/lib/dates'
 import type { Course, CourseMaterial, ID } from '@/types'
-import {
-  MATERIAL_FORMAT_ICON,
-  MATERIAL_FORMAT_LABEL,
-  materialDetailText,
-  materialFormat,
-  type PlannerStatus,
-} from './materialSelectors'
+import { CourseLabel } from '@/components/course/CourseLabel'
+import { MATERIAL_TYPE_LABEL } from '@/lib/labels'
+import { MATERIAL_FORMAT_ICON, MATERIAL_FORMAT_LABEL, materialFormat } from '@/lib/materials'
+import { materialDetailText, type PlannerStatus } from './materialSelectors'
 
 interface MaterialListProps {
   materials: CourseMaterial[]
