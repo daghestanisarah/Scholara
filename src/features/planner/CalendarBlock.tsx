@@ -18,7 +18,8 @@ interface CalendarBlockProps {
   position: BlockPosition
   lane: Lane
   minutes: number
-  overlaps: boolean
+  /** "Overlaps another session", "Overlaps a class", … or null (D-039). */
+  overlap: string | null
   draggable: boolean
   /** This block is being moved/resized: show it faded under the drop preview. */
   dimmed: boolean
@@ -38,7 +39,7 @@ export function CalendarBlock({
   position,
   lane,
   minutes,
-  overlaps,
+  overlap,
   draggable,
   dimmed,
   onOpen,
@@ -52,7 +53,7 @@ export function CalendarBlock({
     `${code}: ${session.title}`,
     `${formatShortDate(session.start)}, ${timeText} (${formatDuration(minutes)})`,
     STATUS_TEXT[session.status],
-    overlaps ? 'Overlaps another session' : null,
+    overlap,
   ]
     .filter(Boolean)
     .join('. ')
@@ -91,14 +92,14 @@ export function CalendarBlock({
             : missed
               ? 'border-dashed border-warning bg-surface'
               : cn('border-transparent', accent?.soft ?? 'bg-canvas'),
-          overlaps && 'ring-2 ring-warning ring-inset',
+          overlap && 'ring-2 ring-warning ring-inset',
         )}
       >
         <span aria-hidden="true" className={cn('w-1 shrink-0', accent?.line ?? 'bg-line-strong', completed && 'opacity-50')} />
         <span className={cn('min-w-0 flex-1 px-1', size === 'small' ? 'py-0' : 'py-0.5')}>
           {size === 'small' ? (
             <span className="flex items-center gap-1 truncate">
-              <StatusIcon status={session.status} overlaps={overlaps} />
+              <StatusIcon status={session.status} overlaps={Boolean(overlap)} />
               <span className="shrink-0 font-semibold text-ink">{code}</span>
               <span className={cn('truncate', completed ? 'text-ink-muted' : 'text-ink')}>{session.title}</span>
             </span>
@@ -110,7 +111,7 @@ export function CalendarBlock({
                 <span className="shrink-0 font-semibold text-ink">{code}</span>
                 {size === 'medium' && <span className="truncate text-ink-muted tabular-nums">· {timeText}</span>}
                 <span className="ml-auto flex min-w-0 items-center gap-0.5 overflow-hidden">
-                  <StatusIcon status={session.status} overlaps={overlaps} />
+                  <StatusIcon status={session.status} overlaps={Boolean(overlap)} />
                 </span>
               </span>
               <span

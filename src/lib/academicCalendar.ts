@@ -174,15 +174,21 @@ export function rangeText(start: Date, end: Date): string {
 /**
  * When an event happens, for lists and details:
  * "Fri 18 Dec", "28 Dec – 3 Jan", "Week 8 · 16–22 Nov (dates TBA)", "January (dates TBA)".
+ * `year` adds the year to days and ranges ("Mon 28 Sep 2026", for the import review).
  */
-export function eventDateText(event: Pick<AcademicEvent, 'start' | 'end' | 'precision'>, weekOne?: Date | null): string {
+export function eventDateText(
+  event: Pick<AcademicEvent, 'start' | 'end' | 'precision'>,
+  weekOne?: Date | null,
+  options: { year?: boolean } = {},
+): string {
   const start = parseDateOnly(event.start)
   const end = parseDateOnly(eventEnd(event))
+  const year = options.year ? ` ${end.getFullYear()}` : ''
   switch (event.precision) {
     case 'day':
-      return start.toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' })
+      return `${start.toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' })}${year}`
     case 'range':
-      return rangeText(start, end)
+      return `${rangeText(start, end)}${year}`
     case 'month':
       return `${start.toLocaleDateString(LOCALE, { month: 'long' })} (dates TBA)`
     case 'week': {

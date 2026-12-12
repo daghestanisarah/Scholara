@@ -4,11 +4,10 @@ Update this file after completing each major task. Newest entries at the top of 
 
 ## Current status
 
-**Phase:** Planning work phase 1 of 4, the semester calendar. Step 1 of 3 done (calendar page + import, D-037, D-038). Step 2 (Study Planner) and step 3 (Overview, search, Settings) are next.
+**Phase:** Planning work phase 1 of 4, the semester calendar. Steps 1 and 2 of 3 done (calendar page + import, D-037, D-038; Study Planner dates, holidays and classes, D-039). Step 3 (Overview, search, Settings) is next.
 
 ## Next up
 
-- [ ] **Semester calendar, step 2 (Study Planner, D-039):** all-day strip with academic dates (read-only details + "Open in Semester calendar"), holiday hatching on day columns, faint class blocks from `Course.meetings` (skipped on holidays/breaks and outside classes start–end) with a remembered "Show classes" toggle (new `hooks/useStoredFlag.ts`, also used by `useAssistantPanel`), overlap warnings with classes (create/move/edit + existing overlaps marked), classes and dates in the phone agenda
 - [ ] **Semester calendar, step 3:** Overview "Set up your semester" card (while there is no calendar), academic markers on the week timeline, Next exam falls back to the next exam period; search "Important dates" group (`/calendar?event=`); Settings section "Semester calendar" (Replace / Remove)
 - [ ] Planning phases 2–4 (after phase 1): to be specified by the project owner
 - [ ] The calendar extraction for PDF, Word and photos is a demo (sample calendar) until the backend exists (`POST /ai/calendar-extract`, contract in `services/aiService.ts`); the saved calendar is in memory only, like other mock writes
@@ -33,6 +32,20 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] Colour-budget follow-ups (D-032, suggestions, not changed): the Assignments "Due soon" tile counts items due within **3** days but is amber (the budget's amber means today/tomorrow); either count today/tomorrow only or keep the tile neutral. The bell's unread dot is red although unread isn't overdue; navy would fit the budget. Deadline-reminder tiles could follow the countdown once notifications carry a due date
 
 ## Done
+
+### 2026-12-12: Semester calendar, step 2: Study Planner dates, holidays and classes (D-039), plus two step 1 fixes
+- **Category fix:** "Fall Semester 2026 begins: 21 September 2026" was "Other"; it is now Semester starts. Start/end wording for the semester and classes: begins, begin, opens, commences, "first day of"; ends, closes, "last day of", with up to 3 words in between ("Fall Semester 2026 begins"). The more specific rules still win ("Last day to withdraw" → Withdrawal deadline, "Last day of classes" → Classes end). Added to the pure suite.
+- **Compact review:** one collapsed row per date (Keep, category icon, name, "Mon 28 Sep 2026 · Classes start" / "November (dates TBA)" and the type) with an "Edit" button (`aria-expanded`) that opens the fields inline (3 columns from `sm`). Rows that need a check and rows added in the review start open; "Expand all / Collapse all"; Save opens rows with errors and focuses the first. Month groups, Add a date, Save, Cancel and the leave warning are kept. Page height for the 9-line pasted sample:
+
+  | Window | Before (all cards) | After, 3 rows open | All collapsed | All open |
+  |---|---|---|---|---|
+  | 1188×593 | 4,137px (6.98 screens) | 1,736px (2.93) | 1,037px (1.75) | 2,942px (4.96) |
+  | 1440×900 | 4,137px (4.60) | 1,736px (1.93) | 1,037px (1.15) | 2,942px (3.27) |
+
+  The ~2-screen target at 1188×593 with 3 rows open is **not met**: an open row with its full labelled fields is ~285px. Starting rows to check collapsed (with their flag on the row) would give ~1.75 screens; not done without approval.
+- **Planner (D-039):** the week's dates as bands above the grid (`AllDayStrip`) opening a read-only dialog with "Open in Semester calendar"; holiday/break columns hatched; faint class blocks from `Course.meetings` (not on holidays/breaks or outside classes start–end; every week without a calendar), decorative, with a screen-reader list per day; a remembered "Show classes" toggle (`hooks/useStoredFlag.ts`, also used by `useAssistantPanel` with no change); class overlaps warn in the form ("Save anyway"), on drag ("Schedule anyway" / "Keep both"), in the details dialog, and as a ring + notice ("1 session this week overlaps a class."), also while classes are hidden. The phone agenda lists the day's dates and classes above its sessions. New `lib/timetable.ts`, `AllDayStrip`, `ClassBlock`, `AcademicEventModal`, `OverlapWarning`.
+- Tests: `npm run lint` and `npm run build` pass. Pure calendar suite 112/112; calendar suite 154/154 (collapsed rows, Edit/Expand all, vague rows open, Save re-opens invalid rows, Edit buttons fit at 375). New planner suite **89/89**: class blocks and their screen-reader list, toggle + persistence (stored only when off; the assistant key untouched), the class-overlap notice matching the ringed blocks, form warning and "Save anyway" (also with classes hidden), drag dialog and "Schedule anyway", the details warning, dates strip, Thursday holiday hatched without classes, keyboard (Enter opens the band, Escape returns focus), "Open in Semester calendar" opening the date, the phone agenda (dates ≥ 44px, classes above sessions, dialog fits), 1440×900, 1188×593, 1024×768 and 375×812 in light and dark with no sideways scroll or console errors.
+  - Existing suites: agenda 26/26, planner Undo passed, manage 98/98, light/dark sweep 215/215, Overview 92/92, search 138/138, deep links 39/39, Settings 112/112, conversations 22/22, calm 43/43, bell 147/147, grace ALL PASS, assistant 137/137 on one of three runs. In the other two, "skeleton has the same width as the page when hidden" never caught the brief loading skeleton (`skel: null`, a polling race). A MutationObserver probe confirmed it on 3 of 3 loads: hidden panel → skeleton chat 1,120px = page 1,120px, no side panel.
 
 ### 2026-12-12: Semester calendar, step 1: calendar page and import (D-037, D-038)
 - **Data model** (`types/academicCalendar.ts`): `AcademicCalendar` and `AcademicEvent` with date-only start/end (end inclusive), 13 categories, `precision` day / range / week / month (week and month = dates TBA), source (uploaded or added by the student), confidence and original text. Rules in `lib/academicCalendar.ts`: earliest-date rule (`earliestDate`), an exact exam overrides the vague period (`examWindow`), teaching weeks, date texts, countdowns, month grid bands.

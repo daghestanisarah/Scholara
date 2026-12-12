@@ -1,18 +1,20 @@
 import { useState, type ReactNode } from 'react'
-import { CalendarClock, CircleCheck, Pencil, RotateCcw, Trash2, TriangleAlert } from 'lucide-react'
+import { CalendarClock, CircleCheck, Pencil, RotateCcw, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { TextLink } from '@/components/ui/TextLink'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
 import { cn } from '@/lib/cn'
-import { formatDuration, formatLongDate, formatShortDate, formatTime } from '@/lib/dates'
+import { formatDuration, formatLongDate, formatTime } from '@/lib/dates'
+import type { ClassSpan } from '@/lib/timetable'
 import { courseDetailPath } from '@/routes/paths'
 import type { StudySession } from '@/types'
 import { SESSION_TYPE_LABEL } from '@/lib/labels'
 import { sessionStatusBadge } from '@/lib/sessions'
 import type { CourseLookup } from '@/lib/courses'
 import { PLANNER_ITEM_TYPE_LABEL, type PlannerItem } from './plannerSelectors'
+import { OverlapWarning } from './OverlapWarning'
 import { durationMinutes } from './plannerTime'
 
 interface SessionDetailsModalProps {
@@ -22,6 +24,8 @@ interface SessionDetailsModalProps {
   /** The material/task the session is linked to, if it is still in the list. */
   linkedItem: PlannerItem | undefined
   conflicts: StudySession[]
+  /** Classes the session overlaps (D-039). */
+  classConflicts: ClassSpan[]
   now: Date
   onClose: () => void
   onEdit: (session: StudySession) => void
@@ -36,6 +40,7 @@ export function SessionDetailsModal({
   courses,
   linkedItem,
   conflicts,
+  classConflicts,
   now,
   onClose,
   onEdit,
@@ -52,6 +57,7 @@ export function SessionDetailsModal({
           courses={courses}
           linkedItem={linkedItem}
           conflicts={conflicts}
+          classConflicts={classConflicts}
           now={now}
           onEdit={onEdit}
           onToggleCompleted={onToggleCompleted}
@@ -67,6 +73,7 @@ function DetailsBody({
   courses,
   linkedItem,
   conflicts,
+  classConflicts,
   now,
   onEdit,
   onToggleCompleted,
@@ -130,22 +137,7 @@ function DetailsBody({
         </div>
       )}
 
-      {conflicts.length > 0 && (
-        <div className="rounded-control bg-warning-soft px-3 py-2 text-sm text-warning">
-          <p className="flex items-center gap-2 font-medium">
-            <TriangleAlert aria-hidden="true" className="size-4 shrink-0" />
-            Overlaps {conflicts.length === 1 ? 'another session' : `${conflicts.length} sessions`}
-          </p>
-          <ul className="mt-1 space-y-0.5 pl-6">
-            {conflicts.map((conflict) => (
-              <li key={conflict.id}>
-                {courses.get(conflict.courseId)?.code} · {conflict.title} ({formatShortDate(conflict.start)},{' '}
-                {formatTime(conflict.start)}–{formatTime(conflict.end)})
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <OverlapWarning lead="Overlaps" sessions={conflicts} classes={classConflicts} courses={courses} />
 
       {missed && (
         <p className="flex items-start gap-2 rounded-control bg-canvas px-3 py-2 text-sm text-ink-muted">

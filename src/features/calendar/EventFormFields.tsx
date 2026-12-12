@@ -1,4 +1,5 @@
 import { Info } from 'lucide-react'
+import { cn } from '@/lib/cn'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
@@ -23,6 +24,8 @@ interface EventFormFieldsProps {
   extraNote?: string
   /** Focus the name when the dialog opens. */
   autoFocusTitle?: boolean
+  /** Three columns from `sm` (import review rows): name, type, how exact / dates, course. */
+  compact?: boolean
 }
 
 /**
@@ -41,12 +44,16 @@ export function EventFormFields({
   showNote = false,
   extraNote,
   autoFocusTitle = false,
+  compact = false,
 }: EventFormFieldsProps) {
   const planNote = vagueNote(values, weekOne)
   const note = planNote ?? extraNote
+  // The course fills the rest of the last row: one date field leaves 2 of 3 columns (compact), a range leaves 1 of 2
+  const oneDateField = values.precision !== 'range'
+  const courseSpan = compact ? (oneDateField ? 'sm:col-span-2' : undefined) : oneDateField ? undefined : 'sm:col-span-2'
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className={compact ? 'grid gap-3 sm:grid-cols-3' : 'grid gap-4 sm:grid-cols-2'}>
       <Input
         id={`${idPrefix}-title`}
         label="Name"
@@ -56,7 +63,7 @@ export function EventFormFields({
         onChange={(event) => onChange({ title: event.target.value })}
         error={errors.title}
         disabled={disabled}
-        className="sm:col-span-2"
+        className={compact ? undefined : 'sm:col-span-2'}
       />
       <Select
         id={`${idPrefix}-category`}
@@ -158,7 +165,7 @@ export function EventFormFields({
         value={values.courseId}
         onChange={(event) => onChange({ courseId: event.target.value })}
         disabled={disabled}
-        className={values.precision === 'range' ? 'sm:col-span-2' : undefined}
+        className={courseSpan}
       >
         <option value="">All courses</option>
         {courses.map((course) => (
@@ -169,7 +176,7 @@ export function EventFormFields({
       </Select>
 
       {note && (
-        <p className="flex gap-1.5 text-sm text-ink-muted sm:col-span-2">
+        <p className={cn('flex gap-1.5 text-sm text-ink-muted', compact ? 'sm:col-span-3' : 'sm:col-span-2')}>
           <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           {note}
         </p>

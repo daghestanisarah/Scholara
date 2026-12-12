@@ -6,6 +6,7 @@ import { Card } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Toast } from '@/components/ui/Toast'
 import { ConfirmModal } from '@/components/ui/ConfirmModal'
+import { AcademicEventModal } from '@/features/planner/AcademicEventModal'
 import { CustomTaskModal } from '@/features/planner/CustomTaskModal'
 import { PLANNER_GRID, PLANNER_MAIN, PLANNER_SIDE } from '@/features/planner/plannerLayout'
 import { DayAgenda } from '@/features/planner/DayAgenda'
@@ -37,6 +38,7 @@ import {
   HOUR_HEIGHT_PX,
   minutesOfDay,
   overlappingIds,
+  overlapWhat,
   weekDays,
   type HourRange,
 } from '@/features/planner/plannerTime'
@@ -47,9 +49,12 @@ import { ToSchedulePanel } from '@/features/planner/ToSchedulePanel'
 import { useCalendarDrag, type DropResult } from '@/features/planner/useCalendarDrag'
 import { usePlannerData } from '@/features/planner/usePlannerData'
 import { WeekCalendar } from '@/features/planner/WeekCalendar'
+import { useCurrentStudent } from '@/hooks/useCurrentStudent'
 import { useNow } from '@/hooks/useNow'
+import { useStoredFlag } from '@/hooks/useStoredFlag'
 import { useToast } from '@/hooks/useToast'
 import { linkedSessionsText } from '@/lib/academics'
+import { eventsBetween, sortEvents, teachingWeekOne } from '@/lib/academicCalendar'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
 import { cn } from '@/lib/cn'
 import { addDays, formatDuration, formatShortDate, formatTime, startOfDay, startOfWeek } from '@/lib/dates'
@@ -58,8 +63,11 @@ import type { NewStudySessionInput } from '@/services/studySessionService'
 import type { ID, StudySession } from '@/types'
 import { buildCourseLookup } from '@/lib/courses'
 import { statusWhenNotCompleted } from '@/lib/sessions'
+import { classConflicts, classesBetween, classText, sessionsOverlappingClasses, type ClassSpan } from '@/lib/timetable'
 
 const PANEL_HEADING_ID = 'to-schedule'
+/** localStorage key for the "Show classes" toggle (D-039; on by default). */
+const SHOW_CLASSES_KEY = 'scholara-planner-classes'
 interface Feedback {
   tone: 'success' | 'warning' | 'danger'
   message: string
@@ -109,7 +117,11 @@ export default function StudyPlannerPage() {
   /** The custom task being edited; null = the form adds a new one. */
   const [editingTaskId, setEditingTaskId] = useState<ID | null>(null)
   const [taskFormKey, setTaskFormKey] = useState(0)
-  const [pendingDrop, setPendingDrop] = useState<{ result: DropResult; conflicts: StudySession[] } | null>(null)
+  const [pendingDrop, setPendingDrop] = useState<{ result: DropResult; conflicts: StudySession[]; classes: ClassSpan[] } | null>(null)
+  const [showClasses, setShowClasses] = useStoredFlag(SHOW_CLASSES_KEY, true)
+  /** The semester date whose read-only details are open. */
+  const [eventId, setEventId] = useState<ID | null>(null)
+  const student = useCurrentStudent()
   /** Custom task to delete, or material to take off the "To Schedule" list. */
   const [itemToRemove, setItemToRemove] = useState<PlannerItem | null>(null)
   const { toast, showToast, dismissToast } = useToast()
@@ -132,6 +144,15 @@ export default function StudyPlannerPage() {
   const items = useMemo(() => (data ? selectPlannerItems(data, now) : []), [data, now])
   const weekSessions = useMemo(() => (data ? sessionsInWeek(data.sessions, weekStart) : []), [data, weekStart])
   const overlapIds = useMemo(() => overlappingIds(weekSessions), [weekSessions])
+  // Semester calendar (D-037) and timetable (D-039): this week's dates and classes. Class overlaps
+  // are found even while the classes are hidden.
+  const events = useMemo(() => data?.events ?? [], [data])
+  const weekEvents = useMemo(() => sortEvents(eventsBetween(events, days[0], days[6])), [events, days])
+  const weekClasses = useMemo(() => (data ? classesBetween(data.courses, events, days[0], days[6]) : []), [data, events, days])
+  const classOverlapIds = useMemo(() => sessionsOverlappingClasses(weekSessions, weekClasses), [weekSessions, weekClasses])
+  const weekOne = teachingWeekOne(events, student ? { currentWeek: student.currentWeek, now } : undefined)
+  const classConflictsFor = (span: { start: Date | string; end: Date | string }) =>
+    data ? classConflicts(span, data.courses, events) : []
 
   const { drag, begin } = useCalendarDrag({
     gridRef,
@@ -156,7 +177,8 @@ export default function StudyPlannerPage() {
       return // dropped where it was
     }
     const conflicts = findConflicts({ id: source.kind === 'item' ? undefined : source.session.id, start, end }, data.sessions)
-    if (conflicts.length > 0) setPendingDrop({ result, conflicts })
+    const classes = classConflictsFor({ start, end })
+    if (conflicts.length > 0 || classes.length > 0) setPendingDrop({ result, conflicts, classes })
     else void applyDrop(result)
   }
 
@@ -352,6 +374,13 @@ export default function StudyPlannerPage() {
               sessions={sessionsOnDay(weekSessions, selectedDay)}
               courses={courseLookup}
               overlapIds={overlapIds}
+              classOverlapIds={classOverlapIds}
+              dayEvents={eventsBetween(weekEvents, selectedDay, selectedDay)}
+              weekOne={weekOne}
+              onEventOpen={(event) => setEventId(event.id)}
+              dayClasses={showClasses ? weekClasses.filter((span) => span.start.toDateString() === selectedDay.toDateString()) : []}
+              showClasses={showClasses}
+              onShowClassesChange={setShowClasses}
               // A new week starts on its default day (today, or Monday)
               onPreviousWeek={() => {
                 setPickedDay(null)
@@ -380,6 +409,13 @@ export default function StudyPlannerPage() {
               sessions={weekSessions}
               courses={courseLookup}
               overlapIds={overlapIds}
+              classOverlapIds={classOverlapIds}
+              events={weekEvents}
+              weekOne={weekOne}
+              onEventOpen={(event) => setEventId(event.id)}
+              classes={weekClasses}
+              showClasses={showClasses}
+              onShowClassesChange={setShowClasses}
               now={now}
               range={range}
               onRangeChange={setRange}
@@ -457,6 +493,7 @@ export default function StudyPlannerPage() {
         courseLookup={courseLookup}
         items={items}
         sessions={data.sessions}
+        classConflictsFor={classConflictsFor}
         now={now}
         onSubmit={handleFormSubmit}
       />
@@ -466,6 +503,7 @@ export default function StudyPlannerPage() {
         courses={courseLookup}
         linkedItem={items.find((item) => item.key === selectedLink)}
         conflicts={selected ? findConflicts(selected, data.sessions) : []}
+        classConflicts={selected ? classConflictsFor(selected) : []}
         now={now}
         onClose={() => setDetailsId(null)}
         onEdit={openEdit}
@@ -493,10 +531,18 @@ export default function StudyPlannerPage() {
         }}
       />
 
+      <AcademicEventModal
+        event={events.find((event) => event.id === eventId)}
+        course={courseLookup.get(events.find((event) => event.id === eventId)?.courseId ?? '')}
+        weekOne={weekOne}
+        now={now}
+        onClose={() => setEventId(null)}
+      />
+
       <ConfirmModal
         open={pendingDrop !== null}
-        title="This overlaps another session"
-        confirmLabel="Keep both"
+        title={`This overlaps ${pendingDrop ? overlapWhat(pendingDrop.conflicts.length, pendingDrop.classes.length) : 'another session'}`}
+        confirmLabel={pendingDrop && pendingDrop.conflicts.length === 0 ? 'Schedule anyway' : 'Keep both'}
         onCancel={() => setPendingDrop(null)}
         onConfirm={async () => {
           if (!pendingDrop) return
@@ -516,10 +562,15 @@ export default function StudyPlannerPage() {
                   {formatTime(conflict.end)})
                 </li>
               ))}
+              {pendingDrop.classes.map((span) => (
+                <li key={span.key}>Class: {classText(span, courseLookup.get(span.courseId)?.code ?? 'Class')}</li>
+              ))}
             </ul>
             <p className="text-ink-muted">
-              Nothing is replaced: both sessions stay in your plan and are marked as overlapping. Choose Cancel to leave
-              everything as it was.
+              {pendingDrop.conflicts.length > 0
+                ? 'Nothing is replaced: both sessions stay in your plan and are marked as overlapping.'
+                : 'The session is marked as overlapping a class.'}{' '}
+              Choose Cancel to leave everything as it was.
             </p>
           </>
         )}

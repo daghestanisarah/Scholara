@@ -196,3 +196,18 @@ export function layoutLanes(sessions: StudySession[]): Map<ID, Lane> {
   closeGroup()
   return lanes
 }
+
+/** What a session's overlap warning says (D-039): another session, a class, or both. Null = no overlap. */
+export function overlapLabel(withSession: boolean, withClass: boolean): string | null {
+  if (withSession && withClass) return 'Overlaps another session and a class'
+  if (withSession) return 'Overlaps another session'
+  if (withClass) return 'Overlaps a class'
+  return null
+}
+
+/** "another session", "2 sessions", "a class", "another session and a class", … */
+export function overlapWhat(sessionCount: number, classCount: number): string {
+  const sessions = sessionCount === 0 ? null : sessionCount === 1 ? 'another session' : `${sessionCount} sessions`
+  const classes = classCount === 0 ? null : classCount === 1 ? 'a class' : `${classCount} classes`
+  return [sessions, classes].filter(Boolean).join(' and ')
+}

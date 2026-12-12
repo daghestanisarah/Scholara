@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { useBlocker, useLocation, useNavigate } from 'react-router-dom'
-import { Info, LoaderCircle, TriangleAlert } from 'lucide-react'
+import { Info, LoaderCircle, Plus, TriangleAlert } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { ConfirmModal } from '@/components/ui/ConfirmModal'
-import { emptyFormValues, eventFromForm, toFormValues, validateEventForm } from '@/features/calendar/calendarForm'
+import { emptyFormValues, eventFromForm, toFormValues } from '@/features/calendar/calendarForm'
 import { ImportChooser, type ImportSource } from '@/features/calendar/ImportChooser'
 import { ReviewList } from '@/features/calendar/ReviewList'
-import { ADDED_GROUP, needsCheck, type ReviewRow } from '@/features/calendar/reviewRows'
+import { ADDED_GROUP, needsCheck, rowHasErrors, type ReviewRow } from '@/features/calendar/reviewRows'
 import { useCurrentStudent } from '@/hooks/useCurrentStudent'
 import { queueToast } from '@/hooks/useToast'
 import { groupByMonth, teachingWeekOne } from '@/lib/academicCalendar'
@@ -105,7 +105,7 @@ export default function CalendarImportPage() {
       const found: ReviewRow[] = []
       for (const group of groupByMonth(result.events)) {
         for (const event of group.events) {
-          found.push({
+          const row = {
             key: String(nextKey.current++),
             keep: true,
             values: toFormValues(event, weekOne),
@@ -113,7 +113,9 @@ export default function CalendarImportPage() {
             originalText: event.originalText,
             warning: event.warning,
             group: group.label,
-          })
+          }
+          // Dates to double-check start open, with their note visible
+          found.push({ ...row, expanded: needsCheck(row) })
         }
       }
       setRows(found)
@@ -144,7 +146,9 @@ export default function CalendarImportPage() {
       setSaveError('Keep at least one date to save a calendar.')
       return
     }
-    if (kept.some((row) => Object.keys(validateEventForm(row.values)).length > 0)) {
+    if (kept.some(rowHasErrors)) {
+      // Open the rows that need a fix, then focus the first invalid field
+      setRows((current) => current.map((row) => (row.keep && rowHasErrors(row) ? { ...row, expanded: true } : row)))
       setFocusRequest((count) => count + 1)
       return
     }
@@ -204,16 +208,28 @@ export default function CalendarImportPage() {
     const kept = rows.filter((row) => row.keep)
     const toCheck = rows.filter((row) => row.confidence !== undefined && needsCheck(row)).length
     const found = rows.filter((row) => row.confidence !== undefined).length
+    const allExpanded = rows.length > 0 && rows.every((row) => row.expanded)
     content = (
-      <div ref={reviewRef} className="mx-auto max-w-3xl space-y-6">
+      <div ref={reviewRef} className="mx-auto max-w-3xl space-y-4">
         <div className="space-y-3">
           <h2 ref={stepHeadingRef} tabIndex={-1} className="text-h3 text-ink focus:outline-none">
             Step 2 of 2 · Check the dates
           </h2>
-          <p className="text-ink">
-            We found {pluralize(found, 'date')}.{' '}
-            {toCheck > 0 ? `${toCheck} ${toCheck === 1 ? 'needs' : 'need'} a quick check.` : 'Check that they look right, then save.'}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+            <p className="text-ink">
+              We found {pluralize(found, 'date')}.{' '}
+              {toCheck > 0 ? `${toCheck} ${toCheck === 1 ? 'needs' : 'need'} a quick check.` : 'Check that they look right, then save.'}
+            </p>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setRows((current) => current.map((row) => ({ ...row, expanded: !allExpanded })))}
+              disabled={saving || rows.length === 0}
+              className="-mr-3"
+            >
+              {allExpanded ? 'Collapse all' : 'Expand all'}
+            </Button>
+          </div>
           {step.demo && (
             <p className="flex gap-2 rounded-control border border-primary-100 bg-primary-50 px-3 py-2 text-sm text-ink">
               <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary-600" />
@@ -242,15 +258,24 @@ export default function CalendarImportPage() {
             )
           }
           onRemove={(key) => setRows((current) => current.filter((row) => row.key !== key))}
-          onAdd={() =>
+        />
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={Plus}
+          disabled={saving}
+          className="-mt-1 -ml-3"
+          onClick={() =>
             setRows((current) => [
               ...current,
-              { key: String(nextKey.current++), keep: true, values: emptyFormValues(now, step.weekOne), group: ADDED_GROUP },
+              { key: String(nextKey.current++), keep: true, values: emptyFormValues(now, step.weekOne), group: ADDED_GROUP, expanded: true },
             ])
           }
-        />
+        >
+          Add a date
+        </Button>
 
-        <div className="space-y-3 border-t border-line pt-5">
+        <div className="space-y-3 border-t border-line pt-4">
           {existingCount > 0 && (
             <p className="flex gap-2 text-sm text-ink-muted">
               <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />

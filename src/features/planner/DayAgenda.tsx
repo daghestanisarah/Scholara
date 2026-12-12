@@ -1,4 +1,5 @@
-import { CalendarDays, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, ListTodo, Plus, TriangleAlert } from 'lucide-react'
+import { CalendarDays, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Eye, EyeOff, ListTodo, Plus, TriangleAlert } from 'lucide-react'
+import { EVENT_LOOK_CLASS, eventLook } from '@/components/calendar/eventStyle'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -6,9 +7,11 @@ import { pluralize } from '@/lib/academics'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
 import { cn } from '@/lib/cn'
 import { formatDuration, formatTime, isSameDay } from '@/lib/dates'
-import type { Course, ID, StudySession } from '@/types'
+import { ACADEMIC_CATEGORY_ICON, eventDateText, eventLabel } from '@/lib/academicCalendar'
+import { CLASS_TYPE_LABEL, type ClassSpan } from '@/lib/timetable'
+import type { AcademicEvent, Course, ID, StudySession } from '@/types'
 import type { AgendaDay } from './plannerSelectors'
-import { durationMinutes, formatWeekRange } from './plannerTime'
+import { durationMinutes, formatWeekRange, overlapLabel } from './plannerTime'
 
 interface DayAgendaProps {
   weekStart: Date
@@ -20,6 +23,15 @@ interface DayAgendaProps {
   sessions: StudySession[]
   courses: Map<ID, Course>
   overlapIds: Set<ID>
+  classOverlapIds: Set<ID>
+  /** The semester calendar's dates on the selected day (D-039). */
+  dayEvents: AcademicEvent[]
+  weekOne: Date | null
+  onEventOpen: (event: AcademicEvent) => void
+  /** The selected day's classes (empty while classes are hidden). */
+  dayClasses: ClassSpan[]
+  showClasses: boolean
+  onShowClassesChange: (show: boolean) => void
   onPreviousWeek: () => void
   onNextWeek: () => void
   onToday: () => void
@@ -43,6 +55,13 @@ export function DayAgenda({
   sessions,
   courses,
   overlapIds,
+  classOverlapIds,
+  dayEvents,
+  weekOne,
+  onEventOpen,
+  dayClasses,
+  showClasses,
+  onShowClassesChange,
   onPreviousWeek,
   onNextWeek,
   onToday,
@@ -68,9 +87,18 @@ export function DayAgenda({
             {formatWeekRange(weekStart)}
           </h2>
         </div>
-        <div>
+        <div className="flex flex-wrap gap-2">
           <Button variant="secondary" size="sm" icon={ListTodo} onClick={onShowToSchedule}>
             To schedule · {toScheduleCount}
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={showClasses ? Eye : EyeOff}
+            aria-pressed={showClasses}
+            onClick={() => onShowClassesChange(!showClasses)}
+          >
+            Show classes
           </Button>
         </div>
       </div>
@@ -133,6 +161,54 @@ export function DayAgenda({
           </span>
         </h3>
 
+        {dayEvents.length > 0 && (
+          <ul className="mt-3 space-y-1.5" aria-label="Important dates">
+            {dayEvents.map((event) => {
+              const Icon = ACADEMIC_CATEGORY_ICON[event.category]
+              return (
+                <li key={event.id}>
+                  <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    aria-label={eventLabel(event, weekOne)}
+                    onClick={() => onEventOpen(event)}
+                    className={cn('flex min-h-11 w-full items-center gap-2 rounded-control px-3 py-1.5 text-left text-sm', EVENT_LOOK_CLASS[eventLook(event)])}
+                  >
+                    <Icon aria-hidden="true" className="size-4 shrink-0" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">{event.title}</span>
+                      <span className="block truncate text-xs opacity-80">{eventDateText(event, weekOne)}</span>
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+
+        {dayClasses.length > 0 && (
+          <div className="mt-3">
+            <p className="text-xs font-medium text-ink-muted">Classes</p>
+            <ul className="mt-1 space-y-1">
+              {dayClasses.map((span) => {
+                const course = courses.get(span.courseId)
+                return (
+                  <li key={span.key} className="flex items-center gap-2 text-sm text-ink-muted">
+                    <span aria-hidden="true" className={cn('size-2 shrink-0 rounded-full', course ? COURSE_ACCENT[course.color].line : 'bg-line-strong')} />
+                    <span className="min-w-0 truncate">
+                      <span className="tabular-nums">
+                        {formatTime(span.start)}–{formatTime(span.end)}
+                      </span>{' '}
+                      · {course?.code ?? 'Class'} {CLASS_TYPE_LABEL[span.meeting.type]}
+                      {span.meeting.location && ` · ${span.meeting.location}`}
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        )}
+
         {sessions.length === 0 ? (
           <>
             <EmptyState
@@ -154,7 +230,7 @@ export function DayAgenda({
                 <AgendaSessionCard
                   session={session}
                   course={courses.get(session.courseId)}
-                  overlaps={overlapIds.has(session.id)}
+                  overlap={overlapLabel(overlapIds.has(session.id), classOverlapIds.has(session.id))}
                   onOpen={onSessionOpen}
                 />
               </li>
@@ -175,12 +251,12 @@ const STATUS_TEXT: Record<StudySession['status'], string> = {
 interface AgendaSessionCardProps {
   session: StudySession
   course: Course | undefined
-  overlaps: boolean
+  overlap: string | null
   onOpen: (session: StudySession) => void
 }
 
 /** One session in the agenda. Colours follow the budget: green = completed, amber = missed or overlapping. */
-function AgendaSessionCard({ session, course, overlaps, onOpen }: AgendaSessionCardProps) {
+function AgendaSessionCard({ session, course, overlap, onOpen }: AgendaSessionCardProps) {
   const accent = course ? COURSE_ACCENT[course.color] : null
   const code = course?.code ?? 'Course'
   const timeText = `${formatTime(session.start)}–${formatTime(session.end)}`
@@ -190,7 +266,7 @@ function AgendaSessionCard({ session, course, overlaps, onOpen }: AgendaSessionC
     `${code}: ${session.title}`,
     `${timeText} (${formatDuration(durationMinutes(session))})`,
     STATUS_TEXT[session.status],
-    overlaps ? 'Overlaps another session' : null,
+    overlap,
   ]
     .filter(Boolean)
     .join('. ')
@@ -217,7 +293,7 @@ function AgendaSessionCard({ session, course, overlaps, onOpen }: AgendaSessionC
             {session.title}
           </span>
         </span>
-        {(completed || missed || overlaps) && (
+        {(completed || missed || overlap) && (
           <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
             {completed && (
               <span className="flex items-center gap-1 text-success">
@@ -229,9 +305,9 @@ function AgendaSessionCard({ session, course, overlaps, onOpen }: AgendaSessionC
                 <CircleAlert className="size-3.5" /> Missed
               </span>
             )}
-            {overlaps && (
+            {overlap && (
               <span className="flex items-center gap-1 text-warning">
-                <TriangleAlert className="size-3.5" /> Overlaps another session
+                <TriangleAlert className="size-3.5" /> {overlap}
               </span>
             )}
           </span>

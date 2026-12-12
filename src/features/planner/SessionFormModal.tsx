@@ -1,16 +1,16 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
-import { formatShortDate, formatTime } from '@/lib/dates'
+import type { ClassSpan } from '@/lib/timetable'
 import type { NewStudySessionInput } from '@/services/studySessionService'
 import type { Course, StudySession } from '@/types'
 import type { CourseLookup } from '@/lib/courses'
 import { DURATION_OPTIONS } from '@/lib/sessions'
 import { compareItems, PLANNER_ITEM_TYPE_LABEL, refKey, type PlannerItem } from './plannerSelectors'
+import { OverlapWarning } from './OverlapWarning'
 import { findConflicts } from './plannerTime'
 import {
   SESSION_NOTES_MAX_LENGTH,
@@ -33,6 +33,8 @@ interface SessionFormModalProps {
   items: PlannerItem[]
   /** All sessions, for the overlap warning. */
   sessions: StudySession[]
+  /** The classes a time would overlap (D-039; checked even while classes are hidden). */
+  classConflictsFor: (span: { start: Date; end: Date }) => ClassSpan[]
   now: Date
   /** Saves. Should throw if saving fails, so the form can show an error. */
   onSubmit: (input: NewStudySessionInput) => Promise<void>
@@ -52,6 +54,7 @@ export function SessionFormModal({
   courseLookup,
   items,
   sessions,
+  classConflictsFor,
   now,
   onSubmit,
 }: SessionFormModalProps) {
@@ -68,6 +71,7 @@ export function SessionFormModal({
   const errors: SessionFormErrors = showErrors ? validateSessionForm(values, now, session) : {}
   const times = valuesToTimes(values)
   const conflicts = times ? findConflicts({ id: session?.id, start: times.start, end: times.end }, sessions) : []
+  const classConflicts = times ? classConflictsFor(times) : []
 
   useEffect(() => {
     if (focusRequest > 0) formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
@@ -115,7 +119,7 @@ export function SessionFormModal({
     }
   }
 
-  const submitLabel = conflicts.length > 0 ? 'Save anyway' : session ? 'Save changes' : 'Add session'
+  const submitLabel = conflicts.length > 0 || classConflicts.length > 0 ? 'Save anyway' : session ? 'Save changes' : 'Add session'
 
   return (
     <Modal
@@ -232,23 +236,10 @@ export function SessionFormModal({
           </Select>
         </div>
 
-        {conflicts.length > 0 && (
-          <div role="alert" className="rounded-control bg-warning-soft px-3 py-2 text-sm text-warning">
-            <p className="flex items-center gap-2 font-medium">
-              <TriangleAlert aria-hidden="true" className="size-4 shrink-0" />
-              This time overlaps {conflicts.length === 1 ? 'another session' : `${conflicts.length} sessions`}
-            </p>
-            <ul className="mt-1 space-y-0.5 pl-6">
-              {conflicts.map((conflict) => (
-                <li key={conflict.id}>
-                  {courseLookup.get(conflict.courseId)?.code} · {conflict.title} ({formatShortDate(conflict.start)},{' '}
-                  {formatTime(conflict.start)}–{formatTime(conflict.end)})
-                </li>
-              ))}
-            </ul>
-            <p className="mt-1 pl-6">Both sessions will be kept. Pick another time, or choose “Save anyway”.</p>
-          </div>
-        )}
+        <OverlapWarning lead="This time overlaps" sessions={conflicts} classes={classConflicts} courses={courseLookup} live>
+          {conflicts.length > 0 ? 'Both sessions will be kept.' : 'The class stays in your timetable.'} Pick another time, or
+          choose “Save anyway”.
+        </OverlapWarning>
 
         <Textarea
           label="Notes (optional)"

@@ -27,6 +27,14 @@ export const WEEK_ONLY_WARNING = 'Only the teaching week is given'
 
 // ── Categories ────────────────────────────────────────────────────────
 
+// Start/end words (D-038 fix): "Fall Semester 2026 begins", "Classes commence", "First day of the term", "Term closes"
+const STARTS = '(?:begins?|start(?:s|ing)?|opens?|commences?)'
+const ENDS = '(?:ends?|finish(?:es)?|closes?)'
+const FIRST_DAY = '(?:first\\s+day\\s+of|start\\s+of|beginning\\s+of)(?:\\s+the)?'
+const LAST_DAY = '(?:last\\s+day\\s+of|end\\s+of)(?:\\s+the)?'
+const TEACHING = '(?:classes|lectures|teaching|instruction)'
+const TERM = '(?:semester|term)'
+
 /** Most specific first: "Last day to withdraw" is a withdrawal deadline, not the last day of classes. */
 const CATEGORY_RULES: [RegExp, AcademicEventCategory][] = [
   [/withdraw/, 'withdrawal_deadline'],
@@ -35,12 +43,12 @@ const CATEGORY_RULES: [RegExp, AcademicEventCategory][] = [
   [/final\s+exam|finals\b|final\s+examination|final\s+assessment|examination\s+period|exam\s+period/, 'final_period'],
   [/\bexams?\b|\bexamination/, 'exam_day'],
   [/registration|enrol(?:l)?ment|\bregister\b/, 'registration'],
-  [/(?:classes|lectures|teaching|instruction)\s+(?:begin|begins|start|starts|commence)|first\s+day\s+of\s+(?:classes|lectures|teaching)|start\s+of\s+(?:classes|lectures|teaching)/, 'classes_start'],
-  [/(?:classes|lectures|teaching|instruction)\s+(?:end|ends|finish)|last\s+day\s+of\s+(?:classes|lectures|teaching)|end\s+of\s+(?:classes|lectures|teaching)/, 'classes_end'],
+  [new RegExp(`${TEACHING}\\b(?:\\s+\\S+){0,3}?\\s+${STARTS}|${FIRST_DAY}\\s+${TEACHING}|${STARTS}\\s+${TEACHING}`), 'classes_start'],
+  [new RegExp(`${TEACHING}\\b(?:\\s+\\S+){0,3}?\\s+${ENDS}|${LAST_DAY}\\s+${TEACHING}`), 'classes_end'],
   [/reading\s+week|\bbreak\b|recess|vacation|study\s+week/, 'break'],
   [/holiday|no\s+classes|day\s+off|christmas|new\s+year|national\s+day|independence|eid\b/, 'holiday'],
-  [/(?:semester|term)\s+(?:begin|begins|start|starts)|start\s+of\s+(?:the\s+)?(?:semester|term)|orientation/, 'semester_start'],
-  [/(?:semester|term)\s+(?:end|ends)|end\s+of\s+(?:the\s+)?(?:semester|term)/, 'semester_end'],
+  [new RegExp(`${TERM}\\b(?:\\s+\\S+){0,3}?\\s+${STARTS}|${FIRST_DAY}\\s+${TERM}|orientation`), 'semester_start'],
+  [new RegExp(`${TERM}\\b(?:\\s+\\S+){0,3}?\\s+${ENDS}|${LAST_DAY}\\s+${TERM}`), 'semester_end'],
 ]
 
 export function categorize(text: string): AcademicEventCategory {

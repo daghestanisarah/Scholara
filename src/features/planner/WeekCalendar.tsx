@@ -1,5 +1,5 @@
 import type { MouseEvent, PointerEvent as ReactPointerEvent, ReactNode, RefObject } from 'react'
-import { ChevronLeft, ChevronRight, ListTodo, TriangleAlert } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Eye, EyeOff, ListTodo, TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Select } from '@/components/ui/Select'
@@ -7,9 +7,12 @@ import { pluralize } from '@/lib/academics'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
 import { cn } from '@/lib/cn'
 import { formatDuration, formatTime, isSameDay } from '@/lib/dates'
-import type { ID, StudySession } from '@/types'
+import { noClassesEvent, classText, type ClassSpan } from '@/lib/timetable'
+import type { AcademicEvent, ID, StudySession } from '@/types'
 import type { CourseLookup } from '@/lib/courses'
+import { AllDayStrip } from './AllDayStrip'
 import { CalendarBlock } from './CalendarBlock'
+import { ClassBlock } from './ClassBlock'
 import { canDragSession } from './plannerSelectors'
 import {
   atMinutes,
@@ -21,6 +24,7 @@ import {
   HOUR_HEIGHT_PX,
   layoutLanes,
   minutesAtOffset,
+  overlapLabel,
   minutesOfDay,
   rangeHours,
   type HourRange,
@@ -33,7 +37,18 @@ interface WeekCalendarProps {
   /** Sessions that start in this week. */
   sessions: StudySession[]
   courses: CourseLookup
+  /** Sessions that overlap another session. */
   overlapIds: Set<ID>
+  /** Sessions that overlap a class (counted even while classes are hidden, D-039). */
+  classOverlapIds: Set<ID>
+  /** The semester calendar's dates touching this week (all-day strip, no-class hatching). */
+  events: AcademicEvent[]
+  weekOne: Date | null
+  onEventOpen: (event: AcademicEvent) => void
+  /** This week's classes; drawn only while `showClasses` is on. */
+  classes: ClassSpan[]
+  showClasses: boolean
+  onShowClassesChange: (show: boolean) => void
   now: Date
   range: HourRange
   onRangeChange: (range: HourRange) => void
@@ -61,6 +76,13 @@ export function WeekCalendar({
   sessions,
   courses,
   overlapIds,
+  classOverlapIds,
+  events,
+  weekOne,
+  onEventOpen,
+  classes,
+  showClasses,
+  onShowClassesChange,
   now,
   range,
   onRangeChange,
@@ -83,6 +105,7 @@ export function WeekCalendar({
     (session) => !blockPosition(minutesOfDay(session.start), durationMinutes(session), range),
   ).length
   const overlapCount = sessions.filter((session) => overlapIds.has(session.id)).length
+  const classOverlapCount = sessions.filter((session) => classOverlapIds.has(session.id)).length
 
   const draggedId = drag && drag.source.kind !== 'item' ? drag.source.session.id : null
 
@@ -109,6 +132,15 @@ export function WeekCalendar({
         </div>
 
         <div className="flex flex-wrap items-end gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={showClasses ? Eye : EyeOff}
+            aria-pressed={showClasses}
+            onClick={() => onShowClassesChange(!showClasses)}
+          >
+            Show classes
+          </Button>
           <span className="dock:hidden">
             <Button variant="secondary" size="sm" icon={ListTodo} onClick={onShowToSchedule}>
               To schedule · {toScheduleCount}
@@ -118,12 +150,18 @@ export function WeekCalendar({
         </div>
       </div>
 
-      {(overlapCount > 0 || hiddenCount > 0) && (
+      {(overlapCount > 0 || classOverlapCount > 0 || hiddenCount > 0) && (
         <div className="space-y-2 border-b border-line px-4 py-3">
           {overlapCount > 0 && (
             <Notice>
               {pluralize(overlapCount, 'session')} this week overlap. Open one to change its time, or drag it to a free
               slot.
+            </Notice>
+          )}
+          {classOverlapCount > 0 && (
+            <Notice>
+              {pluralize(classOverlapCount, 'session')} this week {classOverlapCount === 1 ? 'overlaps' : 'overlap'} a class.
+              {showClasses ? ' Open one to change its time, or drag it to a free slot.' : ' Turn on Show classes to see them.'}
             </Notice>
           )}
           {hiddenCount > 0 && (
@@ -176,6 +214,8 @@ export function WeekCalendar({
             </div>
           </div>
 
+          <AllDayStrip days={days} events={events} courses={courses} weekOne={weekOne} onOpen={onEventOpen} />
+
           {/* Time grid */}
           <div className="flex">
             <div className="relative w-14 shrink-0" style={{ height: gridHeight }} aria-hidden="true">
@@ -197,6 +237,8 @@ export function WeekCalendar({
                 const today = isSameDay(day, now)
                 const pastHeight = pastShadeHeight(day, now, range)
                 const preview = drag?.target?.dayIndex === dayIndex ? drag.target : null
+                const noClasses = noClassesEvent(events, day)
+                const dayClasses = showClasses ? classes.filter((span) => isSameDay(span.start, day)) : []
 
                 return (
                   <div
@@ -204,6 +246,14 @@ export function WeekCalendar({
                     onClick={(event) => handleColumnClick(event, day)}
                     className={cn('relative cursor-pointer border-l border-line', today && 'bg-primary-50/40')}
                   >
+                    {noClasses && <div aria-hidden="true" data-no-classes className="pointer-events-none absolute inset-0 bg-hatch" />}
+                    {dayClasses.length > 0 && (
+                      <span className="sr-only">
+                        Classes on {day.toLocaleDateString('en-GB', { weekday: 'long' })}:{' '}
+                        {dayClasses.map((span) => classText(span, courses.get(span.courseId)?.code ?? 'Class')).join('; ')}
+                      </span>
+                    )}
+
                     {pastHeight > 0 && (
                       <div
                         aria-hidden="true"
@@ -222,6 +272,13 @@ export function WeekCalendar({
                       />
                     ))}
 
+                    {dayClasses.map((span) => {
+                      const position = blockPosition(minutesOfDay(span.start), (span.end.getTime() - span.start.getTime()) / 60_000, range)
+                      return position ? (
+                        <ClassBlock key={span.key} span={span} course={courses.get(span.courseId)} position={position} />
+                      ) : null
+                    })}
+
                     {daySessions.map((session) => {
                       const minutes = durationMinutes(session)
                       const position = blockPosition(minutesOfDay(session.start), minutes, range)
@@ -234,7 +291,7 @@ export function WeekCalendar({
                           position={position}
                           lane={lanes.get(session.id) ?? { index: 0, count: 1 }}
                           minutes={minutes}
-                          overlaps={overlapIds.has(session.id)}
+                          overlap={overlapLabel(overlapIds.has(session.id), classOverlapIds.has(session.id))}
                           draggable={canDragSession(session)}
                           dimmed={session.id === draggedId}
                           onOpen={onSessionOpen}

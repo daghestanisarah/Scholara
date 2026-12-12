@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { getAcademicCalendar } from '@/services/academicCalendarService'
 import { getAssignments } from '@/services/assignmentService'
 import { getCourseMaterials, setMaterialStudyPlan } from '@/services/courseMaterialService'
 import { getCourses } from '@/services/courseService'
@@ -20,7 +21,7 @@ import {
   type NewStudyTaskInput,
   type StudyTaskChanges,
 } from '@/services/studyTaskService'
-import type { Assignment, Course, CourseMaterial, Exam, ID, Project, StudySession, StudyTask } from '@/types'
+import type { AcademicEvent, Assignment, Course, CourseMaterial, Exam, ID, Project, StudySession, StudyTask } from '@/types'
 
 export interface PlannerData {
   courses: Course[]
@@ -30,6 +31,8 @@ export interface PlannerData {
   exams: Exam[]
   materials: CourseMaterial[]
   tasks: StudyTask[]
+  /** The semester calendar's dates (empty until the student imports one, D-037). */
+  events: AcademicEvent[]
 }
 
 /**
@@ -52,9 +55,10 @@ export function usePlannerData() {
       getExams(),
       getCourseMaterials(),
       getStudyTasks(),
+      getAcademicCalendar(),
     ])
-      .then(([courses, sessions, assignments, projects, exams, materials, tasks]) => {
-        if (active) setData({ courses, sessions, assignments, projects, exams, materials, tasks })
+      .then(([courses, sessions, assignments, projects, exams, materials, tasks, calendar]) => {
+        if (active) setData({ courses, sessions, assignments, projects, exams, materials, tasks, events: calendar?.events ?? [] })
       })
       .catch(() => {
         if (active) setError('Your study plan could not be loaded. Please try again.')
