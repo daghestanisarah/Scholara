@@ -9,6 +9,9 @@ export const ROUTES = {
   /** Route pattern. To link to a course, use `courseDetailPath(id)`. */
   COURSE_DETAIL: '/courses/:courseId',
   PLANNER: '/planner',
+  /** Semester calendar (D-037) and its import flow (upload → review → save). */
+  CALENDAR: '/calendar',
+  CALENDAR_IMPORT: '/calendar/import',
   ASSIGNMENTS: '/assignments',
   ASSISTANT: '/assistant',
   MATERIALS: '/materials',
@@ -63,6 +66,14 @@ export const ASSISTANT_CONVERSATION_PARAM = 'conversation'
 /** The AI Assistant with one conversation open, e.g. `/assistant?conversation=conv-1`. */
 export function conversationPath(conversationId: string): string {
   return `${ROUTES.ASSISTANT}?${ASSISTANT_CONVERSATION_PARAM}=${encodeURIComponent(conversationId)}`
+}
+
+/** Search parameter the Semester calendar opens one date's details from (and jumps to its month). */
+export const CALENDAR_EVENT_PARAM = 'event'
+
+/** The Semester calendar with one date open, e.g. `/calendar?event=cal-3`. */
+export function calendarEventPath(eventId: string): string {
+  return `${ROUTES.CALENDAR}?${CALENDAR_EVENT_PARAM}=${encodeURIComponent(eventId)}`
 }
 
 /** Search parameter Assignments opens a status tab from, e.g. the Overview's "+1 more overdue". */

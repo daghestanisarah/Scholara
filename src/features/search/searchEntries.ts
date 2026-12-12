@@ -172,6 +172,7 @@ const PAGE_KEYWORDS: Record<keyof typeof NAV, string[]> = {
   overview: ['home', 'dashboard', 'today', 'reminders'],
   courses: ['classes', 'subjects', 'enrolled', 'grades'],
   planner: ['schedule', 'calendar', 'timetable', 'sessions', 'week', 'plan'],
+  calendar: ['academic calendar', 'important dates', 'semester', 'holidays', 'breaks', 'exam period', 'midterms', 'finals', 'withdrawal', 'registration', 'import', 'upload'],
   assignments: ['deadlines', 'homework', 'projects', 'exams', 'quizzes', 'due'],
   assistant: ['ai', 'chat', 'ask', 'questions', 'explain', 'summarize', 'summary'],
   materials: ['files', 'slides', 'notes', 'links', 'upload', 'resources', 'documents'],

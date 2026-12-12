@@ -1,6 +1,7 @@
 import {
   BookOpen,
   CalendarDays,
+  CalendarRange,
   ClipboardCheck,
   Library,
   LayoutGrid,
@@ -46,6 +47,13 @@ export const NAV = {
     path: ROUTES.PLANNER,
     icon: CalendarDays,
     description: 'A personalized weekly study schedule built around your classes and deadlines.',
+    section: 'workspace',
+  },
+  calendar: {
+    label: 'Semester calendar',
+    path: ROUTES.CALENDAR,
+    icon: CalendarRange,
+    description: 'Important dates of your semester: exam periods, holidays, breaks and deadlines.',
     section: 'workspace',
   },
   assignments: {

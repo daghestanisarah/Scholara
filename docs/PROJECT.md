@@ -19,6 +19,7 @@ University students who need to keep track of courses, deadlines and study mater
 | 3 | **AI chat tutor** | Chat interface for asking questions and getting explanations of course material. |
 | 4 | **Material summarization** | Automatic summaries of lecture slides and study materials. |
 | 5 | **Moodle integration** | Retrieves courses, assignments and learning materials from the university Moodle portal. |
+| 6 | **Semester calendar** | The student uploads (or pastes) the university's academic calendar; Scholara finds the important dates (exam periods, holidays, breaks, deadlines), the student checks them, and later planning works around them. Phase 1 of 4 of the planning work (D-037, D-038). |
 
 ## Likely pages (planned, not built yet)
 

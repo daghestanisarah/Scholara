@@ -112,6 +112,7 @@
   --spacing-dock-panel: 17rem; /* 272px: docked To Schedule panel (dock → xl), keeps day columns ≥ 72px */
   --spacing-dock-panel-wide: 20rem; /* 320px: docked panel from xl */
   --spacing-assistant-panel: 20rem; /* 320px: AI Assistant side panel from xl (D-036) */
+  --spacing-calendar-panel: 20rem; /* 320px: Semester calendar side panel from xl (D-037) */
 }
 
 /*
@@ -243,4 +244,17 @@
   @media (width >= 80rem) {
     grid-template-columns: minmax(0, 1fr) var(--spacing-dock-panel-wide);
   }
+}
+
+/* Semester calendar from `xl`: month grid fills the row, Coming up + All dates panel beside it (D-037). */
+@utility grid-cols-calendar {
+  grid-template-columns: minmax(0, 1fr) var(--spacing-calendar-panel);
+}
+
+/*
+ * Days without classes (holidays, breaks): thin diagonal lines in the border colour, on top of the
+ * cell's background. Neutral, so it never reads as a warning (D-037).
+ */
+@utility bg-hatch {
+  background-image: repeating-linear-gradient(135deg, var(--color-line) 0 1px, transparent 1px 7px);
 }

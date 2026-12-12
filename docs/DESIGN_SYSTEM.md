@@ -287,6 +287,24 @@ No shadows on buttons or inputs.
 - **Toast:** fixed bottom-right (full width on phones), `rounded-control shadow-overlay`. Success = white with a green check, disappears after 8 s; warnings/errors use the soft status background and stay until dismissed. Optional "Undo" text button in navy.
 - **Overlap warnings:** a `warning-soft` box listing the other sessions (inside the form), or a small confirm dialog ("Keep both" / Cancel) after a drag. Nothing is replaced automatically.
 
+## Semester calendar patterns (D-037)
+
+- **Layout:** month grid card (`Card padding="none"`) with the side panel beside it from `xl` (**20rem**, `grid-cols-calendar`, `--spacing-calendar-panel`) and under it below `xl`. The page grid is `grid-cols-1` below `xl` so long content can't widen it on phones. Header actions: "Add date" (secondary) + "Replace calendar" (ghost); without a calendar, an `EmptyState` with "Import calendar" (primary) and "Add a date yourself" (secondary).
+- **Month header:** month name (`text-h3`, `aria-live`), "Today" (secondary sm, disabled on the current month), previous/next ghost icon buttons. Weekday row `text-xs text-ink-muted`.
+- **Day cells (from `sm`):** `min-h-34`, `border-line` between cells, the day number in a 24px circle (today: `bg-primary-fill text-white`); days outside the month on `bg-canvas/60` with muted numbers.
+- **Date bands** (`components/calendar/EventBand`, 24px tall, `rounded-control`, `text-xs font-medium`, truncated; full text in `title` and the accessible name). Looks from `eventStyle.ts`, no status colours:
+  - exact multi-day period: `bg-primary-100 text-primary-700`;
+  - **vague** period (week or month only): `bg-primary-50`, **dashed** `border-primary-200`, title + " (dates TBA)";
+  - holidays and breaks (no classes): neutral `bg-canvas` + `bg-hatch` (thin diagonal lines in the `line` colour) and `text-ink-muted`;
+  - single dates: neutral chip (`bg-surface border-line`) with the category icon (exam categories use `GraduationCap`);
+  - a course-specific date shows the course accent dot.
+  A band that continues into the next/previous row loses its rounded corner and side border on that edge. At most 3 lanes per week row; more become "+N more" (opens the day's list). Hover `shadow-raised`.
+- **Phones:** a compact 7-column grid (~44px cells, 28px day circle) with up to 3 dots per day (period `primary-600`, vague `primary-200`, no classes `line-strong`, single date `ink-muted`); a day with dates is a button (`aria-pressed`, selected `bg-primary-50`) that shows "On 18 December" above Coming up.
+- **Lists** (Coming up, All dates, a day's dates): clickable rows (`hover:bg-canvas`) with a `size-7` neutral icon tile, title, date text ("Fri 18 Dec", "28 Dec – 3 Jan", "Week 12 · 14–20 Dec (dates TBA)", "January (dates TBA)"), past dates muted. Coming up shows the countdown on the right in `ink`, **amber only for today/tomorrow** (D-032); there is no red.
+- **Details dialog:** navy icon tile + type + date text; When / Course facts; for vague dates a calm `Info` note ("The exact dates aren’t announced yet. Scholara plans for the earliest possible day, …"); the source ("From your uploaded calendar" + the original line in a `canvas` box, or "Added by you"). Footer like material details: ghost red Delete (left), secondary Edit, primary Close.
+- **Import page:** a centred `max-w-2xl` card for step 1 (drop zone like the material upload, `py-10`, or a Textarea; "Paste text instead" ghost + "Find important dates" primary with `Sparkles`), a centred loading card (spinning `LoaderCircle`, "Reading your calendar…", Cancel), and a `max-w-3xl` review: step heading, summary sentence, demo banner (`primary-50` box with `primary-100` border and an `Info` icon), warnings as muted `Info` lines.
+- **Review rows:** each date is a `fieldset` card (`rounded-card border-line`, legend for screen readers) with a Keep checkbox + the name, then the shared fields (`EventFormFields`: Name; Type + How exact; date fields for the precision; Course). Unticked rows collapse to "Not included" on `bg-canvas`. Dates to double-check get a **calm** muted note with an `Info` icon (e.g. "Only the month is given. Scholara will plan for the start of November."), never amber or red. "Found as: …" in `text-xs text-ink-muted` under a divider. Save calendar shows the count; a muted `TriangleAlert` line says when saving replaces the current calendar.
+
 ## Study Materials patterns
 
 - **Course filter:** from `md`, a row of course chips (`role="group"`, buttons with `aria-pressed`): `h-8 rounded-control border`, accent dot, course code, count. Selected = `border-primary-200 bg-primary-50 text-primary-700`, others white/muted with `hover:border-line-strong`. On phones the chips are replaced by a compact course `Select` ("CS301 (3)") next to the type `Select`. Search `Input` and ghost "Clear filters" as on Assignments.

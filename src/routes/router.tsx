@@ -42,6 +42,8 @@ export const router = createBrowserRouter([
               { path: ROUTES.COURSES, lazy: lazyPage(ROUTES.COURSES) },
               { path: ROUTES.COURSE_DETAIL, lazy: lazyPage(ROUTES.COURSE_DETAIL) },
               { path: ROUTES.PLANNER, lazy: lazyPage(ROUTES.PLANNER) },
+              { path: ROUTES.CALENDAR, lazy: lazyPage(ROUTES.CALENDAR) },
+              { path: ROUTES.CALENDAR_IMPORT, lazy: lazyPage(ROUTES.CALENDAR_IMPORT) },
               { path: ROUTES.ASSIGNMENTS, lazy: lazyPage(ROUTES.ASSIGNMENTS) },
               { path: ROUTES.ASSISTANT, lazy: lazyPage(ROUTES.ASSISTANT) },
               { path: ROUTES.MATERIALS, lazy: lazyPage(ROUTES.MATERIALS) },
