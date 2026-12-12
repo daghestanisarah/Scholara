@@ -13,6 +13,20 @@ Template:
 
 ---
 
+## D-036: Week bars as outline + fill, and a bigger AI Assistant chat (2026-12-12)
+**Decision:** Two changes approved by the project owner.
+- **Overview "This week" bars:** each bar is one outlined box as tall as the day's scheduled hours (completed + planned + missed), filled from the bottom up to the hours done. The outline is **solid** for every day: at 4–48px tall and 12–16px wide, dashes look noisy, and dashed meant "still planned" before. A past day keeps its empty part (the missed time), with the existing amber dot as the only missed signal. The scale is the busiest day's total, missed included (`TimelineDay.totalHours`, `maxDayHours`). The screen-reader sentence follows: "X of Y hours done, N hours missed / still planned".
+- **AI Assistant chat:**
+  - `h-chat` has no upper limit any more.
+  - From `xl` the side panel has a fixed 20rem, and a remembered "Hide panel" toggle (`localStorage`, like the theme) gives the chat the full width. The toggle exists only from `xl`: below it the panel sits under the chat and takes no chat space, and the header's jump links already lead to it.
+  - Less chrome inside the card: a one-line demo notice with "Details"; the study tools in one row (sideways-scrolling with edge fades on phones), with the disabled tools' reason as their title and accessible description instead of a helper line; the keyboard hint beside the tools, visually hidden on phones and short windows but still the textarea's description; a compact welcome screen.
+  - `PageHeader compact`: on phones and short windows the header is visually hidden (the h1 stays for screen readers), and "New conversation" moves into the chat header as an icon button. This frees a 56–88px row; the top bar already names the page.
+  - Messages are at most 80% of the chat width, capped at `max-w-prose`. The textarea grows to 6 lines, then scrolls.
+  - Message area: 160 → 290px at 1188×593 and 1265×593, 427 → 525px at 1440×900 (the full table is in PROGRESS).
+
+**Why:** The bars didn't show what was planned for days that had ended. At 1188×593 the chat left only about 160px for messages, because the cap, the page header and the card's chrome took the rest.
+**Alternatives considered:** dashed outline (rejected, see above); colouring the empty part amber (two signals for one fact); a panel toggle below `xl` (nothing to gain); keeping the page header on short windows (the 593px sizes would stay below 280px); a new smaller button size for the tools (`sm` buttons fit in one row, and no shared component had to change).
+
 ## D-035: Feature boundaries, route-level code splitting and conversation links (2026-12-11)
 **Decision:** A cleanup approved by the project owner, in four parts:
 - **Feature boundaries:** `features/X` may import from `lib/`, `components/`, `hooks/`, `services/`, `types/`, `data/` and `routes/`, not from `features/Y`. Helpers and selectors that several pages used moved to `src/lib/`: `labels.ts`, `courses.ts`, `courseWeek.ts`, `sessions.ts`, `assessments.ts`, `materials.ts`, `validation.ts`, and `toDateInputValue` in `dates.ts`. Shared UI moved to `components/course/` (`CourseLabel`, `PaceStatusTag`) and `components/notifications/` (`NotificationAction`, `notificationStyle`; the Overview reminders card uses them). `settingsSections.ts` moved to `routes/`, because search links to the sections. Search now imports only from `lib/`. `DURATION_OPTIONS` and the session length limits moved to `lib/sessions.ts`, so no feature imports another. Three documented places remain where the shell or router composes a feature (ARCHITECTURE → Feature boundaries): the top bar hosting search, the profile menu's sign-out marker, and the router composing the auth guards.

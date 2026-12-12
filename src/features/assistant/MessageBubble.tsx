@@ -48,24 +48,28 @@ export function MessageBubble({ message, context }: MessageBubbleProps) {
       context?.course ? contextLabel(context) : null,
     ].filter(Boolean)
     return (
-      <li className="flex flex-col items-end pl-8 sm:pl-16">
-        <span className="sr-only">You said:</span>
-        <div className="max-w-prose rounded-card rounded-br-md bg-primary-fill px-4 py-2.5 text-base break-words text-white">
-          <p className="whitespace-pre-wrap">{message.content}</p>
+      <li className="flex justify-end">
+        {/* Up to 80% of the chat width, never wider than a comfortable reading line (D-036) */}
+        <div className="flex max-w-4/5 min-w-0 flex-col items-end">
+          <span className="sr-only">You said:</span>
+          <div className="max-w-prose rounded-card rounded-br-md bg-primary-fill px-4 py-2.5 text-base break-words text-white">
+            <p className="whitespace-pre-wrap">{message.content}</p>
+          </div>
+          <p className="mt-1 max-w-prose text-right text-xs text-ink-muted">
+            {details.join(' · ')} · {formatTime(message.createdAt)}
+          </p>
         </div>
-        <p className="mt-1 max-w-prose text-right text-xs text-ink-muted">
-          {details.join(' · ')} · {formatTime(message.createdAt)}
-        </p>
       </li>
     )
   }
 
   return (
-    <li className="flex gap-3 pr-4 sm:pr-16">
+    <li className="flex gap-3">
       <span className="flex size-8 shrink-0 items-center justify-center rounded-control bg-primary-50 text-primary-600">
         <Sparkles aria-hidden="true" className="size-4" />
       </span>
-      <div className="min-w-0">
+      {/* Up to 80% of the chat width, never wider than a comfortable reading line (D-036) */}
+      <div className="max-w-4/5 min-w-0">
         <span className="sr-only">Assistant replied:</span>
         <div className="max-w-prose rounded-card rounded-tl-md border border-line bg-canvas px-4 py-3 text-base break-words text-ink">
           <MessageContent content={message.content} />

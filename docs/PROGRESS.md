@@ -4,7 +4,7 @@ Update this file after completing each major task. Newest entries at the top of 
 
 ## Current status
 
-**Phase:** Cleanup (D-035): feature boundaries, code splitting, conversation links → waiting for instructions.
+**Phase:** Week bars as outline + fill, bigger AI Assistant chat (D-036) → waiting for instructions.
 
 ## Next up
 
@@ -29,6 +29,33 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] Colour-budget follow-ups (D-032, suggestions, not changed): the Assignments "Due soon" tile counts items due within **3** days but is amber (the budget's amber means today/tomorrow); either count today/tomorrow only or keep the tile neutral. The bell's unread dot is red although unread isn't overdue; navy would fit the budget. Deadline-reminder tiles could follow the countdown once notifications carry a due date
 
 ## Done
+
+### 2026-12-12: Week bars as outline + fill, bigger AI Assistant chat (D-036)
+- **Overview "This week":**
+  - Each bar is a solid `primary-500` outline as tall as the day's scheduled hours (completed + planned + missed), filled with `primary-600` from the bottom up to the hours done. Past days keep the empty part, with the amber dot as the only missed signal.
+  - One scale for all bars: the busiest day's total, missed included. `selectWeekTimeline` gained `totalHours` per day.
+  - Legend "Outline = planned · Filled = done". New sentences, e.g. "Tuesday 8 December: 1.5 of 2.5 hours done, 1 hour missed."
+  - Mock week (Saturday 12 December): Mon–Fri outlines 2.5 / 2.5 / 2.5 / 1.5 / 2.5 h (40/40/40/24/40px), filled except Tuesday (1.5 of 2.5 h, 23 of 38px inside the border, amber dot). Today 3 h (48px) and Sunday 2.5 h are empty outlines. The header reads "10.5 of 17 h studied", matching the planner. Checked in light and dark at 1440, 1188 and 375.
+- **AI Assistant:**
+  - No upper height limit. From `xl`, a 20rem side panel with a remembered Hide/Show panel toggle.
+  - One-line demo notice with "Details". Study tools in one row: on phones it scrolls sideways, with edge fades, and a focused tool scrolls into view. Disabled tools give their reason through `title` and the accessible description.
+  - Keyboard hint beside the tools, visually hidden on phones and short windows. Compact welcome screen. Messages at most 80% wide. Textarea up to 6 lines.
+  - On phones and short windows the page header is visually hidden and "New conversation" sits in the chat header.
+  - Message area (the scrolling list, px; open conversation / new conversation):
+
+  | Size | Before | After |
+  |---|---|---|
+  | 1440×900 | 427 / 405 | **525 / 525** |
+  | 1265×593 | 160 / 138 | **290 / 290** |
+  | 1188×593 | 160 / 138 | **290 / 290** |
+  | 1024×768 | 281 / 273 | **393 / 393** |
+  | 375×812 | 187 / 183 | **403 / 421** |
+  | 375×667 | 42 / 48 | **258 / 276** |
+
+  The composer ends 16–20px above the window bottom at every size. On phones, an open conversation's message box is 18px taller because its placeholder ("Ask about “Week 10: …”") wraps to two lines; that was the same before.
+- Tests: `npm run lint` and `npm run build` pass.
+  - New assistant suite **137/137**: the sizes above in light and dark; composer on screen; the h1 kept; one visible New conversation; hint visible or visually hidden as intended; panel toggle by keyboard (Enter/Space), remembered after reload, back under the chat below `xl`, and the skeleton keeps the same width; Details by keyboard; the disabled tools' accessible description; textarea 6 lines then scrolls; Shift+Enter adds a line and Enter sends; messages ≤ 80%; phone fades and focus scrolling in light and dark; New conversation in the chat header.
+  - Overview 92/92 (new bar and sentence checks, partial fill after ticking a session), conversations 22/22, calm 43/43, grace ALL PASS, bell 147/147, light/dark sweep 215/215, manage 98/98, search 138/138, Settings 112/112, deep links 39/39, planner Undo passed, agenda 26/26, auth 76/76.
 
 ### 2026-12-11: Cleanup: feature boundaries, code splitting, conversation links (D-035)
 - **Feature boundaries:** new rule in ARCHITECTURE (features import only from `lib/`, `components/`, `hooks/`, `services/`, `types/`, `data/`, `routes/`). Shared helpers moved to `lib/` (`labels`, `courses`, `courseWeek`, `sessions`, `assessments`, `materials`, `validation`, `toDateInputValue` in `dates`). `CourseLabel` and `PaceStatusTag` moved to `components/course/`, the notification row and styles to `components/notifications/`, and `settingsSections` to `routes/`. Search imports only from `lib/`, and `DURATION_OPTIONS` (with the session length limits) moved to `lib/sessions.ts`, so no feature imports another. Three places where the shell or router composes a feature are listed with their reasons.

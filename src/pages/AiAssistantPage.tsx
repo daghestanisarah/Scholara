@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { CircleAlert, Info, Pencil, SquarePen, Trash2 } from 'lucide-react'
+import { CircleAlert, Info, PanelRightClose, PanelRightOpen, Pencil, SquarePen, Trash2 } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -29,9 +29,11 @@ import { ConversationHistory } from '@/features/assistant/ConversationHistory'
 import { MessageList } from '@/features/assistant/MessageList'
 import { RenameConversationModal } from '@/features/assistant/RenameConversationModal'
 import { useAssistantData } from '@/features/assistant/useAssistantData'
+import { useAssistantPanel } from '@/features/assistant/useAssistantPanel'
 import { useCurrentStudent } from '@/hooks/useCurrentStudent'
 import { useNow } from '@/hooks/useNow'
 import { useToast } from '@/hooks/useToast'
+import { cn } from '@/lib/cn'
 import { displayFirstName } from '@/lib/student'
 import { NAV } from '@/routes/navigation'
 import { ASSISTANT_CONVERSATION_PARAM } from '@/routes/paths'
@@ -51,6 +53,9 @@ export default function AiAssistantPage() {
 
   const { toast, showToast, dismissToast } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
+  const { panelHidden, togglePanel } = useAssistantPanel()
+  const [demoDetailsOpen, setDemoDetailsOpen] = useState(false)
+  const demoDetailsId = useId()
 
   /**
    * The open conversation lives in the URL (`?conversation=`, D-035), so it can be linked to and
@@ -111,21 +116,19 @@ export default function AiAssistantPage() {
       compact
       description="Ask questions, get explanations and practice with your own course material."
       actions={
-        <Button
-          icon={SquarePen}
-          disabled={!data}
-          onClick={() => {
-            setDraftContext(toChatContext(context))
-            setActiveId(null)
-            resetComposer(false)
-            focusComposer()
-          }}
-        >
+        <Button icon={SquarePen} disabled={!data} onClick={startNewConversation}>
           New conversation
         </Button>
       }
     />
   )
+
+  function startNewConversation() {
+    setDraftContext(toChatContext(context))
+    setActiveId(null)
+    resetComposer(false)
+    focusComposer()
+  }
 
   function focusComposer(cursorAtEnd = false) {
     requestAnimationFrame(() => {
@@ -158,7 +161,7 @@ export default function AiAssistantPage() {
     return (
       <>
         {header}
-        <AssistantSkeleton />
+        <AssistantSkeleton panelHidden={panelHidden} />
       </>
     )
   }
@@ -221,18 +224,22 @@ export default function AiAssistantPage() {
     <>
       {header}
 
-      <div className={assistantLayout.grid}>
+      <div className={panelHidden ? assistantLayout.gridPanelHidden : assistantLayout.grid}>
         <Card padding="none" className={assistantLayout.chat}>
           {/* Conversation header */}
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-4 py-3 sm:px-5">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-4 py-3 sm:px-5 short:py-2">
             <div className="min-w-0 flex-1">
               <h2 className="truncate text-h3 text-ink">{active ? active.title : 'New conversation'}</h2>
-              <p className="flex flex-wrap items-center gap-x-2 text-xs text-ink-muted">
-                <span className="truncate">{contextLabel(context)}</span>
-                <a href="#assistant-context" className="font-medium text-primary-600 hover:text-primary-700 xl:hidden">
+              {/* From sm one line (the context label truncates, the jump links stay); phones may wrap */}
+              <p className="flex flex-wrap items-center gap-x-2 text-xs text-ink-muted sm:flex-nowrap">
+                <span className="min-w-0 truncate">{contextLabel(context)}</span>
+                <a
+                  href="#assistant-context"
+                  className="shrink-0 font-medium text-primary-600 hover:text-primary-700 xl:hidden"
+                >
                   Change context
                 </a>
-                <a href="#assistant-history" className="font-medium text-primary-600 hover:text-primary-700 xl:hidden">
+                <a href="#assistant-history" className="shrink-0 font-medium text-primary-600 hover:text-primary-700 xl:hidden">
                   History ({conversations.length})
                 </a>
               </p>
@@ -250,35 +257,67 @@ export default function AiAssistantPage() {
                 className="flex-1 sm:flex-none"
               />
             </div>
-            {active && (
-              <div className="flex shrink-0 gap-0.5">
+            <div className="flex shrink-0 gap-0.5">
+              {active && (
+                <>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    icon={Pencil}
+                    aria-label="Rename conversation"
+                    onClick={() => openDialog({ name: 'rename', id: active.id })}
+                  />
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    icon={Trash2}
+                    aria-label="Delete conversation"
+                    onClick={() => openDialog({ name: 'delete', id: active.id })}
+                  />
+                </>
+              )}
+              {/* Phones and short windows: the page header is visually hidden, so "New conversation" lives here */}
+              <span className="hidden max-sm:flex short:flex">
+                <Button variant="ghost" size="sm" icon={SquarePen} aria-label="New conversation" onClick={startNewConversation} />
+              </span>
+              {/* From xl: hide the side panel so the chat uses the full width (remembered on this device) */}
+              <span className="hidden xl:flex">
                 <Button
                   variant="ghost"
                   size="sm"
-                  icon={Pencil}
-                  aria-label="Rename conversation"
-                  onClick={() => openDialog({ name: 'rename', id: active.id })}
+                  icon={panelHidden ? PanelRightOpen : PanelRightClose}
+                  aria-label={panelHidden ? 'Show panel' : 'Hide panel'}
+                  title={panelHidden ? 'Show panel' : 'Hide panel'}
+                  aria-expanded={!panelHidden}
+                  aria-controls="assistant-panel"
+                  onClick={togglePanel}
                 />
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  icon={Trash2}
-                  aria-label="Delete conversation"
-                  onClick={() => openDialog({ name: 'delete', id: active.id })}
-                />
-              </div>
-            )}
+              </span>
+            </div>
           </div>
 
           {!data.status.connected && (
-            <p className="flex items-start gap-2 border-b border-line bg-primary-50 px-4 py-2 text-xs text-primary-700 sm:px-5">
-              <Info aria-hidden="true" className="mt-px size-3.5 shrink-0" />
-              <span>
-                <span className="font-medium">Demo mode.</span> No AI provider is connected yet, so replies are demo
-                responses: they explain what the assistant will do and quote only your saved course data. They are not real
-                AI answers.
-              </span>
-            </p>
+            <div className="border-b border-line bg-primary-50 px-4 py-1.5 text-xs text-primary-700 sm:px-5">
+              <p className="flex items-center gap-2">
+                <Info aria-hidden="true" className="size-3.5 shrink-0" />
+                <span className="min-w-0 flex-1">
+                  <span className="font-medium">Demo mode:</span> replies are examples, not real AI answers.
+                </span>
+                <button
+                  type="button"
+                  aria-expanded={demoDetailsOpen}
+                  aria-controls={demoDetailsId}
+                  onClick={() => setDemoDetailsOpen((open) => !open)}
+                  className="shrink-0 rounded px-1 font-medium underline underline-offset-2 hover:text-primary-600"
+                >
+                  {demoDetailsOpen ? 'Hide details' : 'Details'}
+                </button>
+              </p>
+              <p id={demoDetailsId} hidden={!demoDetailsOpen} className="mt-1 pl-5.5">
+                No AI provider is connected yet, so replies are demo responses: they explain what the assistant will do
+                and quote only your saved course data.
+              </p>
+            </div>
           )}
 
           {active && active.messages.length > 0 ? (
@@ -311,7 +350,11 @@ export default function AiAssistantPage() {
           />
         </Card>
 
-        <aside aria-label="Context and conversations" className={assistantLayout.aside}>
+        <aside
+          id="assistant-panel"
+          aria-label="Context and conversations"
+          className={cn(assistantLayout.aside, panelHidden && assistantLayout.asideHidden)}
+        >
           <ContextPanel courses={data.courses} materials={data.materials} context={context} onChange={handleContextChange} />
           <ConversationHistory
             conversations={conversations}

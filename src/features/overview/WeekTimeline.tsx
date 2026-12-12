@@ -11,8 +11,10 @@ import type { TimelineDay, TimelineDeadline, WeekTimeline as WeekTimelineData } 
 
 /** Height of the bar area in px (Tailwind `h-12`). */
 const BAR_AREA_PX = 48
-/** Smallest visible bar part, so a short session still shows. */
+/** Smallest visible bar, so a short session still shows. */
 const MIN_BAR_PX = 4
+/** Smallest visible fill when anything was done. */
+const MIN_FILL_PX = 2
 /** Deadline markers shown per day before "+N". */
 const MAX_MARKERS = 2
 
@@ -23,8 +25,8 @@ interface WeekTimelineProps {
 }
 
 /**
- * "This week" (D-033): Monday–Sunday as 7 columns. Solid navy = hours studied, dashed outline = hours
- * still planned, markers = deadlines and exams that day. Each day links to the Study Planner (which
+ * "This week" (D-033, D-036): Monday–Sunday as 7 columns. Each bar's outline = the hours scheduled that day
+ * (incl. missed), filled from the bottom up to the hours done; markers = deadlines and exams that day. Each day links to the Study Planner (which
  * opens on the current week). The visuals are hidden from screen readers; each link has a sentence.
  */
 export function WeekTimeline({ timeline, courses, className }: WeekTimelineProps) {
@@ -32,7 +34,7 @@ export function WeekTimeline({ timeline, courses, className }: WeekTimelineProps
     <Card className={className}>
       <CardHeader
         title="This week"
-        description="Solid = studied · Outlined = planned"
+        description="Outline = planned · Filled = done"
         action={
           <span className="text-sm text-ink-muted tabular-nums">
             {formatHours(timeline.studiedHours)} of {formatHours(timeline.totalHours)} h studied
@@ -78,7 +80,7 @@ function DayColumn({ day, maxHours, courses }: { day: TimelineDay; maxHours: num
           )}
         </span>
 
-        <DayBar studied={day.studiedHours} planned={day.plannedHours} maxHours={maxHours} />
+        <DayBar done={day.studiedHours} total={day.totalHours} maxHours={maxHours} />
         <DayMarkers deadlines={day.deadlines} courses={courses} />
       </span>
     </Link>
@@ -91,22 +93,28 @@ function barPx(hours: number, maxHours: number): number {
   return Math.max(MIN_BAR_PX, Math.round((hours / maxHours) * BAR_AREA_PX))
 }
 
-/** Planned (dashed outline) on top of studied (solid), bottom-aligned. */
-function DayBar({ studied, planned, maxHours }: { studied: number; planned: number; maxHours: number }) {
-  const studiedPx = barPx(studied, maxHours)
-  const plannedPx = barPx(planned, maxHours)
+/**
+ * One outlined box as tall as the day's scheduled hours, filled from the bottom up to the hours done
+ * (the empty part of a past day is the missed time; the amber dot by the date says so). Bottom-aligned.
+ */
+function DayBar({ done, total, maxHours }: { done: number; total: number; maxHours: number }) {
+  const totalPx = barPx(total, maxHours)
+  // The fill sits inside the 1px border, so it is measured against the inner height
+  const innerPx = Math.max(0, totalPx - 2)
+  const fillPx = done <= 0 || total <= 0 ? 0 : Math.max(MIN_FILL_PX, Math.round((Math.min(done, total) / total) * innerPx))
   return (
     <span className="mt-2 flex h-12 w-3 flex-col justify-end sm:w-4">
-      {plannedPx > 0 && (
+      {totalPx > 0 ? (
         <span
-          className={cn('w-full border border-dashed border-primary-500', studiedPx > 0 ? 'rounded-t-sm border-b-0' : 'rounded-sm')}
-          style={{ height: plannedPx }}
-        />
+          data-bar=""
+          className="relative w-full overflow-hidden rounded-sm border border-primary-500"
+          style={{ height: totalPx }}
+        >
+          {fillPx > 0 && <span data-fill="" className="absolute inset-x-0 bottom-0 bg-primary-600" style={{ height: fillPx }} />}
+        </span>
+      ) : (
+        <span className="h-0.5 w-full rounded-full bg-line" />
       )}
-      {studiedPx > 0 && (
-        <span className={cn('w-full bg-primary-600', plannedPx > 0 ? 'rounded-b-sm' : 'rounded-sm')} style={{ height: studiedPx }} />
-      )}
-      {studiedPx === 0 && plannedPx === 0 && <span className="h-0.5 w-full rounded-full bg-line" />}
     </span>
   )
 }
@@ -141,13 +149,22 @@ function MarkerSymbol({ deadline, courses }: { deadline: TimelineDeadline; cours
   return <span className={cn('size-2 shrink-0 rounded-full', course ? COURSE_ACCENT[course.color].line : 'bg-ink-muted')} />
 }
 
-/** "Wednesday 9 December, today: 0 of 2.5 hours studied, 2.5 hours planned. Due: nothing." */
+const hoursText = (hours: number) => `${formatHours(hours)} ${hours === 1 ? 'hour' : 'hours'}`
+
+/**
+ * "Tuesday 8 December: 1.5 of 2.5 hours done, 1 hour missed. Due: nothing."
+ * "Saturday 12 December, today: 1 of 2.5 hours done, 1.5 hours still planned. Due: CS301 Heap lab."
+ */
 function daySentence(day: TimelineDay, courses: CourseLookup): string {
-  const all = day.studiedHours + day.plannedHours + day.missedHours
-  const parts = [
-    `${formatWeekdayDayMonth(day.date)}${day.isToday ? ', today' : ''}: ${formatHours(day.studiedHours)} of ${formatHours(all)} ${all === 1 ? 'hour' : 'hours'} studied, ${formatHours(day.plannedHours)} ${day.plannedHours === 1 ? 'hour' : 'hours'} planned.`,
-  ]
-  if (day.missedCount > 0) parts.push(`${day.missedCount} missed ${day.missedCount === 1 ? 'session' : 'sessions'}.`)
+  const label = `${formatWeekdayDayMonth(day.date)}${day.isToday ? ', today' : ''}`
+  let hours = 'No study sessions.'
+  if (day.totalHours > 0) {
+    const details = [`${formatHours(day.studiedHours)} of ${hoursText(day.totalHours)} done`]
+    if (day.missedHours > 0) details.push(`${hoursText(day.missedHours)} missed`)
+    if (day.plannedHours > 0) details.push(`${hoursText(day.plannedHours)} still planned`)
+    hours = `${details.join(', ')}.`
+  }
+  const parts = [`${label}: ${hours}`]
   const due = day.deadlines.map((deadline) => {
     const code = courses.get(deadline.courseId)?.code
     return `${code ? `${code} ` : ''}${deadline.title}${deadline.kind === 'exam' ? ' (exam)' : ''}`

@@ -223,6 +223,8 @@ export interface TimelineDay {
   plannedHours: number
   missedHours: number
   missedCount: number
+  /** Hours scheduled that day: completed + planned + missed (the bar's outline, D-036). */
+  totalHours: number
   /** Open assignments/projects due this day and exams on this day, earliest first. */
   deadlines: TimelineDeadline[]
 }
@@ -233,13 +235,13 @@ export interface WeekTimeline {
   studiedHours: number
   /** Hours of every session this week: completed, planned and missed (the planner's "Planned"). */
   totalHours: number
-  /** The busiest day's studied + planned hours, for scaling the bars (0 when the week is empty). */
+  /** The busiest day's scheduled hours incl. missed (`TimelineDay.totalHours`), for scaling the bars (0 when the week is empty). */
   maxDayHours: number
 }
 
 /**
- * The current Monday–Sunday week, one entry per day (D-033): studied and still-planned hours, missed
- * sessions, and the deadlines on that day. Sessions count on the day they start (same as the planner).
+ * The current Monday–Sunday week, one entry per day (D-033, D-036): studied, still-planned and missed
+ * hours with their total, and the deadlines on that day. Sessions count on the day they start (same as the planner).
  */
 export function selectWeekTimeline(
   sessions: StudySession[],
@@ -264,14 +266,18 @@ export function selectWeekTimeline(
   const days = Array.from({ length: 7 }, (_, index): TimelineDay => {
     const date = addDays(weekStart, index)
     const daySessions = sessions.filter((session) => isSameDay(session.start, date))
+    const studiedHours = hoursOf(daySessions.filter((session) => session.status === 'completed'))
+    const plannedHours = hoursOf(daySessions.filter((session) => session.status === 'planned'))
+    const missedHours = hoursOf(daySessions.filter((session) => session.status === 'missed'))
     return {
       date,
       isToday: isSameDay(date, today),
       isPast: date < today,
-      studiedHours: hoursOf(daySessions.filter((session) => session.status === 'completed')),
-      plannedHours: hoursOf(daySessions.filter((session) => session.status === 'planned')),
-      missedHours: hoursOf(daySessions.filter((session) => session.status === 'missed')),
+      studiedHours,
+      plannedHours,
+      missedHours,
       missedCount: daySessions.filter((session) => session.status === 'missed').length,
+      totalHours: studiedHours + plannedHours + missedHours,
       deadlines: deadlines.filter((deadline) => isSameDay(deadline.date, date)),
     }
   })
@@ -280,8 +286,8 @@ export function selectWeekTimeline(
   return {
     days,
     studiedHours: sum((day) => day.studiedHours),
-    totalHours: sum((day) => day.studiedHours + day.plannedHours + day.missedHours),
-    maxDayHours: Math.max(0, ...days.map((day) => day.studiedHours + day.plannedHours)),
+    totalHours: sum((day) => day.totalHours),
+    maxDayHours: Math.max(0, ...days.map((day) => day.totalHours)),
   }
 }
 

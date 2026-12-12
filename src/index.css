@@ -111,6 +111,7 @@
   --breakpoint-dock: 74rem; /* 1184px */
   --spacing-dock-panel: 17rem; /* 272px: docked To Schedule panel (dock → xl), keeps day columns ≥ 72px */
   --spacing-dock-panel-wide: 20rem; /* 320px: docked panel from xl */
+  --spacing-assistant-panel: 20rem; /* 320px: AI Assistant side panel from xl (D-036) */
 }
 
 /*
@@ -204,33 +205,35 @@
 }
 
 /*
- * AI Assistant chat card: fills the window below the top bar and page header, so the composer
- * is on screen when the page opens. --chat-offset ≈ top bar + main padding + page header + a
- * bottom gap (per layout size; see docs/DESIGN_SYSTEM.md → Layout). Never shorter than the floor
- * (22rem on short windows, 26rem otherwise), never taller than the old fixed height.
+ * AI Assistant chat card (D-034, D-036): fills the window below the top bar and page header, so the
+ * composer is on screen when the page opens. No upper limit: tall windows get a taller chat.
+ * --chat-offset = top bar + main padding + the visible page header + a bottom gap, per layout:
+ * - phones and short windows: the page header is visually hidden (PageHeader compact), so only the
+ *   top bar, the top padding and a 16px gap remain;
+ * - otherwise: one header row (title + New conversation, 40px) and a 16px gap under it.
+ * Each leaves a gap of about 16–20px under the card.
+ * Never shorter than the floor (22rem on short windows, 26rem otherwise); the page scrolls below that.
  */
 @utility h-chat {
-  --chat-offset: 14rem; /* phones: header stacks (title, then button); description hidden */
+  --chat-offset: 6.75rem;
   --chat-min: 26rem;
-  --chat-max: 40rem;
-  height: clamp(var(--chat-min), 100dvh - var(--chat-offset), var(--chat-max));
+  height: max(var(--chat-min), 100dvh - var(--chat-offset));
 
   @media (width >= 40rem) {
-    --chat-offset: 13.5rem; /* header in one row, description may wrap to two lines */
+    --chat-offset: 10.25rem;
   }
   @media (width >= 64rem) {
-    --chat-offset: 13.5rem;
-  }
-  @media (width >= 80rem) {
-    --chat-max: 43rem;
+    --chat-offset: 10.75rem;
   }
   @media (max-height: 40rem) {
     --chat-min: 22rem;
-    --chat-offset: 11rem; /* description hidden, tighter header margin */
+    --chat-offset: 7rem;
   }
-  @media (max-height: 40rem) and (width < 40rem) {
-    --chat-offset: 13.5rem;
-  }
+}
+
+/* AI Assistant from `xl`: chat fills the row, Context + Conversations panel at a fixed width beside it (D-036). */
+@utility grid-cols-assistant {
+  grid-template-columns: minmax(0, 1fr) var(--spacing-assistant-panel);
 }
 
 /* Study Planner from `dock:`: calendar fills the row, To Schedule panel at a fixed width beside it. */
