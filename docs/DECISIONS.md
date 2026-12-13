@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## D-040: Tests in the repository: Vitest + Playwright, frozen clock (2026-12-13)
+**Decision:** All tests live in `tests/` and run with two new dev dependencies: **Vitest** (`tests/unit/`, pure logic, Node environment) and **@playwright/test** (`tests/e2e/`, Chromium only, against the production build served by `vite preview`, which Playwright starts itself on 127.0.0.1:4317). Scripts: `test`, `test:unit`, `test:e2e`, `test:e2e:ui`, `test:smoke` (tests tagged `@smoke`). Rules:
+- **Frozen clock:** e2e pages get `page.clock.setFixedTime` (default Wed 9 Dec 2026 09:00, `timezoneId` Asia/Amman); unit tests pass `now` explicitly and fake only `Date` (the mock data is relative to "now"). Expected dates are computed (`tests/dates.ts`), and `TEST_NOW` reruns everything at another date.
+- **No fixed sleeps, no network** (Google Fonts gets an empty stylesheet, other external requests are aborted), **no console errors or warnings** (an auto fixture fails the test), role and label locators.
+- **Nothing in the bundle:** `src/` never imports from `tests/`, and `src/index.css` has `@source not` for `tests/` and the two test configs, because Tailwind v4 scans every project file and otherwise added classes that only appear in test code (a pulse animation, a numeric-font utility) to the production CSS. Docs are scanned too, so they shouldn't name unused utility classes either. The build output is byte-identical to the build before the tests were added.
+- **Browser:** locally the installed Google Chrome (`channel: 'chrome'`), because Playwright 1.66's Chromium doesn't support macOS 13; CI uses Playwright's Chromium. `PW_CHANNEL` overrides. Local workers = 50% of the cores (on the 4-thread development laptop, 2 workers ran faster than 4).
+- **CI:** `.github/workflows/test.yml` runs `npm ci`, lint, unit tests and the smoke tests on every push to `main`.
+**Why:** The earlier checks were ad-hoc scripts in a temporary folder; they were partly lost when it was cleared, weren't versioned with the code and depended on the real date. Vitest reuses the Vite config (the `@/` alias) with no extra setup, and Playwright's fixtures, clock API and auto-waiting replace the hand-written Chrome driver and its sleeps. Testing the production build catches build-only problems (code splitting, lazy routes).
+**Alternatives considered:** Jest (needs its own TypeScript/alias setup), Cypress (heavier; clock control and multi-tab less direct), Testing Library component tests (another dependency; the pure logic is covered by unit tests and the UI by real browser flows), keeping the scratch scripts (not versioned, date-bound).
+
 ## D-039: The class timetable and semester dates in the Study Planner (2026-12-12)
 **Decision:** The planner shows what the semester calendar and the course timetable already know, read-only:
 - **Dates strip:** the week's academic dates as bands above the time grid (`AllDayStrip`, the same `EventBand` as `/calendar`). A band opens a read-only dialog (`AcademicEventModal`, "From your semester calendar") with "Open in Semester calendar" (`/calendar?event=<id>`); editing stays on that page. Holiday and break days get the `bg-hatch` overlay over the whole column.

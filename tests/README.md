@@ -1,0 +1,70 @@
+# Tests
+
+All of Scholara's tests live here, versioned with the code (D-040). Nothing in `tests/` is imported by the app, and `src/index.css` keeps `tests/` out of Tailwind's class scan, so none of it ends up in the production bundle (the build output is identical with or without the tests).
+
+```
+tests/
+├── now.ts            # The frozen date (NOW) and time zone, shared by unit and e2e tests
+├── dates.ts          # Date helpers for EXPECTED values (independent of the app's lib/dates)
+├── tsconfig.json     # Type-checks the tests (part of `npm run build` through the root tsconfig)
+├── unit/             # Vitest: pure logic (lib/, feature selectors, form validation)
+│   ├── setup.ts      # Fakes Date at NOW (the mock data is relative to "now")
+│   ├── factories.ts  # Builders for sessions, assignments, exams, courses…
+│   ├── lib/          # One file per lib module
+│   └── features/     # Feature logic: Overview selectors, search index, planner time, forms
+└── e2e/              # Playwright: real browser flows against the production build
+    ├── support/
+    │   ├── fixtures.ts  # `test`/`expect`: frozen clock, theme, session, no network, no console errors
+    │   ├── app.ts       # openPage, navigateInApp, waitForPage, SIZES, THEMES, APP_ROUTES, toast, overflow check
+    │   └── calendar.ts  # importSampleCalendar (the PDF demo), calendar test files
+    ├── files/        # Calendar files for the import tests (.pdf, .ics, .txt, a renamed file)
+    └── *.spec.ts     # One file per area (auth, deep-links, settings, planner, overview, calendar, …)
+```
+
+## Running
+
+| Command | What it runs |
+|---|---|
+| `npm test` | Unit tests, then the whole e2e suite. Run this before saying a task is done. |
+| `npm run test:unit` | Vitest only (a few seconds). `npx vitest` watches. |
+| `npm run test:e2e` | Playwright only. Builds the app and starts `vite preview` on port 4317 by itself. |
+| `npm run test:e2e:ui` | Playwright's UI mode: pick tests, watch them, time-travel through each step. |
+| `npm run test:smoke` | The ~15 tests tagged `@smoke` (one or two per area), about a minute. |
+
+Useful options: `npx playwright test tests/e2e/planner.spec.ts`, `-g "Undo"` (by name), `--headed`, `--debug`. A failed test keeps a trace: `npx playwright show-trace test-results/<test>/trace.zip`.
+
+**Browser:** Chromium only. Locally the tests use the installed **Google Chrome** (`channel: 'chrome'`), because Playwright's own Chromium doesn't support macOS 13; in CI they use Playwright's Chromium (`npx playwright install chromium`). Set `PW_CHANNEL=chromium` (or another channel) to override.
+
+**Workers:** half the CPU cores locally (2 on a 4-thread laptop was faster than 4), 2 in CI. On a slow machine, keep it awake during long runs (`caffeinate -i npm test` on macOS): a sleeping Mac makes tests time out.
+
+## The frozen-date rule
+
+**No test may depend on the real date.**
+
+- The default "now" is **Wednesday 9 December 2026, 09:00, Asia/Amman** (`tests/now.ts`).
+- **E2E:** every page gets `page.clock.setFixedTime(now)` (Date is frozen, timers still run), `timezoneId: 'Asia/Amman'`. A test that needs another time sets it itself: `test.use({ now: someDate })` (e.g. 21:00 for "Start tomorrow").
+- **Unit:** `tests/unit/setup.ts` fakes `Date` at NOW (the mock data in `src/data/mock/` is built relative to "now" when it loads). Functions that take a `now` get it **explicitly**, usually a fixed literal date.
+- Expected values that follow "now" (weekday names, "Thu 10 Dec", months of the sample calendar) are **computed** with `tests/dates.ts`, never typed as text.
+- Proof: the whole suite also passes with another date: `TEST_NOW=2027-03-17T09:00:00+03:00 npm test`.
+
+## Other rules
+
+- **No fixed sleeps.** Wait for what the user would see: `expect(locator).toBeVisible()`, `toHaveURL`, `toHaveAttribute`… (they retry). `waitForPage` waits for the heading and for loading skeletons to disappear.
+- **No network.** Only the preview server is reachable. Google Fonts gets an empty stylesheet (the app falls back to the system font); every other external request is aborted.
+- **No console errors.** Any `console.error`, `console.warning` or uncaught exception fails the test (the `_consoleCheck` fixture).
+- **Locators:** prefer roles and labels (`getByRole('button', { name: 'Save changes' })`, `getByLabel('Email')`). Use CSS only for things without a role (the file input, the hatch overlay).
+- **Mock data is in memory.** `page.goto` reloads the app and resets it. To keep data between pages (e.g. after importing a calendar), use `navigateInApp`.
+- **Each test starts fresh** (its own browser context), so tests can run in parallel and in any order.
+- **Sizes and themes:** `SIZES` (1440×900, 1188×593, 1024×768, 375×812) and `THEMES` from `support/app.ts`; `test.use({ theme: 'dark' })`, `test.use({ viewport: SIZES.phone })`.
+- **App bugs:** if a test finds a real bug, don't change the test to match it and don't fix the app silently. Mark it `test.fail()` with a comment explaining the bug, and report it.
+
+## Adding a test
+
+1. **Logic** (a pure function in `src/lib/` or a feature's `*.ts`): add `tests/unit/lib/<module>.test.ts` or `tests/unit/features/<name>.test.ts`. Import with `@/…`; build inputs with `factories.ts`; pass `now` explicitly.
+2. **A flow in the browser:** add to the area's `tests/e2e/<area>.spec.ts` (or create one). Always import `test` and `expect` from `./support/fixtures`, open pages with `openPage`, and compute date text with `tests/dates.ts`.
+3. Tag one or two key tests per area with `@smoke` in the title.
+4. Run `npm run lint`, `npm run build` (type-checks the tests) and `npm test`.
+
+## CI
+
+`.github/workflows/test.yml` runs on every push to `main`: `npm ci`, Playwright's Chromium, `npm run lint`, `npm run test:unit` and `npm run test:smoke`. The HTML report is uploaded as an artifact when something fails.

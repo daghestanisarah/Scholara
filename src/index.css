@@ -1,5 +1,10 @@
 @import 'tailwindcss';
 
+/* Tailwind scans every project file for class names; the tests and their configs aren't app code (D-040). */
+@source not '../tests';
+@source not '../playwright.config.ts';
+@source not '../vitest.config.ts';
+
 /* `dark:` variant for the rare case a token swap isn't enough (keyed to the theme attribute, not the OS). */
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 

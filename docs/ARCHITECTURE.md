@@ -12,6 +12,8 @@
 | React Router DOM | 7.18 | Client-side routing (data router: `createBrowserRouter`) |
 | Lucide React | 1.77 | Icons |
 | oxlint | 1.94 | Linting (`npm run lint`), the Vite template's default linter |
+| Vitest | 5.1 | Unit tests for pure logic (`npm run test:unit`, D-040) |
+| @playwright/test | 1.66 | Browser (e2e) tests against the production build, Chromium only (`npm run test:e2e`, D-040) |
 
 Runtime: Node.js 26 LTS (installed via nvm), npm 11.
 
@@ -23,6 +25,8 @@ frontnd/
 ├── docs/                   # Permanent project documentation
 ├── index.html              # HTML entry (title, Inter font link, inline no-flash theme script)
 ├── public/                 # Static files served as-is (favicon, brand/scholara-logo.png)
+├── tests/                  # All tests (D-040): unit/ (Vitest), e2e/ (Playwright), now.ts, dates.ts, README.md
+├── .github/workflows/      # test.yml: lint, unit tests and the smoke e2e tests on every push to main
 ├── src/
 │   ├── main.tsx            # App entry: mounts <RouterProvider>, imports index.css
 │   ├── index.css           # Tailwind import + design tokens (@theme, incl. the `dock` breakpoint) + dark token overrides ([data-theme='dark']) + the `short:` height variant and small layout utilities (max-h-popover, h-chat, grid-cols-dock, grid-cols-assistant, grid-cols-calendar, bg-hatch)
@@ -48,6 +52,8 @@ frontnd/
 │   ├── lib/                # Pure helpers: cn(), dates.ts (formatting, day maths, addDays, formatDuration), academics.ts (isOverdue, countdownTone + COUNTDOWN_TEXT_CLASS, spellCount, percent), coursePace.ts (weekly pace status, PACE_STATUS_LABEL/PACE_STATUS_TONE, grace rules, risk score), courseAccent.ts (CourseColor → accent line/tile/soft classes), materialFiles.ts (upload rules: accepted types, 25 MB limit, file-signature check), theme.ts (theme preference, storage, resolve/apply), student.ts (display name with preferred name, academic-year labels), studyTimes.ts (time-of-day hour ranges, weekday order and labels), itemPath.ts (the URL that opens a course, assignment/project/exam, material or task), notificationTarget.ts (where a notification leads), search.ts (shared word-matching rule, ranking and highlight ranges), avatarImage.ts (profile photo checks + square crop), authRedirect.ts (`safeRedirectPath`: only same-app paths after sign-in), labels.ts (assignment/exam/session/material type labels), courses.ts (course lookup by ID, `courseSearchText`), courseWeek.ts (`selectCourseWeek`, `selectWeeklyProgress`: the weekly pace rows shared by the Overview, My Courses and Course Details), sessions.ts (session status helpers, `sessionHours`, `sessionStatusBadge`, session length limits and `DURATION_OPTIONS`, shared by the planner forms and "Add to Study Planner"), assessments.ts (assignments + projects + exams as one list item: categories, status, `assessmentSearchText`), materials.ts (material formats, labels/icons, `materialSearchText`, `sortMaterials`, `formatFileSize`), validation.ts (shared name/email limits, `EMAIL_PATTERN`, `normalizeUrl`), academicCalendar.ts (academic-date rules, D-037: category labels/icons, date-only values, teaching weeks, `eventDateText`, `countdownText`, `earliestDate`, `layoutBands`, `examWindow`, `nextExamPeriod`, `shortEventLabel`), calendarParsing.ts (`parseIcs`, `extractFromText`, `categorize`, D-038), calendarFiles.ts (calendar upload rules: .ics/PDF/Word/JPG/PNG/WebP, 25 MB, signatures), timetable.ts (D-039: `Course.meetings` as dated `ClassSpan`s, `isTeachingDay`, `noClassesEvent`, `classesBetween`, `classConflicts`, `sessionsOverlappingClasses`, `classText`)
 │   └── assets/             # Images/SVGs imported from code
 ├── vite.config.ts          # Plugins (react, tailwindcss) + `@` alias
+├── vitest.config.ts        # Unit tests: merges vite.config (for `@/`), TZ Asia/Amman, tests/unit/setup.ts
+├── playwright.config.ts    # E2E: builds + serves `vite preview` on 127.0.0.1:4317, Chromium (Chrome locally), frozen time zone
 ├── tsconfig*.json          # TS config (`@/*` path alias in tsconfig.app.json)
 └── .oxlintrc.json          # Lint rules
 ```
@@ -528,3 +534,19 @@ All people, IDs, emails (`example.edu`) and the university are **fictional**.
 | `npm run build` | Type-check (`tsc -b`) and build to `dist/` |
 | `npm run preview` | Serve the production build locally |
 | `npm run lint` | Run oxlint |
+| `npm test` | Unit tests, then the whole e2e suite |
+| `npm run test:unit` | Vitest unit tests (`tests/unit/`) |
+| `npm run test:e2e` | Playwright e2e tests (`tests/e2e/`); builds and serves the app itself |
+| `npm run test:e2e:ui` | Playwright UI mode |
+| `npm run test:smoke` | The `@smoke`-tagged e2e tests (about 15, one or two per area) |
+
+## Testing (D-040)
+
+All tests live in `tests/`, versioned with the code; `tests/README.md` explains how to run and add them.
+
+- **Unit (Vitest, `tests/unit/`):** pure logic only: `lib/` modules (calendar parsing, academic calendar, course pace, countdowns, search, timetable, redirects, validation) and feature logic (Overview selectors, search index, planner time/overlaps, the session, Settings and sign-in forms). Node environment, no DOM. Functions get `now` explicitly; `setup.ts` fakes `Date` at the frozen NOW because the mock data is relative to "now".
+- **E2E (Playwright, `tests/e2e/`):** real flows in Chromium against the **production build** (`vite preview`), one spec per area, plus a light/dark × 4 sizes sweep of every route. `support/fixtures.ts` gives every test a **frozen clock** (`page.clock.setFixedTime`, default Wed 9 Dec 2026 09:00 Asia/Amman), the theme and session in `localStorage`, **no network** (Google Fonts stubbed, everything else aborted) and fails on any console error or warning.
+- **Date independence:** expected values that follow "now" are computed with `tests/dates.ts`; `TEST_NOW=<ISO date> npm test` runs everything at another date.
+- **Not in the bundle:** nothing in `src/` imports from `tests/`, and `src/index.css` excludes `tests/` and the test configs from Tailwind's class scan (`@source not`), so the production build is identical with or without them.
+- **Type-checked** by `npm run build` through `tests/tsconfig.json` (a reference of the root `tsconfig.json`).
+- **CI:** `.github/workflows/test.yml` runs lint, the unit tests and `test:smoke` on every push to `main`.

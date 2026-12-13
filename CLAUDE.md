@@ -53,15 +53,17 @@ For every requested task:
 4. **Test** the implementation:
    ```bash
    npm run lint     # oxlint
-   npm run build    # tsc -b type-check + production build
+   npm run build    # tsc -b type-check (app + tests) + production build
+   npm test         # Vitest unit tests, then the Playwright e2e suite (see tests/README.md)
    ```
+   **Every task adds or updates tests in `tests/`** (unit tests for logic, e2e tests for flows) and runs `npm test` before saying it's done. Never keep tests outside the repo (no scratch folders). Tests never depend on the real date: follow the frozen-date rule in `tests/README.md`.
    For UI changes, also run `npm run dev` and check that the affected pages load at http://localhost:5173 without console errors.
 5. **Fix** any errors or warnings before continuing.
 6. **Update relevant documentation**: `ARCHITECTURE.md` for structure or conventions, `DESIGN_SYSTEM.md` for tokens or new components, `DECISIONS.md` for important technical decisions.
 7. **Update `docs/PROGRESS.md`**: move completed items to Done (with the date) and adjust Next up.
 8. **Report** which files were created or modified.
 
-Never mark a task complete until it has been tested.
+Never mark a task complete until it has been tested and `npm test` passes.
 
 ## 6. Code protection
 
