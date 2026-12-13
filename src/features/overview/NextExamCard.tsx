@@ -1,30 +1,41 @@
-import { CalendarDays, GraduationCap, MapPin, Timer } from 'lucide-react'
+import { CalendarDays, GraduationCap, Info, MapPin, Timer } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Card, CardHeader } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { TextLink } from '@/components/ui/TextLink'
+import { countdownText, eventDateText, isVague } from '@/lib/academicCalendar'
 import { cn } from '@/lib/cn'
 import { formatShortDate, formatTime } from '@/lib/dates'
-import { ROUTES } from '@/routes/paths'
+import { calendarEventPath, ROUTES } from '@/routes/paths'
 import type { CourseLookup } from '@/lib/courses'
+import type { AcademicEvent } from '@/types'
 import type { UpcomingExam } from './overviewSelectors'
 
 interface NextExamCardProps {
   /** Upcoming exams, soonest first. */
   exams: UpcomingExam[]
   courses: CourseLookup
+  /** Fallback when no exact exam is ahead: the next exam period from the semester calendar (D-037). */
+  period?: AcademicEvent | null
+  weekOne?: Date | null
+  now: Date
   className?: string
 }
 
-/** Next to Today's plan: countdown to the next exam, plus the one after it (compact, D-033). */
-export function NextExamCard({ exams, courses, className }: NextExamCardProps) {
+/**
+ * Next to Today's plan: countdown to the next exam, plus the one after it (compact, D-033). With no
+ * exact exam ahead, the next exam period from the semester calendar ("Final exams · January (dates TBA)").
+ */
+export function NextExamCard({ exams, courses, period, weekOne, now, className }: NextExamCardProps) {
   const [next, following] = exams
 
   return (
     <Card className={cn('flex flex-col', className)}>
       <CardHeader title="Next exam" action={<TextLink to={ROUTES.ASSIGNMENTS}>All exams</TextLink>} />
 
-      {!next ? (
+      {!next && period ? (
+        <ExamPeriod event={period} weekOne={weekOne ?? null} now={now} />
+      ) : !next ? (
         <EmptyState
           icon={GraduationCap}
           title="No upcoming exams"
@@ -64,6 +75,29 @@ export function NextExamCard({ exams, courses, className }: NextExamCardProps) {
         </>
       )}
     </Card>
+  )
+}
+
+function ExamPeriod({ event, weekOne, now }: { event: AcademicEvent; weekOne: Date | null; now: Date }) {
+  const countdown = countdownText(event, now)
+  return (
+    <div data-exam-period="">
+      <p className="text-h2 text-primary-600">{countdown.charAt(0).toUpperCase() + countdown.slice(1)}</p>
+      <div className="mt-3">
+        <p className="text-xs font-medium text-primary-600">{event.category === 'exam_day' ? 'Exam day' : 'Exam period'}</p>
+        <p className="text-h3 text-ink">{event.title}</p>
+        <p className="text-ink-muted">{eventDateText(event, weekOne)}</p>
+      </div>
+      {isVague(event) && (
+        <p className="mt-3 flex items-start gap-2 text-sm text-ink-muted">
+          <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          <span>The exact dates aren’t announced yet. Scholara plans for the start of the period.</span>
+        </p>
+      )}
+      <p className="mt-3 text-sm">
+        <TextLink to={calendarEventPath(event.id)}>View in Semester calendar</TextLink>
+      </p>
+    </div>
   )
 }
 

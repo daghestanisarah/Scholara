@@ -4,6 +4,7 @@
  * Each kind uses the same searchable text as its page's search box, so "See all N" shows N rows.
  */
 import { BookOpen, MessageSquare, Settings, type LucideIcon } from 'lucide-react'
+import { ACADEMIC_CATEGORY_ICON, ACADEMIC_CATEGORY_LABEL, eventDateText, eventTiming, teachingWeekOne } from '@/lib/academicCalendar'
 import { ADDED_BY_YOU_LABEL, pluralize } from '@/lib/academics'
 import { ASSESSMENT_CATEGORY_ICON, assessmentSearchText, itemDateText, toAssessmentItems } from '@/lib/assessments'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
@@ -14,9 +15,9 @@ import { MATERIAL_TYPE_LABEL } from '@/lib/labels'
 import { linkHost, MATERIAL_FORMAT_ICON, materialFormat, materialSearchText, sortMaterials } from '@/lib/materials'
 import { isShortQuery, rankMatches, searchText, type Searchable } from '@/lib/search'
 import { NAV, NAV_ITEMS, type NavItem } from '@/routes/navigation'
-import { conversationPath, ROUTES, searchPagePath, settingsPath, SETTINGS_ANCHOR } from '@/routes/paths'
+import { calendarEventPath, conversationPath, ROUTES, searchPagePath, settingsPath, SETTINGS_ANCHOR } from '@/routes/paths'
 import { SETTINGS_SECTIONS } from '@/routes/settingsSections'
-import type { Assignment, Conversation, Course, CourseMaterial, Exam, Project } from '@/types'
+import type { AcademicEvent, Assignment, Conversation, Course, CourseMaterial, Exam, Project } from '@/types'
 
 /** Most results shown per group; more matches add a "See all N" row. */
 const RESULTS_PER_GROUP = 5
@@ -44,7 +45,7 @@ export type SearchOption =
   | { key: string; to: string; kind: 'more'; label: string }
 
 export interface SearchGroup {
-  id: 'courses' | 'assessments' | 'materials' | 'conversations' | 'pages' | 'jump'
+  id: 'courses' | 'assessments' | 'dates' | 'materials' | 'conversations' | 'pages' | 'jump'
   label: string
   /** All matches (shown + hidden). */
   total: number
@@ -59,12 +60,15 @@ export interface SearchData {
   exams: Exam[]
   materials: CourseMaterial[]
   conversations: Conversation[]
+  /** The semester calendar's dates (D-037); empty without a calendar. */
+  events: AcademicEvent[]
 }
 
 /** Entries per data group, each already in its tie order (see `rankMatches`). */
 export interface SearchIndex {
   courses: SearchEntry[]
   assessments: SearchEntry[]
+  dates: SearchEntry[]
   materials: SearchEntry[]
   conversations: SearchEntry[]
 }
@@ -115,6 +119,31 @@ export function buildSearchIndex(data: SearchData, now: Date): SearchIndex {
       }
     })
 
+  // Semester calendar dates (D-037): nearest first (0 while running), found by title, type, date text,
+  // note and course. Open on the Semester calendar (`?event=`).
+  const weekOne = teachingWeekOne(data.events)
+  const daysAway = (event: AcademicEvent) => {
+    const { timing, daysUntil, daysLeft } = eventTiming(event, now)
+    return timing === 'ongoing' ? 0 : timing === 'upcoming' ? daysUntil : -daysLeft
+  }
+  const dates = [...data.events]
+    .sort((a, b) => daysAway(a) - daysAway(b) || a.start.localeCompare(b.start))
+    .map((event): SearchEntry => {
+      const course = event.courseId ? courseById.get(event.courseId) : undefined
+      const when = eventDateText(event, weekOne)
+      return {
+        key: `date:${event.id}`,
+        title: event.title,
+        text: searchText([event.title, ACADEMIC_CATEGORY_LABEL[event.category], when, event.note, course?.code, course?.title]),
+        code: course?.code,
+        to: calendarEventPath(event.id),
+        icon: ACADEMIC_CATEGORY_ICON[event.category],
+        tile: accentTile(course),
+        // "Holiday · Thu 10 Dec", "Final exams · January (dates TBA)"
+        meta: [...(course ? [{ text: course.code }] : []), { text: ACADEMIC_CATEGORY_LABEL[event.category] }, { text: when }],
+      }
+    })
+
   // Materials: newest first (as on Study Materials)
   const materials = sortMaterials(data.materials).map((material): SearchEntry => {
     const course = courseById.get(material.courseId)
@@ -162,7 +191,7 @@ export function buildSearchIndex(data: SearchData, now: Date): SearchIndex {
       }
     })
 
-  return { courses, assessments, materials, conversations }
+  return { courses, assessments, dates, materials, conversations }
 }
 
 // ── Pages and settings (fixed) ────────────────────────────────────────
@@ -183,6 +212,7 @@ const PAGE_KEYWORDS: Record<keyof typeof NAV, string[]> = {
 const SETTINGS_KEYWORDS: Record<(typeof SETTINGS_SECTIONS)[number]['id'], string[]> = {
   [SETTINGS_ANCHOR.profile]: ['name', 'photo', 'picture', 'avatar', 'student number', 'university', 'faculty', 'major'],
   [SETTINGS_ANCHOR.appearance]: ['theme', 'dark mode', 'light mode', 'system', 'colors', 'display'],
+  [SETTINGS_ANCHOR.calendar]: ['academic calendar', 'important dates', 'semester', 'replace', 'remove', 'upload', 'import'],
   [SETTINGS_ANCHOR.study]: ['study days', 'daily target', 'hours', 'session length', 'study times', 'goals'],
   [SETTINGS_ANCHOR.notifications]: ['reminders', 'alerts', 'email', 'lead days', 'deadlines'],
   [SETTINGS_ANCHOR.moodle]: ['sync', 'connect', 'connection', 'lms', 'courses import'],
@@ -228,7 +258,7 @@ export const JUMP_TO_GROUP: SearchGroup = {
 // ── Grouped results ───────────────────────────────────────────────────
 
 /**
- * Results for a query, grouped in a fixed order (Courses, Assignments & exams, Materials,
+ * Results for a query, grouped in a fixed order (Courses, Assignments & exams, Important dates, Materials,
  * Conversations, Pages & settings). Empty groups are left out. Without an index (still loading) only pages are searched.
  */
 export function searchGroups(index: SearchIndex | null, query: string): SearchGroup[] {
@@ -237,6 +267,7 @@ export function searchGroups(index: SearchIndex | null, query: string): SearchGr
       ? [
           { id: 'courses' as const, label: 'Courses', entries: index.courses, seeAllIn: SEE_ALL.courses },
           { id: 'assessments' as const, label: 'Assignments & exams', entries: index.assessments, seeAllIn: SEE_ALL.assessments },
+          { id: 'dates' as const, label: 'Important dates', entries: index.dates },
           { id: 'materials' as const, label: 'Materials', entries: index.materials, seeAllIn: SEE_ALL.materials },
           { id: 'conversations' as const, label: 'Conversations', entries: index.conversations },
         ]

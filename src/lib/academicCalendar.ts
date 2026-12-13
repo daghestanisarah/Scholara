@@ -53,6 +53,27 @@ export const ACADEMIC_CATEGORY_LABEL: Record<AcademicEventCategory, string> = {
   other: 'Other',
 }
 
+/** Short labels for tight spaces (the Overview's week timeline); `other` uses the event's title. */
+export const ACADEMIC_CATEGORY_SHORT_LABEL: Record<Exclude<AcademicEventCategory, 'other'>, string> = {
+  semester_start: 'Semester starts',
+  semester_end: 'Semester ends',
+  classes_start: 'Classes start',
+  classes_end: 'Classes end',
+  holiday: 'Holiday',
+  break: 'Break',
+  registration: 'Registration',
+  add_drop: 'Add/drop',
+  withdrawal_deadline: 'Withdrawal',
+  midterm_period: 'Midterms',
+  final_period: 'Finals',
+  exam_day: 'Exam',
+}
+
+/** "Midterms", "Holiday", … or the title for "Other". */
+export function shortEventLabel(event: Pick<AcademicEvent, 'category' | 'title'>): string {
+  return event.category === 'other' ? event.title : ACADEMIC_CATEGORY_SHORT_LABEL[event.category]
+}
+
 /** Categories in the order the category pickers list them. */
 export const ACADEMIC_CATEGORIES = Object.keys(ACADEMIC_CATEGORY_LABEL) as AcademicEventCategory[]
 
@@ -257,6 +278,14 @@ export function sortEvents<T extends Pick<AcademicEvent, 'start' | 'end' | 'titl
 export function upcomingEvents(events: AcademicEvent[], now: Date): AcademicEvent[] {
   const today = toDateOnly(startOfDay(now))
   return sortEvents(events.filter((event) => eventEnd(event) >= today))
+}
+
+/**
+ * The next exam period or exam day that hasn't ended (running or ahead), or null. The Overview's
+ * "Next exam" falls back to it when there is no exact exam ahead.
+ */
+export function nextExamPeriod(events: AcademicEvent[], now: Date): AcademicEvent | null {
+  return upcomingEvents(events, now).find((event) => isExamCategory(event.category)) ?? null
 }
 
 /** Events touching any day from `from` to `to` (inclusive). */

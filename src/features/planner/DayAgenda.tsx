@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Eye, EyeOff, ListTodo, Plus, TriangleAlert } from 'lucide-react'
+import { CalendarDays, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, ListTodo, Plus, TriangleAlert } from 'lucide-react'
 import { EVENT_LOOK_CLASS, eventLook } from '@/components/calendar/eventStyle'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -12,6 +12,7 @@ import { CLASS_TYPE_LABEL, type ClassSpan } from '@/lib/timetable'
 import type { AcademicEvent, Course, ID, StudySession } from '@/types'
 import type { AgendaDay } from './plannerSelectors'
 import { durationMinutes, formatWeekRange, overlapLabel } from './plannerTime'
+import { ShowClassesToggle } from './ShowClassesToggle'
 
 interface DayAgendaProps {
   weekStart: Date
@@ -91,15 +92,7 @@ export function DayAgenda({
           <Button variant="secondary" size="sm" icon={ListTodo} onClick={onShowToSchedule}>
             To schedule · {toScheduleCount}
           </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={showClasses ? Eye : EyeOff}
-            aria-pressed={showClasses}
-            onClick={() => onShowClassesChange(!showClasses)}
-          >
-            Show classes
-          </Button>
+          <ShowClassesToggle pressed={showClasses} onChange={onShowClassesChange} />
         </div>
       </div>
 

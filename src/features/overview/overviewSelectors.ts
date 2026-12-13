@@ -3,11 +3,13 @@
  * Nothing here invents values: everything is filtered, sorted or calculated
  * from the existing mock data (via the service layer).
  */
+import { toDateOnly } from '@/lib/academicCalendar'
 import { formatHours, isOpenTask, spellCount } from '@/lib/academics'
 import { addDays, calendarDaysBetween, isSameDay, startOfDay, startOfWeek } from '@/lib/dates'
 import { ASSIGNMENT_TYPE_LABEL } from '@/lib/labels'
 import { sessionHours } from '@/lib/sessions'
 import type {
+  AcademicEvent,
   AppNotification,
   Assignment,
   Complexity,
@@ -227,6 +229,11 @@ export interface TimelineDay {
   totalHours: number
   /** Open assignments/projects due this day and exams on this day, earliest first. */
   deadlines: TimelineDeadline[]
+  /**
+   * Semester calendar dates (D-037) that START this day: a running period shows only on its first
+   * day, so it doesn't repeat every day of the week.
+   */
+  dates: AcademicEvent[]
 }
 
 export interface WeekTimeline {
@@ -249,6 +256,7 @@ export function selectWeekTimeline(
   projects: Project[],
   exams: Exam[],
   now: Date,
+  events: AcademicEvent[] = [],
 ): WeekTimeline {
   const weekStart = startOfWeek(now)
   const today = startOfDay(now)
@@ -279,6 +287,7 @@ export function selectWeekTimeline(
       missedCount: daySessions.filter((session) => session.status === 'missed').length,
       totalHours: studiedHours + plannedHours + missedHours,
       deadlines: deadlines.filter((deadline) => isSameDay(deadline.date, date)),
+      dates: events.filter((event) => event.start === toDateOnly(date)),
     }
   })
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { setCurrentStudent } from '@/hooks/useCurrentStudent'
+import { clearAcademicCalendar, getAcademicCalendar } from '@/services/academicCalendarService'
 import { connectMoodle, disconnectMoodle, getMoodleConnection, syncMoodle, type ConnectMoodleInput } from '@/services/moodleService'
 import {
   getCurrentStudent,
@@ -9,11 +10,13 @@ import {
   updateStudyPreferences,
   type StudentProfilePatch,
 } from '@/services/studentService'
-import type { MoodleConnection, Student, StudyPreferences } from '@/types'
+import type { AcademicCalendar, MoodleConnection, Student, StudyPreferences } from '@/types'
 
 export interface SettingsData {
   student: Student
   moodle: MoodleConnection
+  /** The semester calendar (D-037), null when there is none. */
+  calendar: AcademicCalendar | null
 }
 
 /**
@@ -30,9 +33,9 @@ export function useSettingsData() {
 
   useEffect(() => {
     let active = true
-    Promise.all([getCurrentStudent(), getMoodleConnection()])
-      .then(([student, moodle]) => {
-        if (active) setData({ student, moodle })
+    Promise.all([getCurrentStudent(), getMoodleConnection(), getAcademicCalendar()])
+      .then(([student, moodle, calendar]) => {
+        if (active) setData({ student, moodle, calendar })
       })
       .catch(() => {
         if (active) setError('Your settings could not be loaded.')
@@ -75,5 +78,11 @@ export function useSettingsData() {
   const connect = useCallback(async (input: ConnectMoodleInput) => setMoodle(await connectMoodle(input)), [setMoodle])
   const disconnect = useCallback(async () => setMoodle(await disconnectMoodle()), [setMoodle])
 
-  return { data, error, retry, saveProfile, savePreferences, saveAvatar, removeAvatar, syncNow, connect, disconnect }
+  /** Settings → Semester calendar → Remove. Throws on failure (for the caller's toast). */
+  const removeCalendar = useCallback(async () => {
+    await clearAcademicCalendar()
+    setData((current) => current && { ...current, calendar: null })
+  }, [])
+
+  return { data, error, retry, saveProfile, savePreferences, saveAvatar, removeAvatar, syncNow, connect, disconnect, removeCalendar }
 }

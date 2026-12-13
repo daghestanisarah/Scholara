@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { getAcademicCalendar } from '@/services/academicCalendarService'
 import { getAssignments, updateAssignmentStatus } from '@/services/assignmentService'
 import { getCourses } from '@/services/courseService'
 import { getExams } from '@/services/examService'
@@ -7,6 +8,7 @@ import { getCurrentStudent } from '@/services/studentService'
 import { getStudyProgress } from '@/services/studyProgressService'
 import { getStudySessions, updateStudySessionStatus } from '@/services/studySessionService'
 import type {
+  AcademicCalendar,
   Assignment,
   Course,
   Exam,
@@ -27,6 +29,8 @@ export interface OverviewData {
   projects: Project[]
   exams: Exam[]
   progress: StudyProgress[]
+  /** The semester calendar (D-037), null until the student imports one. */
+  calendar: AcademicCalendar | null
 }
 
 /**
@@ -48,10 +52,11 @@ export function useOverviewData() {
       getProjects(),
       getExams(),
       getStudyProgress(),
+      getAcademicCalendar(),
     ])
-      .then(([student, courses, sessions, assignments, projects, exams, progress]) => {
+      .then(([student, courses, sessions, assignments, projects, exams, progress, calendar]) => {
         if (active) {
-          setData({ student, courses, sessions, assignments, projects, exams, progress })
+          setData({ student, courses, sessions, assignments, projects, exams, progress, calendar })
         }
       })
       .catch(() => {

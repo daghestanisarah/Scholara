@@ -11,7 +11,7 @@ export function SettingsSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading your settings" className={settingsLayout.grid}>
       <div className={cn(settingsLayout.nav, 'space-y-2')}>
-        {[0, 1, 2, 3, 4].map((index) => (
+        {[0, 1, 2, 3, 4, 5].map((index) => (
           <Block key={index} className="h-9 w-full" />
         ))}
       </div>

@@ -1,5 +1,6 @@
 /**
- * Overview grid (D-033), top to bottom: focus card (only when something is overdue) → This week →
+ * Overview grid (D-033), top to bottom: focus card (only when something is overdue) → "Set up your semester"
+ * (only while there is no semester calendar, D-037) → This week →
  * Today's plan (wide, 3/5) + Next exam (narrow, 2/5) from `lg` → Course pace → Latest reminders.
  * Everything except the two columns spans the full width. Below `lg`, cards stack in source order.
  */

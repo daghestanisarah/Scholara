@@ -12,6 +12,7 @@ import { OverviewSkeleton } from '@/features/overview/OverviewSkeleton'
 import { OVERVIEW_GRID } from '@/features/overview/overviewLayout'
 import { buildOverviewSubtitle, selectFocusItems, selectStudyPlan, selectUnreadReminders, selectUpcomingDeadlines, selectUpcomingExams, selectWeekTimeline, type FocusItem } from '@/features/overview/overviewSelectors'
 import { RemindersCard } from '@/features/overview/RemindersCard'
+import { SetupSemesterCard } from '@/features/overview/SetupSemesterCard'
 import { StudyPlanCard } from '@/features/overview/StudyPlanCard'
 import { useOverviewData } from '@/features/overview/useOverviewData'
 import { WeekTimeline } from '@/features/overview/WeekTimeline'
@@ -24,6 +25,7 @@ import {
 import { useNow } from '@/hooks/useNow'
 import { useToast } from '@/hooks/useToast'
 import { setTopbarPopover } from '@/hooks/useTopbarPopover'
+import { nextExamPeriod, teachingWeekOne } from '@/lib/academicCalendar'
 import { formatLongDate, getGreeting } from '@/lib/dates'
 import { displayFirstName } from '@/lib/student'
 import type { StudySession } from '@/types'
@@ -45,12 +47,15 @@ export default function HomePage() {
     if (!data) return null
     const courses = buildCourseLookup(data.courses)
     const allDeadlines = selectUpcomingDeadlines(data.assignments, data.projects, now, Infinity)
+    const events = data.calendar?.events ?? []
     return {
       courses,
       focus: selectFocusItems(data.assignments, data.projects, now),
-      timeline: selectWeekTimeline(data.sessions, data.assignments, data.projects, data.exams, now),
+      timeline: selectWeekTimeline(data.sessions, data.assignments, data.projects, data.exams, now, events),
       plan: selectStudyPlan(data.sessions, now),
       exams: selectUpcomingExams(data.exams, now),
+      examPeriod: nextExamPeriod(events, now),
+      weekOne: teachingWeekOne(events, { currentWeek: data.student.currentWeek, now }),
       subtitle: buildOverviewSubtitle(data.sessions, allDeadlines, now),
       courseWeek: selectCourseWeek(data.progress, data.sessions, data.assignments, data.projects, data.exams, courses, now),
     }
@@ -123,6 +128,8 @@ export default function HomePage() {
           />
         )}
 
+        {!data.calendar && <SetupSemesterCard className={OVERVIEW_GRID.full} />}
+
         <WeekTimeline timeline={view.timeline} courses={view.courses} className={OVERVIEW_GRID.full} />
 
         <StudyPlanCard
@@ -132,7 +139,14 @@ export default function HomePage() {
           onToggleCompleted={toggleCompleted}
           className={OVERVIEW_GRID.wide}
         />
-        <NextExamCard exams={view.exams} courses={view.courses} className={OVERVIEW_GRID.narrow} />
+        <NextExamCard
+          exams={view.exams}
+          courses={view.courses}
+          period={view.examPeriod}
+          weekOne={view.weekOne}
+          now={now}
+          className={OVERVIEW_GRID.narrow}
+        />
 
         <CoursePaceCard items={view.courseWeek} className={OVERVIEW_GRID.full} />
 

@@ -1,12 +1,14 @@
 import { Link } from 'react-router-dom'
 import { GraduationCap } from 'lucide-react'
 import { Card, CardHeader } from '@/components/ui/Card'
+import { ACADEMIC_CATEGORY_ICON, shortEventLabel } from '@/lib/academicCalendar'
 import { formatHours } from '@/lib/academics'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
 import { cn } from '@/lib/cn'
 import { formatWeekday, formatWeekdayDayMonth } from '@/lib/dates'
 import { ROUTES } from '@/routes/paths'
 import type { CourseLookup } from '@/lib/courses'
+import type { AcademicEvent } from '@/types'
 import type { TimelineDay, TimelineDeadline, WeekTimeline as WeekTimelineData } from './overviewSelectors'
 
 /** Height of the bar area in px (Tailwind `h-12`). */
@@ -26,7 +28,8 @@ interface WeekTimelineProps {
 
 /**
  * "This week" (D-033, D-036): Monday–Sunday as 7 columns. Each bar's outline = the hours scheduled that day
- * (incl. missed), filled from the bottom up to the hours done; markers = deadlines and exams that day. Each day links to the Study Planner (which
+ * (incl. missed), filled from the bottom up to the hours done; markers = deadlines and exams that day, then
+ * semester calendar dates that start that day (D-037). Each day links to the Study Planner (which
  * opens on the current week). The visuals are hidden from screen readers; each link has a sentence.
  */
 export function WeekTimeline({ timeline, courses, className }: WeekTimelineProps) {
@@ -82,6 +85,7 @@ function DayColumn({ day, maxHours, courses }: { day: TimelineDay; maxHours: num
 
         <DayBar done={day.studiedHours} total={day.totalHours} maxHours={maxHours} />
         <DayMarkers deadlines={day.deadlines} courses={courses} />
+        <DayDates dates={day.dates} />
       </span>
     </Link>
   )
@@ -143,6 +147,23 @@ function DayMarkers({ deadlines, courses }: { deadlines: TimelineDeadline[]; cou
   )
 }
 
+/**
+ * Semester dates starting this day: the category icon + a short label ("Holiday", "Midterms"), muted
+ * (no status colour). Phones: the icon only. Nothing (and no space) when the day has none.
+ */
+function DayDates({ dates }: { dates: AcademicEvent[] }) {
+  if (dates.length === 0) return null
+  const [first] = dates
+  const Icon = ACADEMIC_CATEGORY_ICON[first.category]
+  return (
+    <span data-timeline-date="" className="mt-1 flex w-full items-center justify-center gap-1 text-xs text-ink-muted">
+      <Icon className="size-3.5 shrink-0" />
+      <span className="hidden truncate sm:inline">{shortEventLabel(first)}</span>
+      {dates.length > 1 && <span className="shrink-0">+{dates.length - 1}</span>}
+    </span>
+  )
+}
+
 function MarkerSymbol({ deadline, courses }: { deadline: TimelineDeadline; courses: CourseLookup }) {
   if (deadline.kind === 'exam') return <GraduationCap className="size-3.5 shrink-0 text-ink-muted" />
   const course = courses.get(deadline.courseId)
@@ -153,6 +174,7 @@ const hoursText = (hours: number) => `${formatHours(hours)} ${hours === 1 ? 'hou
 
 /**
  * "Tuesday 8 December: 1.5 of 2.5 hours done, 1 hour missed. Due: nothing."
+ * "Thursday 10 December: No study sessions. Due: nothing. Dates: Public holiday (no classes)."
  * "Saturday 12 December, today: 1 of 2.5 hours done, 1.5 hours still planned. Due: CS301 Heap lab."
  */
 function daySentence(day: TimelineDay, courses: CourseLookup): string {
@@ -170,5 +192,6 @@ function daySentence(day: TimelineDay, courses: CourseLookup): string {
     return `${code ? `${code} ` : ''}${deadline.title}${deadline.kind === 'exam' ? ' (exam)' : ''}`
   })
   parts.push(`Due: ${due.length > 0 ? due.join(', ') : 'nothing'}.`)
+  if (day.dates.length > 0) parts.push(`Dates: ${day.dates.map((event) => event.title).join(', ')}.`)
   return parts.join(' ')
 }

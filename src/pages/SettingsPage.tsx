@@ -8,6 +8,7 @@ import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Toast } from '@/components/ui/Toast'
 import { AppearanceSection } from '@/features/settings/AppearanceSection'
+import { CalendarSection } from '@/features/settings/CalendarSection'
 import { ConnectMoodleModal } from '@/features/settings/ConnectMoodleModal'
 import { MoodleSection } from '@/features/settings/MoodleSection'
 import { NotificationsSection } from '@/features/settings/NotificationsSection'
@@ -20,17 +21,18 @@ import { useSettingsData } from '@/features/settings/useSettingsData'
 import { retryNotifications, saveNotificationSettings, useNotificationStore } from '@/hooks/useNotifications'
 import { useNow } from '@/hooks/useNow'
 import { useToast } from '@/hooks/useToast'
+import { pluralize } from '@/lib/academics'
 import { THEME_OPTIONS } from '@/lib/theme'
 import { NAV } from '@/routes/navigation'
 import type { NotificationSettingsPatch } from '@/services/notificationSettingsService'
 
 /**
- * Settings: profile, appearance, study preferences, notifications and the (demo) Moodle connection.
+ * Settings: profile, appearance, study preferences, the semester calendar, notifications and the (demo) Moodle connection.
  * Save rule (D-026): switches and single-choice controls apply at once with a "Saved" toast;
  * Profile and Study preferences save with "Save changes" (Cancel restores the saved values).
  */
 export default function SettingsPage() {
-  const { data, error: settingsError, retry: retrySettings, saveProfile, savePreferences, saveAvatar, removeAvatar, syncNow, connect, disconnect } =
+  const { data, error: settingsError, retry: retrySettings, saveProfile, savePreferences, saveAvatar, removeAvatar, syncNow, connect, disconnect, removeCalendar } =
     useSettingsData()
   // Notification settings come from the shared store, so a switch here updates the bell and the Overview at once
   const { settings: notificationSettings, error: notificationsError } = useNotificationStore()
@@ -46,7 +48,7 @@ export default function SettingsPage() {
   const [profileDirty, setProfileDirty] = useState(false)
   const [studyDirty, setStudyDirty] = useState(false)
   const [syncing, setSyncing] = useState(false)
-  const [dialog, setDialog] = useState<'connect' | 'disconnect' | null>(null)
+  const [dialog, setDialog] = useState<'connect' | 'disconnect' | 'removeCalendar' | null>(null)
   const [connectKey, setConnectKey] = useState(0)
   const dirty = profileDirty || studyDirty
 
@@ -73,7 +75,7 @@ export default function SettingsPage() {
     focusTarget.focus({ preventScroll: true })
   }, [ready, location.hash, location.key])
 
-  const header = <PageHeader title={NAV.settings.label} description="Your profile, study preferences, notifications and Moodle connection." />
+  const header = <PageHeader title={NAV.settings.label} description="Your profile, study preferences, semester calendar, notifications and Moodle connection." />
 
   if (error) {
     return (
@@ -172,6 +174,8 @@ export default function SettingsPage() {
             }}
           />
 
+          <CalendarSection calendar={data.calendar} now={now} onRemove={() => setDialog('removeCalendar')} />
+
           <NotificationsSection settings={notificationSettings} now={now} onChange={handleNotifications} />
 
           <MoodleSection
@@ -228,6 +232,29 @@ export default function SettingsPage() {
       >
         <p>Scholara will stop syncing your courses, assignments and materials from Moodle.</p>
         <p>Everything already in Scholara stays, including your own notes and uploads. You can connect again at any time.</p>
+      </ConfirmModal>
+
+      <ConfirmModal
+        open={dialog === 'removeCalendar'}
+        title="Remove your semester calendar?"
+        confirmLabel="Remove calendar"
+        confirmVariant="danger"
+        onCancel={() => setDialog(null)}
+        onConfirm={async () => {
+          try {
+            await removeCalendar()
+            saved('Semester calendar removed.')
+          } catch {
+            failed('Your semester calendar could not be removed. Please try again.')
+          }
+          setDialog(null)
+        }}
+      >
+        <p>
+          All {pluralize(data.calendar?.events.length ?? 0, 'date')} will be removed from the Semester calendar, the Study
+          Planner and the Overview.
+        </p>
+        <p>Your courses, exams and study sessions stay. You can upload a calendar again at any time.</p>
       </ConfirmModal>
 
       <ConfirmModal

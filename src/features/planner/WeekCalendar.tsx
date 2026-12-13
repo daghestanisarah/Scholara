@@ -1,5 +1,5 @@
 import type { MouseEvent, PointerEvent as ReactPointerEvent, ReactNode, RefObject } from 'react'
-import { ChevronLeft, ChevronRight, Eye, EyeOff, ListTodo, TriangleAlert } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ListTodo, TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Select } from '@/components/ui/Select'
@@ -14,6 +14,7 @@ import { AllDayStrip } from './AllDayStrip'
 import { CalendarBlock } from './CalendarBlock'
 import { ClassBlock } from './ClassBlock'
 import { canDragSession } from './plannerSelectors'
+import { ShowClassesToggle } from './ShowClassesToggle'
 import {
   atMinutes,
   blockPosition,
@@ -132,15 +133,7 @@ export function WeekCalendar({
         </div>
 
         <div className="flex flex-wrap items-end gap-2">
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={showClasses ? Eye : EyeOff}
-            aria-pressed={showClasses}
-            onClick={() => onShowClassesChange(!showClasses)}
-          >
-            Show classes
-          </Button>
+          <ShowClassesToggle pressed={showClasses} onChange={onShowClassesChange} />
           <span className="dock:hidden">
             <Button variant="secondary" size="sm" icon={ListTodo} onClick={onShowToSchedule}>
               To schedule · {toScheduleCount}

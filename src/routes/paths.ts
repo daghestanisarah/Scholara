@@ -90,6 +90,7 @@ export const SETTINGS_ANCHOR = {
   photo: 'settings-photo',
   appearance: 'settings-appearance',
   study: 'settings-study',
+  calendar: 'settings-calendar',
   notifications: 'settings-notifications',
   moodle: 'settings-moodle',
 } as const
