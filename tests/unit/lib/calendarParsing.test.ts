@@ -110,6 +110,17 @@ describe('extractFromText: date formats', () => {
       title: 'Spring registration opens', category: 'registration', start: '2026-12-14', end: '2026-12-20', precision: 'week', confidence: 'medium', warning: 'Only the teaching week is given',
     })
   })
+  it('"Week N" counts from the text\'s own "Classes start" (its Monday), not the given week one', () => {
+    const events = extractFromText('Classes start: Wednesday 7 October 2026\nReading week: Week 3', context).events
+    expect(pick(events[1])).toMatchObject({ start: '2026-10-19', end: '2026-10-25', precision: 'week' })
+  })
+  it('"Semester starts" anchors week 1 when there is no "Classes start"; an exact classes start wins', () => {
+    expect(extractFromText('Semester starts: 5 October 2026\nQuiz: Week 2', context).events[1].start).toBe('2026-10-12')
+    expect(extractFromText('Semester starts: 5 October 2026\nClasses start: 12 October 2026\nQuiz: Week 2', context).events[2].start).toBe('2026-10-19')
+  })
+  it('without a start date in the text, the given week one is used', () => {
+    expect(extractFromText('Classes start: November\nQuiz: Week 2', context).events[1].start).toBe('2026-10-05')
+  })
   it('month only → month precision, medium confidence, warning', () => {
     expect(pick(one('Midterm exams: November'))).toEqual({
       title: 'Midterm exams', category: 'midterm_period', start: '2026-11-01', end: '2026-11-30', precision: 'month', confidence: 'medium', warning: 'Only the month is given',

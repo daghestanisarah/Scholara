@@ -8,12 +8,15 @@
  */
 import { addDays } from '@/lib/dates'
 import type { AcademicEventCategory, DatePrecision, ExtractedAcademicEvent } from '@/types'
-import { monthBounds, parseDateOnly, teachingWeekBounds, toDateOnly } from './academicCalendar'
+import { monthBounds, parseDateOnly, teachingWeekBounds, teachingWeekOne, toDateOnly } from './academicCalendar'
 
 export interface ParseContext {
   /** Years that aren't written ("Dec 15") are taken as the first occurrence from 3 months before this date. */
   referenceDate: Date
-  /** Monday of teaching week 1, for "Week 8". */
+  /**
+   * Monday of teaching week 1, for "Week 8". Pasted text that has its own exact "Classes start"
+   * (else "Semester starts") date uses that date's Monday instead (D-037).
+   */
   weekOne?: Date | null
 }
 
@@ -233,6 +236,22 @@ function toExtracted(match: DateMatch, title: string, originalText: string, conf
 
 /** Pasted calendar text, one date per line. Lines without a date are skipped (and counted in a warning). */
 export function extractFromText(text: string, context: ParseContext): ParseResult {
+  const first = readLines(text, context)
+  // The text's own classes-start date numbers the teaching weeks, like the review does (D-037)
+  const anchors = first.events.filter((event) => event.precision === 'day')
+  const ownWeekOne = teachingWeekOne(anchors)
+  const result =
+    ownWeekOne && ownWeekOne.getTime() !== context.weekOne?.getTime()
+      ? readLines(text, { ...context, weekOne: ownWeekOne })
+      : first
+  const warnings: string[] = []
+  if (result.events.length === 0) warnings.push('No dates were found in this text.')
+  const skipped = result.skipped
+  if (skipped > 0) warnings.push(`${skipped} ${skipped === 1 ? 'line had' : 'lines had'} no date and ${skipped === 1 ? 'was' : 'were'} skipped.`)
+  return { events: result.events, warnings }
+}
+
+function readLines(text: string, context: ParseContext): { events: ExtractedAcademicEvent[]; skipped: number } {
   const events: ExtractedAcademicEvent[] = []
   let skipped = 0
   for (const raw of text.split(/\r?\n/)) {
@@ -246,10 +265,7 @@ export function extractFromText(text: string, context: ParseContext): ParseResul
     const confidence = match.precision === 'month' || match.precision === 'week' ? 'medium' : 'high'
     events.push(toExtracted(match, titleFrom(line, match.text), line, confidence))
   }
-  const warnings: string[] = []
-  if (events.length === 0) warnings.push('No dates were found in this text.')
-  if (skipped > 0) warnings.push(`${skipped} ${skipped === 1 ? 'line had' : 'lines had'} no date and ${skipped === 1 ? 'was' : 'were'} skipped.`)
-  return { events, warnings }
+  return { events, skipped }
 }
 
 // ── .ics files ────────────────────────────────────────────────────────

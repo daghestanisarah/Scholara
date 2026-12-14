@@ -8,7 +8,6 @@ Update this file after completing each major task. Newest entries at the top of 
 
 ## Next up
 
-- [ ] **Bug (found by the tests, not fixed): a pasted "Week N" can change number in the import review.** `CalendarImportPage` resolves "Week N" from the student's `currentWeek`, but the review numbers weeks from the pasted "Classes start" date; when they differ, "Week 3" shows as Week 4. Fix: parse again with the found classes-start date (or pass it as `teachingWeekStart`). Covered by the `test.fail` test "a teaching week follows the pasted classes-start date" in `tests/e2e/calendar.spec.ts`; drop its `test.fail()` with the fix
 - [ ] Self-host the Inter font (separate task, approved for later): the app would stop calling Google Fonts, and the tests' font stub could go
 - [ ] **Planning phase 2: material complexity analysis** (to be specified by the project owner): estimate how hard and long each course material is, as input for the plan
 - [ ] **Planning phase 3: the study-plan generator** (to be specified): build sessions before each exam window (`examWindow`: the exact exam, else the period's earliest date, D-037), around classes and holidays (`lib/timetable.ts`, D-039). The Overview's "Set up your semester" card becomes a setup checklist then
@@ -36,6 +35,10 @@ Update this file after completing each major task. Newest entries at the top of 
 
 ## Done
 
+### 2026-12-14: Two fixes before phase 2
+- **Pasted "Week N" kept its number:** the text parser now numbers teaching weeks from the text's own exact "Classes start" date (else "Semester starts"), the same rule as the review (D-037); without one it still uses the student's current week. The import review no longer shows a pasted "Week 3" as Week 4. The e2e test that documented the bug is now a regular regression test (its `test.fail` marker removed), plus 3 unit tests.
+- **CI:** the workflow uses `actions/checkout@v7`, `actions/setup-node@v7` and `actions/upload-artifact@v7` (Node 24 runtime), which removes the "Node.js 20 is deprecated" warning.
+
 ### 2026-12-13: Tests in the repository (D-040)
 - **Setup:** Vitest 5.1 (`tests/unit/`, pure logic) and @playwright/test 1.66 (`tests/e2e/`, Chromium only, against the production build that Playwright serves itself with `vite preview` on 127.0.0.1:4317). Scripts `test`, `test:unit`, `test:e2e`, `test:e2e:ui`, `test:smoke` (15 tests tagged `@smoke`). How to run and add tests, and the frozen-date rule: `tests/README.md`. No other dependencies.
 - **Rules:** frozen clock (Wed 9 Dec 2026 09:00 Asia/Amman; unit tests pass `now`; expected dates are computed, and `TEST_NOW` runs everything at another date), no fixed sleeps, no network (Google Fonts stubbed), no console errors or warnings, role and label locators, 1440×900, 1188×593, 1024×768 and 375×812 in light and dark.
@@ -43,7 +46,7 @@ Update this file after completing each major task. Newest entries at the top of 
 - **CI:** `.github/workflows/test.yml` runs `npm ci`, lint, the unit tests and `test:smoke` on every push to `main` (Playwright's Chromium installed in the workflow). Locally the tests use the installed Google Chrome, because Playwright's Chromium no longer supports macOS 13.
 - **Unit tests: 202** (about 5 s). lib: calendar parsing 60, academic calendar 30, auth redirects 19, course pace 12, academics 7, search 9, timetable 9; features: forms (sign-in, sign-up, password reset, Settings, study sessions, URLs and emails) 26, Overview selectors 11, search entries 11, planner time 7; harness 1.
 - **E2E tests: 103** (about 5.3 min with 2 workers; smoke about 2 min). Rebuilt lost suites first: auth 9, deep links 18, Settings 9, planner 15 (incl. drag → Undo for schedule, move, resize and "Keep both"). Then Overview 8, Semester calendar 10, Assignments 4, Study Materials 3, bell 3, search 4, AI Assistant 4, theme 3, the light/dark × 4 sizes no-overflow sweep over every page 12, harness 1.
-- **Results:** `npm test` green twice in a row, and again with the clock at Wed 17 Mar 2027 (`TEST_NOW`). The March run found two date-bound checks (fixed) and one **real app bug**, left unfixed and reported (Next up: a pasted "Week N" can change number in the import review), covered by a `test.fail` test.
+- **Results:** `npm test` green twice in a row, and again with the clock at Wed 17 Mar 2027 (`TEST_NOW`). The March run found two date-bound checks (fixed) and one **real app bug**, left unfixed and reported, covered by a `test.fail` test (fixed on 2026-12-14, see above).
 - Replaces the ad-hoc suites that lived outside the repository. Tests need the machine awake: a sleeping laptop stalls the preview server (use `caffeinate -dis npm test` on macOS for long runs).
 
 ### 2026-12-13: Semester calendar, step 3: Overview, search and Settings (phase 1 complete, D-037)

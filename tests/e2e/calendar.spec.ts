@@ -99,17 +99,15 @@ test.describe('pasted text', () => {
     await expect(toast(page, 'Saved 3 dates to your semester calendar.')).toBeVisible()
   })
 
-  // Known app bug (reported, D-040): the import reads "Week N" from the student's current week, but
-  // the review numbers weeks from the pasted "Classes start". When the two differ, the week changes.
-  // test.fail keeps the suite green and turns red once the bug is fixed: then drop the test.fail line.
+  // Regression: "Week N" used to be read from the student's current week while the review counted
+  // from the pasted "Classes start", so the week changed when the two differed
   test('a teaching week follows the pasted classes-start date', async ({ page }) => {
-    test.fail()
     const pastedWeekOne = addDays(weekday(7), -84) // one week before the week the app assumes
     await openPage(page, '/calendar/import')
     await pasteText(page, `Classes start: ${dayMonthYear(pastedWeekOne)}\nReading week: Week 3`)
     await findDates(page).click()
     const weekThree = addDays(pastedWeekOne, 14)
-    await expect(main(page).getByRole('combobox').filter({ has: page.getByRole('option', { name: `Week 3 · ${weekRange(weekThree)}`, selected: true }) })).toHaveCount(1, { timeout: 2000 })
+    await expect(main(page).getByRole('combobox').filter({ has: page.getByRole('option', { name: `Week 3 · ${weekRange(weekThree)}`, selected: true }) })).toHaveCount(1)
   })
 
   test('leaving the import with unsaved text asks first', async ({ page }) => {
