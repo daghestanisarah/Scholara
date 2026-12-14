@@ -44,6 +44,19 @@ export function calendarDaysBetween(from: ISODateString | Date, to: ISODateStrin
   return Math.round((startOfDay(to).getTime() - startOfDay(from).getTime()) / DAY_MS)
 }
 
+/** Minutes since local midnight: 18:30 → 1110. */
+export function minutesOfDay(value: ISODateString | Date): number {
+  const date = toDate(value)
+  return date.getHours() * 60 + date.getMinutes()
+}
+
+/** `day` (any time) at `minutes` after its midnight. 1440 = next midnight. */
+export function atMinutes(day: Date, minutes: number): Date {
+  const date = startOfDay(day)
+  date.setMinutes(minutes)
+  return date
+}
+
 /** Duration in hours between two date-times. */
 export function hoursBetween(start: ISODateString | Date, end: ISODateString | Date): number {
   return (toDate(end).getTime() - toDate(start).getTime()) / 3_600_000

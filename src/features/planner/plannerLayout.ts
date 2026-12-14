@@ -7,3 +7,5 @@
 export const PLANNER_GRID = 'grid items-start gap-4 dock:grid-cols-dock xl:gap-6'
 export const PLANNER_MAIN = 'min-w-0'
 export const PLANNER_SIDE = 'min-w-0 dock:sticky dock:top-20'
+/** The side column while "Plan for me" suggestions are reviewed (D-043): review panel above To Schedule, not sticky (it gets tall). */
+export const PLANNER_SIDE_REVIEW = 'min-w-0 space-y-4'

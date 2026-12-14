@@ -4,13 +4,15 @@ Update this file after completing each major task. Newest entries at the top of 
 
 ## Current status
 
-**Phase:** Planning work phases 1 (the semester calendar, D-037 to D-039) and 2 (study estimates for course materials, D-041, D-042) of 4 are **done**. All tests live in `tests/` (Vitest + Playwright, D-040); `npm test` runs them. Phase 3 (the study-plan generator) is next, once the project owner specifies it.
+**Phase:** Planning work phases 1 (the semester calendar, D-037 to D-039), 2 (study estimates for course materials, D-041, D-042) and 3 ("Plan for me", the study-plan generator, D-043 to D-046) of 4 are **done**. All tests live in `tests/` (Vitest + Playwright, D-040); `npm test` runs them. Phase 4 is next, once the project owner specifies it.
 
 ## Next up
 
 - [ ] Self-host the Inter font (separate task, approved for later): the app would stop calling Google Fonts, and the tests' font stub could go
-- [ ] **Planning phase 3: the study-plan generator** (to be specified): build sessions before each exam window (`examWindow`: the exact exam, else the period's earliest date, D-037), around classes and holidays (`lib/timetable.ts`, D-039). The Overview's "Set up your semester" card becomes a setup checklist then Inputs ready from phase 2: each material's effective estimate (`effectiveEstimate`: minutes, difficulty 1–10, complexity, chapters) and `plannedMinutes` for To Schedule. Proposed **exam coverage** rule (not built, D-041): a midterm covers the materials of weeks 1 to the week before it, a final covers all, with a per-exam override by the student. Apply the student's longest session to every item it schedules (phase 2 applies it to materials only)
 - [ ] **Planning phase 4** (to be specified): recurring sessions, drag and drop on touch screens, study sessions in search (moved here from the planner and search follow-ups below)
+- [ ] **Plan for me: quizzes** are not planned yet (D-044): quiz exams and quiz-type assignments are ignored by the generator
+- [ ] **Plan for me: per-course coverage for exam periods:** a vague midterm/final period uses the default coverage for every course; only exact exams have the "Covers" override (D-044)
+- [ ] Plan for me follow-ups (suggestions, not started): sessions go into the earliest free slot of the chosen day, so with "Morning" on they often start at 06:00; a "start no earlier than" preference would fix that. The mock week is already busy, so this week shows 4 shortfalls by default (the rules working as specified, see the Done entry)
 - [ ] The study estimate is a demo until the backend exists (`POST /ai/material-analyze`, contract in `services/aiService.ts`, D-042): lengths are real where the browser can read them, difficulty comes from the type, course level and title words. Estimates and edits are in memory only, like other mock writes
 - [ ] Study estimate follow-ups (suggestions, not started): at 1024px and on phones, 2–3 of 12 material rows are one line taller than before (the estimate needs the room even with "Added" hidden); hiding the file size on narrow lists would remove that. In the Course Details materials card, which is narrow at 1188px and on phones, the three CS301 rows are 16px taller
 - [ ] The calendar extraction for PDF, Word and photos is a demo (sample calendar) until the backend exists (`POST /ai/calendar-extract`, contract in `services/aiService.ts`); the saved calendar is in memory only, like other mock writes
@@ -19,7 +21,6 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] Get logo variants from the designer (transparent bg, horizontal, icon-only for the favicon)
 - [ ] Make reminders actually use the lead days per complexity (enabled types already hide notifications in the bell and Overview); notifications are still fixed mock data
 - [ ] Settings changes (profile, study preferences, notification settings, Moodle demo state), notification read states and the **profile photo** are kept in memory only, like other mock writes (a reload brings back the mock data and removes the photo). A real backend will store them; the photo is already a small 256×256 WebP/JPEG ready to upload. The theme persists in `localStorage`
-- [ ] Use `studyDays` / preferred times / longest session when the planner suggests sessions (once suggestions exist)
 - [ ] Real Moodle connection (backend + Moodle token/OAuth flow; never a password in the frontend), then fill the profile from Moodle
 - [ ] Add further UI components as pages need them and document them
 - [ ] Session changes (create/move/resize/edit/complete/delete), custom study tasks, added assignments/projects, assignment status changes, **added materials, uploaded files, "Add to Study Planner"** and **AI Assistant conversations** are kept in memory only (reset on reload) until a backend exists
@@ -35,6 +36,38 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] Colour-budget follow-ups (D-032, suggestions, not changed): the Assignments "Due soon" tile counts items due within **3** days but is amber (the budget's amber means today/tomorrow); either count today/tomorrow only or keep the tile neutral. The bell's unread dot is red although unread isn't overdue; navy would fit the budget. Deadline-reminder tiles could follow the countdown once notifications carry a due date
 
 ## Done
+
+### 2026-12-14: Planning phase 3: "Plan for me", the study-plan generator (D-043 to D-046)
+- **Generator** (`lib/studyPlan.ts`, pure, deterministic, `now` passed in; rules in D-044 and D-045):
+  - **Targets:** exam windows (an exact exam, else the calendar period's earliest date) and open assignments and projects. Past, graded, submitted and completed items and quizzes are ignored.
+  - **Coverage:** a midterm covers weeks 1 to the week before it, a final all weeks; the student can override it per exam.
+  - **Review factors:** 1 / 0.5 / 0.25, at least 30 min. For a final, midterm prep counts as studied.
+  - **Final review:** 1–2 h by weight, +30 min with High material.
+  - **Defaults** by complexity, with projects counting only their open milestones' share.
+  - **Readiness:** the day before an exam, 1–2 days before a due date, else 2 h before.
+  - **Supply:** study days and preferred times minus classes and sessions, with a 15 min gap. The daily target counts existing sessions; the generator splits into shorter sessions before going past it, then allows up to +50% ("Longer day").
+  - **Placement:** spread evenly (⌊(i + ½)·m / n⌋, nearest free day), earliest deadline first, final review last on the latest day, alternating courses.
+  - **Shortfalls:** "…: about 2 h short. Add a study day or raise your daily target." Amber only when the deadline is within 2 days.
+  - **Already planned time** is subtracted, so running again never duplicates work.
+- **Data:** `StudySession.reason?`; `Exam.coverage?` (`examService.setExamCoverage`); `Student.setup?` (`studentService.updateSemesterSetup`); `types/studyPlan.ts`. `createStudySession` accepts `isAutoGenerated` + `reason`. `minutesOfDay`/`atMinutes` moved to `lib/dates.ts` (re-exported by `plannerTime`).
+- **UI:**
+  - **Planner:** "Plan for me" (secondary, Sparkles) → a dialog with the horizon and a live summary → ghost blocks on the week grid (dashed, "Suggested", accent edge, accessible names with day and time) and the review panel above To Schedule (shortfalls first, groups per target with reasons, Accept / Skip, Accept all, Discard; Undo on every accept). Phones list the day's suggestions in the agenda.
+  - Accepted sessions keep "Suggested by Scholara: <reason>" in their details. Running again keeps accepted sessions and replaces the rest.
+  - Leaving mid-review asks "Leave without accepting the suggestions?".
+  - **Assignments:** the exam details' "Covers" row ("Weeks 1–11 (default) · Edit": From/To week, All weeks, Reset to default).
+  - **Overview:** "Set up your semester" is now a 4-step checklist ("N of 4 done", Hide). Steps: calendar, materials estimated, preferences checked ("Looks good" or saved in Settings), plan accepted ("Plan for me" opens `/planner?plan=1`).
+- **Sample plan for the mock data** (Wed 9 Dec 09:00, no calendar; pinned by `studyPlanMock.test.ts`):
+  - **This week:** "1 exam, 5 assignments, about 17 h": 13 suggested sessions (Wed–Sun), 4 shortfalls. Wireshark Lab 30 min short (amber: due tomorrow); MATH250 Homework 7 4.5 h, CS340 UML 2 h and CS315 Normalization 1.5 h short (neutral).
+  - **Next 2 weeks:** "3 exams, 7 assignments, 2 projects, about 53 h", plus 2 more shortfalls (CS315 midterm 2.5 h, CS301 Problem Set 5 4 h).
+  - **Until exams:** "5 exams, 7 assignments, 3 projects, about 88.5 h". CS301 and CS315 finals have no date until the semester calendar is imported. With the sample calendar their vague "Final exams" period is planned for its start ("Final exams start ~1 Jan (dates TBA); covers all weeks").
+  - The shortfalls come from the mock week already holding 2–3 h of sessions most days.
+- **Tests:**
+  - `npm run lint` clean.
+  - `npm run build` passes with no size warning (largest chunk 369 kB; StudyPlannerPage 77 kB).
+  - **Unit 290** (+34, in `studyPlan.test.ts` and `studyPlanMock.test.ts`): coverage defaults and overrides, review factors, the final review, task defaults and project milestones, readiness, free slots (classes, sessions, the 15 min gap, holidays), the daily target and the "Longer day" stretch, spreading, no same material twice a day, course alternation, deterministic ids, shortfalls and urgency, the final counting time studied before the midterm; the pinned mock summaries per horizon and the plan invariants.
+  - **E2E 129** (+18, in `plan-for-me.spec.ts`): the dialog and summary (@smoke), shortfalls, Accept / Skip / Undo and the reason in Session details, Accept all / Undo, re-running keeps accepted sessions, Discard, the leave warning; editing an exam's Covers weeks; calendar finals; phone agenda Accept; light/dark at 3 sizes with no sideways scroll; the Overview checklist (import, Settings save, Hide).
+  - `npm test` green: unit ~7 s, e2e 8.7 min. `test:smoke` 17 tests in 2.7 min.
+  - With the clock at 17 Mar 2027 (`TEST_NOW`): unit 290/290, and `plan-for-me.spec.ts` 18/18.
 
 ### 2026-12-14: Planning phase 2: study estimates for course materials (D-041, D-042)
 - **Data:** `CourseMaterial.analysis` (`MaterialAnalysis`: chapters, sections, pages or slides, topics, difficulty 1–10, complexity, estimated minutes, 2–4 reasons, confidence, date, demo) and `estimateOverride` (the student's complexity, time and chapters). `lib/materialEstimate.ts` gives the effective values everywhere (`effectiveEstimate`, `plannedMinutes`, `courseWorkload`, `sessionSplit`, `formatEstimate`). To Schedule follows the estimate unless the student set their own planner time (`MaterialStudyPlan.estimatedMinutes` is now optional).

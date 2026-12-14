@@ -1,5 +1,5 @@
 import { mockStudent } from '@/data/mock/student'
-import type { AcademicYear, Student, StudyPreferences } from '@/types'
+import type { AcademicYear, SemesterSetup, Student, StudyPreferences } from '@/types'
 import { mockResponse } from './mockApi'
 
 /** The signed-in student (mock: always the same fictional profile). */
@@ -41,6 +41,16 @@ export function updateStudyPreferences(preferences: StudyPreferences): Promise<S
     return Promise.reject(new Error('Choose at least one study time and one study day'))
   }
   mockStudent.preferences = structuredClone(preferences)
+  mockStudent.setup = { ...mockStudent.setup, preferencesChecked: true }
+  return mockResponse(mockStudent)
+}
+
+/**
+ * Records a step of the "Set up your semester" checklist (D-046): "Looks good", an accepted
+ * suggestion, or "Hide". Mock: in memory. Later: a PATCH request.
+ */
+export function updateSemesterSetup(changes: SemesterSetup): Promise<Student> {
+  mockStudent.setup = { ...mockStudent.setup, ...changes }
   return mockResponse(mockStudent)
 }
 

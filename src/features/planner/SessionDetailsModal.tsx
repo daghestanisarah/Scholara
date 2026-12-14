@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { CalendarClock, CircleCheck, Pencil, RotateCcw, Trash2 } from 'lucide-react'
+import { CalendarClock, CircleCheck, Pencil, RotateCcw, Sparkles, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
@@ -129,6 +129,15 @@ function DetailsBody({
           </Detail>
         )}
       </dl>
+
+      {session.reason && (
+        <p className="flex items-start gap-2 rounded-control bg-canvas px-3 py-2 text-sm text-ink">
+          <Sparkles aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary-600" />
+          <span>
+            <span className="font-medium">Suggested by Scholara:</span> {session.reason}
+          </span>
+        </p>
+      )}
 
       {session.notes && (
         <div>

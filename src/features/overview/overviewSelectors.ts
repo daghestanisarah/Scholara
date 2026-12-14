@@ -7,20 +7,44 @@ import { toDateOnly } from '@/lib/academicCalendar'
 import { formatHours, isOpenTask, spellCount } from '@/lib/academics'
 import { addDays, calendarDaysBetween, isSameDay, startOfDay, startOfWeek } from '@/lib/dates'
 import { ASSIGNMENT_TYPE_LABEL } from '@/lib/labels'
+import { effectiveEstimate } from '@/lib/materialEstimate'
 import { sessionHours } from '@/lib/sessions'
 import type {
   AcademicEvent,
   AppNotification,
   Assignment,
   Complexity,
+  Course,
+  CourseMaterial,
   Exam,
   ID,
   ISODateString,
   Priority,
   Project,
+  SemesterSetup,
   StudySession,
   TaskStatus,
 } from '@/types'
+
+// ── "Set up your semester" checklist (D-046) ─────────────────────────
+
+export type SetupStepKey = 'calendar' | 'materials' | 'preferences' | 'plan'
+
+/** Which steps are done: the calendar and the estimates follow from the data, the others are recorded. */
+export function selectSetupSteps(input: {
+  hasCalendar: boolean
+  courses: Course[]
+  materials: CourseMaterial[]
+  setup: SemesterSetup | undefined
+}): Record<SetupStepKey, boolean> {
+  const estimated = new Set(input.materials.filter((material) => effectiveEstimate(material)).map((material) => material.courseId))
+  return {
+    calendar: input.hasCalendar,
+    materials: input.courses.length > 0 && input.courses.every((course) => estimated.has(course.id)),
+    preferences: Boolean(input.setup?.preferencesChecked),
+    plan: Boolean(input.setup?.planAccepted),
+  }
+}
 
 // ── Today's study plan ────────────────────────────────────────────────
 

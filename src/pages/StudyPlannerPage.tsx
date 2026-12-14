@@ -1,5 +1,6 @@
-import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import { CircleAlert, Plus } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useBlocker, useSearchParams } from 'react-router-dom'
+import { CircleAlert, Plus, Sparkles } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -8,7 +9,9 @@ import { Toast } from '@/components/ui/Toast'
 import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { AcademicEventModal } from '@/features/planner/AcademicEventModal'
 import { CustomTaskModal } from '@/features/planner/CustomTaskModal'
-import { PLANNER_GRID, PLANNER_MAIN, PLANNER_SIDE } from '@/features/planner/plannerLayout'
+import { PLANNER_GRID, PLANNER_MAIN, PLANNER_SIDE, PLANNER_SIDE_REVIEW } from '@/features/planner/plannerLayout'
+import { PlanForMeModal } from '@/features/planner/PlanForMeModal'
+import { PLAN_REVIEW_HEADING_ID, PlanReviewPanel } from '@/features/planner/PlanReviewPanel'
 import { DayAgenda } from '@/features/planner/DayAgenda'
 import {
   agendaDay,
@@ -47,6 +50,7 @@ import { newSessionValues, sessionToValues, type SessionFormValues } from '@/fea
 import { SessionFormModal } from '@/features/planner/SessionFormModal'
 import { ToSchedulePanel } from '@/features/planner/ToSchedulePanel'
 import { useCalendarDrag, type DropResult } from '@/features/planner/useCalendarDrag'
+import { usePlanReview } from '@/features/planner/usePlanReview'
 import { usePlannerData } from '@/features/planner/usePlannerData'
 import { WeekCalendar } from '@/features/planner/WeekCalendar'
 import { useCurrentStudent } from '@/hooks/useCurrentStudent'
@@ -57,10 +61,11 @@ import { linkedSessionsText } from '@/lib/academics'
 import { eventsBetween, sortEvents, teachingWeekOne } from '@/lib/academicCalendar'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
 import { cn } from '@/lib/cn'
-import { addDays, formatDuration, formatShortDate, formatTime, startOfDay, startOfWeek } from '@/lib/dates'
+import { addDays, formatDuration, formatShortDate, formatTime, isSameDay, startOfDay, startOfWeek } from '@/lib/dates'
 import { NAV } from '@/routes/navigation'
+import { PLANNER_PLAN_PARAM } from '@/routes/paths'
 import type { NewStudySessionInput } from '@/services/studySessionService'
-import type { ID, StudySession } from '@/types'
+import type { ID, PlanHorizon, StudySession, SuggestedSession } from '@/types'
 import { buildCourseLookup } from '@/lib/courses'
 import { statusWhenNotCompleted } from '@/lib/sessions'
 import { classConflicts, classesBetween, classText, sessionsOverlappingClasses, type ClassSpan } from '@/lib/timetable'
@@ -157,6 +162,55 @@ export default function StudyPlannerPage() {
   const weekOne = teachingWeekOne(events, student ? { currentWeek: student.currentWeek, now } : undefined)
   const classConflictsFor = (span: { start: Date | string; end: Date | string }) =>
     data ? classConflicts(span, data.courses, events) : []
+
+  // ── Plan for me (D-043) ─────────────────────────────────────────────
+
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [planOpenState, setPlanOpenState] = useState(false)
+  /** `?plan=1` (the Overview's setup checklist) opens "Plan for me". */
+  const planOpen = planOpenState || searchParams.has(PLANNER_PLAN_PARAM)
+  const review = usePlanReview({ data, student, now, weekOne, createSession, deleteSession, notify: setFeedback })
+  const reviewing = review.pending.length > 0
+  const weekSuggestions = useMemo(
+    () => review.pending.filter((suggestion) => dayIndexInWeek(suggestion.start, weekStart) !== -1),
+    [review.pending, weekStart],
+  )
+
+  const closePlanModal = () => {
+    setPlanOpenState(false)
+    if (!searchParams.has(PLANNER_PLAN_PARAM)) return
+    const params = new URLSearchParams(searchParams)
+    params.delete(PLANNER_PLAN_PARAM)
+    setSearchParams(params, { replace: true })
+  }
+
+  const suggest = (horizon: PlanHorizon) => {
+    const plan = review.run(horizon)
+    closePlanModal()
+    const first = plan?.suggestions[0]
+    if (first) {
+      setPickedDay(null)
+      setWeekStart(startOfWeek(first.start))
+    }
+    // Move focus to the review list once it is shown (phones: without jumping past the agenda)
+    requestAnimationFrame(() => document.getElementById(PLAN_REVIEW_HEADING_ID)?.focus({ preventScroll: isPhoneLayout() }))
+  }
+
+  /** A ghost block leads to its item in the review list. */
+  const showSuggestion = (suggestion: SuggestedSession) => {
+    const item = document.querySelector<HTMLElement>(`aside [data-suggestion-id="${CSS.escape(suggestion.id)}"]`)
+    item?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    item?.focus({ preventScroll: true })
+  }
+
+  // Leaving with suggestions not accepted yet: the same warning as unsaved forms
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => reviewing && currentLocation.pathname !== nextLocation.pathname)
+  useEffect(() => {
+    if (!reviewing) return
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [reviewing])
 
   const { drag, begin } = useCalendarDrag({
     gridRef,
@@ -313,13 +367,18 @@ export default function StudyPlannerPage() {
       title={NAV.planner.label}
       description="Plan your study sessions around your schedule."
       actions={
-        <Button
-          icon={Plus}
-          onClick={() => openCreate({ day: newSessionDay() })}
-          disabled={!data}
-        >
-          Add session
-        </Button>
+        <>
+          <Button variant="secondary" icon={Sparkles} onClick={() => setPlanOpenState(true)} disabled={!data || !student}>
+            Plan for me
+          </Button>
+          <Button
+            icon={Plus}
+            onClick={() => openCreate({ day: newSessionDay() })}
+            disabled={!data}
+          >
+            Add session
+          </Button>
+        </>
       }
     />
   )
@@ -402,6 +461,9 @@ export default function StudyPlannerPage() {
               onAdd={(day) => openCreate({ day })}
               toScheduleCount={unscheduledCount}
               onShowToSchedule={showToSchedule}
+              suggestions={weekSuggestions.filter((suggestion) => isSameDay(suggestion.start, selectedDay))}
+              onAcceptSuggestion={(suggestion) => void review.accept(suggestion)}
+              onSkipSuggestion={review.skip}
             />
           </div>
 
@@ -434,11 +496,27 @@ export default function StudyPlannerPage() {
               onSlotClick={(day, startMinutes) => openCreate({ day, startMinutes })}
               toScheduleCount={unscheduledCount}
               onShowToSchedule={showToSchedule}
+              suggestions={weekSuggestions}
+              onSuggestionOpen={showSuggestion}
             />
           </div>
         </div>
 
-        <aside className={PLANNER_SIDE} aria-labelledby={PANEL_HEADING_ID}>
+        <aside
+          className={review.plan ? PLANNER_SIDE_REVIEW : PLANNER_SIDE}
+          aria-labelledby={review.plan ? `${PLAN_REVIEW_HEADING_ID} ${PANEL_HEADING_ID}` : PANEL_HEADING_ID}
+        >
+          {review.plan && (
+            <PlanReviewPanel
+              plan={review.plan}
+              pending={review.pending}
+              courses={courseLookup}
+              onAccept={(suggestion) => void review.accept(suggestion)}
+              onSkip={review.skip}
+              onAcceptAll={() => void review.acceptAll()}
+              onClose={review.close}
+            />
+          )}
           <ToSchedulePanel
             id={PANEL_HEADING_ID}
             groups={groups}
@@ -486,6 +564,22 @@ export default function StudyPlannerPage() {
       )}
 
       <Toast toast={toast} onDismiss={dismissToast} />
+
+      <PlanForMeModal open={planOpen} onClose={closePlanModal} preview={review.preview} reviewing={reviewing} onSuggest={suggest} />
+
+      <ConfirmModal
+        open={blocker.state === 'blocked'}
+        title="Leave without accepting the suggestions?"
+        confirmLabel="Leave"
+        cancelLabel="Stay on this page"
+        onCancel={() => blocker.reset?.()}
+        onConfirm={async () => blocker.proceed?.()}
+      >
+        <p>
+          {review.pending.length === 1 ? 'The suggestion' : `The ${review.pending.length} suggestions`} you haven’t accepted
+          will be lost. Sessions you accepted stay in your plan.
+        </p>
+      </ConfirmModal>
 
       <SessionFormModal
         key={formKey}

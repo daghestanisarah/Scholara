@@ -180,7 +180,8 @@ export function teachingWeekNumber(date: Date, weekOne: Date): number {
 
 // ── Display text ──────────────────────────────────────────────────────
 
-function dayMonth(date: Date): string {
+/** "4 Jan" */
+export function dayMonth(date: Date): string {
   return date.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' })
 }
 

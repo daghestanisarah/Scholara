@@ -17,7 +17,9 @@ import { AssignmentSummary } from '@/features/assignments/AssignmentSummary'
 import { useAssignmentsData, type AssessmentRef, type NewAssessmentInput } from '@/features/assignments/useAssignmentsData'
 import { useNow } from '@/hooks/useNow'
 import { useSearchQueryParam } from '@/hooks/useSearchQueryParam'
+import { useCurrentStudent } from '@/hooks/useCurrentStudent'
 import { useToast } from '@/hooks/useToast'
+import { teachingWeekOne } from '@/lib/academicCalendar'
 import { linkedSessionsText, pluralize } from '@/lib/academics'
 import { NAV } from '@/routes/navigation'
 import { ASSIGNMENTS_ITEM_PARAM, ASSIGNMENTS_TAB_PARAM } from '@/routes/paths'
@@ -26,7 +28,8 @@ import { toAssessmentItems } from '@/lib/assessments'
 /** Assignments: every assignment, project and exam, with filters, details and an Add form. */
 export default function AssignmentsPage() {
   const now = useNow()
-  const { data, error, addItem, editItem, deleteItem, setTaskStatus } = useAssignmentsData()
+  const { data, error, addItem, editItem, deleteItem, setTaskStatus, setCoverage } = useAssignmentsData()
+  const student = useCurrentStudent()
   // `?tab=overdue` (the Overview's "+N more overdue") opens on that tab; read once when the page opens
   const [tab, setTab] = useState<AssessmentTab>(() => {
     const linkedTab = new URLSearchParams(window.location.search).get(ASSIGNMENTS_TAB_PARAM)
@@ -295,6 +298,8 @@ export default function AssignmentsPage() {
         onStatusChange={setTaskStatus}
         onEdit={startEdit}
         onDelete={startDelete}
+        weekOne={teachingWeekOne(data.events, student ? { currentWeek: student.currentWeek, now } : undefined)}
+        onCoverageChange={setCoverage}
       />
 
       <ConfirmModal

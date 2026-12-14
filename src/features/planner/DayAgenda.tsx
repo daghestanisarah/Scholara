@@ -9,9 +9,10 @@ import { cn } from '@/lib/cn'
 import { formatDuration, formatTime, isSameDay } from '@/lib/dates'
 import { ACADEMIC_CATEGORY_ICON, eventDateText, eventLabel } from '@/lib/academicCalendar'
 import { CLASS_TYPE_LABEL, type ClassSpan } from '@/lib/timetable'
-import type { AcademicEvent, Course, ID, StudySession } from '@/types'
+import type { AcademicEvent, Course, ID, StudySession, SuggestedSession } from '@/types'
 import type { AgendaDay } from './plannerSelectors'
 import { durationMinutes, formatWeekRange, overlapLabel } from './plannerTime'
+import { SuggestionItem } from './PlanReviewPanel'
 import { ShowClassesToggle } from './ShowClassesToggle'
 
 interface DayAgendaProps {
@@ -41,6 +42,10 @@ interface DayAgendaProps {
   onAdd: (day: Date) => void
   toScheduleCount: number
   onShowToSchedule: () => void
+  /** The selected day's "Plan for me" suggestions still to review (D-043). */
+  suggestions: SuggestedSession[]
+  onAcceptSuggestion: (suggestion: SuggestedSession) => void
+  onSkipSuggestion: (suggestion: SuggestedSession) => void
 }
 
 /**
@@ -70,6 +75,9 @@ export function DayAgenda({
   onAdd,
   toScheduleCount,
   onShowToSchedule,
+  suggestions,
+  onAcceptSuggestion,
+  onSkipSuggestion,
 }: DayAgendaProps) {
   const dayName = selectedDay.toLocaleDateString('en-GB', { weekday: 'long' })
   const dayHeading = selectedDay.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -151,6 +159,7 @@ export function DayAgenda({
           <span className="font-normal text-ink-muted">
             {' · '}
             {sessions.length === 0 ? 'nothing planned' : pluralize(sessions.length, 'session')}
+            {suggestions.length > 0 && `, ${suggestions.length} suggested`}
           </span>
         </h3>
 
@@ -202,7 +211,7 @@ export function DayAgenda({
           </div>
         )}
 
-        {sessions.length === 0 ? (
+        {sessions.length === 0 && suggestions.length === 0 ? (
           <>
             <EmptyState
               icon={CalendarDays}
@@ -217,6 +226,7 @@ export function DayAgenda({
             </div>
           </>
         ) : (
+          sessions.length > 0 && (
           <ul className="mt-3 space-y-2">
             {sessions.map((session) => (
               <li key={session.id}>
@@ -229,6 +239,25 @@ export function DayAgenda({
               </li>
             ))}
           </ul>
+          )
+        )}
+
+        {suggestions.length > 0 && (
+          <div className="mt-4">
+            <p className="text-xs font-medium text-ink-muted">Suggested by Scholara</p>
+            <ul className="mt-1 space-y-2">
+              {suggestions.map((suggestion) => (
+                <li key={suggestion.id}>
+                  <SuggestionItem
+                    suggestion={suggestion}
+                    code={courses.get(suggestion.courseId)?.code ?? 'Course'}
+                    onAccept={onAcceptSuggestion}
+                    onSkip={onSkipSuggestion}
+                  />
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </div>
     </Card>

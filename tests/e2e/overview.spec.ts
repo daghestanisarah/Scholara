@@ -108,7 +108,9 @@ test('semester calendar: setup card, then dates on the timeline', async ({ page 
 
   await importSampleCalendar(page)
   await navigateInApp(page, '/')
-  await expect(page.getByRole('heading', { name: 'Set up your semester' })).toHaveCount(0)
+  // The checklist stays until every step is done (D-046); the calendar step is now done
+  await expect(page.getByRole('listitem').filter({ hasText: 'Semester calendar imported' })).toContainText('(done)')
+  await expect(page.getByRole('link', { name: 'Upload semester calendar' })).toHaveCount(0)
   const thursday = page.getByRole('main').getByRole('link', { name: new RegExp(`^${weekdayDayMonth(weekday(3))}`) })
   await expect(thursday).toHaveAccessibleName(/Public holiday/)
 })

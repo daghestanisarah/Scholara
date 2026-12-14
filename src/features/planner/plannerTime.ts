@@ -41,18 +41,8 @@ export function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value))
 }
 
-/** Minutes since local midnight: 18:30 → 1110. */
-export function minutesOfDay(value: ISODateString | Date): number {
-  const date = toDate(value)
-  return date.getHours() * 60 + date.getMinutes()
-}
-
-/** `day` (any time) at `minutes` after its midnight. 1440 = next midnight. */
-export function atMinutes(day: Date, minutes: number): Date {
-  const date = startOfDay(day)
-  date.setMinutes(minutes)
-  return date
-}
+/** Defined in lib/dates.ts (the study-plan generator uses them too). */
+export { atMinutes, minutesOfDay } from '@/lib/dates'
 
 export function durationMinutes(session: Pick<StudySession, 'start' | 'end'>): number {
   return Math.round((toDate(session.end).getTime() - toDate(session.start).getTime()) / 60_000)

@@ -9,12 +9,13 @@ import { TextLink } from '@/components/ui/TextLink'
 import { ADDED_BY_YOU_LABEL, COMPLEXITY_LABEL, formatHours } from '@/lib/academics'
 import { formatDuration, formatLongDate, formatShortDate, formatTime } from '@/lib/dates'
 import { courseDetailPath } from '@/routes/paths'
-import type { StudentTaskStatus, StudySession } from '@/types'
+import type { ExamCoverage, ID, StudentTaskStatus, StudySession } from '@/types'
 import { SESSION_TYPE_LABEL } from '@/lib/labels'
 import { sessionStatusBadge, sessionHours } from '@/lib/sessions'
 import { CourseLabel } from '@/components/course/CourseLabel'
 import { ASSESSMENT_STATUS_BADGE, type AssessmentListItem } from '@/lib/assessments'
 import { dueText } from './assignmentSelectors'
+import { ExamCoverageRow } from './ExamCoverageRow'
 import type { TaskRef } from './useAssignmentsData'
 
 const STATUS_OPTIONS = [
@@ -34,6 +35,9 @@ interface AssignmentDetailsModalProps {
   /** Student-added items only (D-030). */
   onEdit: () => void
   onDelete: () => void
+  /** Monday of teaching week 1, for an exam's "Covers" row (D-044). */
+  weekOne: Date | null
+  onCoverageChange: (examId: ID, coverage: ExamCoverage | null) => Promise<void>
 }
 
 function Detail({ label, children }: { label: string; children: ReactNode }) {
@@ -58,7 +62,17 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
  * Everything about one assignment, project or exam, with a status picker for assignments and projects.
  * Items the student added can be edited and deleted (D-030); Moodle items say why they can't.
  */
-export function AssignmentDetailsModal({ item, sessions, now, onClose, onStatusChange, onEdit, onDelete }: AssignmentDetailsModalProps) {
+export function AssignmentDetailsModal({
+  item,
+  sessions,
+  now,
+  onClose,
+  onStatusChange,
+  onEdit,
+  onDelete,
+  weekOne,
+  onCoverageChange,
+}: AssignmentDetailsModalProps) {
   // Graded work is final, even when the student added it
   const own = Boolean(item?.addedByStudent) && item?.source.record.grade === undefined
   return (
@@ -86,7 +100,16 @@ export function AssignmentDetailsModal({ item, sessions, now, onClose, onStatusC
         </>
       }
     >
-      {item && <DetailsBody item={item} sessions={sessions} now={now} onStatusChange={onStatusChange} />}
+      {item && (
+        <DetailsBody
+          item={item}
+          sessions={sessions}
+          now={now}
+          onStatusChange={onStatusChange}
+          weekOne={weekOne}
+          onCoverageChange={onCoverageChange}
+        />
+      )}
     </Modal>
   )
 }
@@ -96,7 +119,11 @@ function DetailsBody({
   sessions,
   now,
   onStatusChange,
-}: Pick<AssignmentDetailsModalProps, 'sessions' | 'now' | 'onStatusChange'> & { item: AssessmentListItem }) {
+  weekOne,
+  onCoverageChange,
+}: Pick<AssignmentDetailsModalProps, 'sessions' | 'now' | 'onStatusChange' | 'weekOne' | 'onCoverageChange'> & {
+  item: AssessmentListItem
+}) {
   const { source } = item
   const status = ASSESSMENT_STATUS_BADGE[item.status]
   const isExam = source.kind === 'exam'
@@ -134,6 +161,14 @@ function DetailsBody({
           <>
             <Detail label="Location">{source.record.location || 'Not set'}</Detail>
             <Detail label="Duration">{formatDuration(source.record.durationMinutes)}</Detail>
+            {source.record.type !== 'quiz' && source.record.grade === undefined && (
+              <ExamCoverageRow
+                key={source.record.id}
+                exam={source.record}
+                weekOne={weekOne}
+                onChange={(coverage) => onCoverageChange(source.record.id, coverage)}
+              />
+            )}
           </>
         )}
         {source.kind !== 'exam' && source.record.estimatedHours > 0 && (

@@ -1,19 +1,23 @@
 import { useCallback, useEffect, useState } from 'react'
+import { setCurrentStudent } from '@/hooks/useCurrentStudent'
 import { getAcademicCalendar } from '@/services/academicCalendarService'
 import { getAssignments, updateAssignmentStatus } from '@/services/assignmentService'
+import { getCourseMaterials } from '@/services/courseMaterialService'
 import { getCourses } from '@/services/courseService'
 import { getExams } from '@/services/examService'
 import { getProjects, updateProjectStatus } from '@/services/projectService'
-import { getCurrentStudent } from '@/services/studentService'
+import { getCurrentStudent, updateSemesterSetup } from '@/services/studentService'
 import { getStudyProgress } from '@/services/studyProgressService'
 import { getStudySessions, updateStudySessionStatus } from '@/services/studySessionService'
 import type {
   AcademicCalendar,
   Assignment,
   Course,
+  CourseMaterial,
   Exam,
   ID,
   Project,
+  SemesterSetup,
   Student,
   StudentTaskStatus,
   StudyProgress,
@@ -31,6 +35,8 @@ export interface OverviewData {
   progress: StudyProgress[]
   /** The semester calendar (D-037), null until the student imports one. */
   calendar: AcademicCalendar | null
+  /** For the setup checklist's "materials estimated" step (D-046). */
+  materials: CourseMaterial[]
 }
 
 /**
@@ -53,10 +59,11 @@ export function useOverviewData() {
       getExams(),
       getStudyProgress(),
       getAcademicCalendar(),
+      getCourseMaterials(),
     ])
-      .then(([student, courses, sessions, assignments, projects, exams, progress, calendar]) => {
+      .then(([student, courses, sessions, assignments, projects, exams, progress, calendar, materials]) => {
         if (active) {
-          setData({ student, courses, sessions, assignments, projects, exams, progress, calendar })
+          setData({ student, courses, sessions, assignments, projects, exams, progress, calendar, materials })
         }
       })
       .catch(() => {
@@ -124,5 +131,12 @@ export function useOverviewData() {
     [],
   )
 
-  return { data, error, setSessionStatus, setTaskStatus }
+  /** Saves a step of the setup checklist ("Looks good", "Hide"). Throws if saving fails. */
+  const updateSetup = useCallback(async (changes: SemesterSetup): Promise<void> => {
+    const saved = await updateSemesterSetup(changes)
+    setData((current) => current && { ...current, student: saved })
+    setCurrentStudent(saved)
+  }, [])
+
+  return { data, error, setSessionStatus, setTaskStatus, updateSetup }
 }

@@ -23,4 +23,16 @@ export interface Exam {
   topics: string[]
   maxGrade: number
   grade?: number
+  /** The teaching weeks the exam covers, set by the student. Absent = the default rule (D-044). */
+  coverage?: ExamCoverage
+}
+
+/**
+ * Teaching weeks an exam covers (both included). `toWeek` absent = up to the last week, which also
+ * includes materials without a week. Default: a midterm covers weeks 1 to the week before it,
+ * a final every week (D-044).
+ */
+export interface ExamCoverage {
+  fromWeek: number
+  toWeek?: number
 }

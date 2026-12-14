@@ -1,5 +1,5 @@
 import { mockExams } from '@/data/mock/exams'
-import type { Exam, ExamType, ID, ISODateString } from '@/types'
+import type { Exam, ExamCoverage, ExamType, ID, ISODateString } from '@/types'
 import { courseIdSlug, findStudentItem, mockResponse, nextMockId } from './mockApi'
 import { unlinkSessionsFrom } from './studySessionService'
 
@@ -56,6 +56,22 @@ export function updateExam(examId: ID, changes: ExamChanges): Promise<Exam> {
   const exam = findStudentItem(mockExams, examId, 'Exam', isGraded)
   if (exam instanceof Error) return Promise.reject(exam)
   Object.assign(exam, changes, { weight: changes.weight ?? 0 })
+  return mockResponse(exam)
+}
+
+/**
+ * Sets the teaching weeks an exam covers (D-044); null = back to the default rule. Allowed for
+ * every exam (Moodle ones too): it is the student's own planning input, not exam data.
+ * Mock: in memory. Later: a PATCH request.
+ */
+export function setExamCoverage(examId: ID, coverage: ExamCoverage | null): Promise<Exam> {
+  const exam = mockExams.find((item) => item.id === examId)
+  if (!exam) return Promise.reject(new Error(`Exam ${examId} not found`))
+  if (coverage && (coverage.fromWeek < 1 || (coverage.toWeek !== undefined && coverage.toWeek < coverage.fromWeek))) {
+    return Promise.reject(new Error('The last week must not be before the first'))
+  }
+  if (coverage) exam.coverage = { ...coverage }
+  else delete exam.coverage
   return mockResponse(exam)
 }
 

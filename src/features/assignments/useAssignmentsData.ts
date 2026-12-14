@@ -8,7 +8,8 @@ import {
   type NewAssignmentInput,
 } from '@/services/assignmentService'
 import { getCourses } from '@/services/courseService'
-import { createExam, deleteExam, getExams, updateExam, type NewExamInput } from '@/services/examService'
+import { getAcademicCalendar } from '@/services/academicCalendarService'
+import { createExam, deleteExam, getExams, setExamCoverage, updateExam, type NewExamInput } from '@/services/examService'
 import {
   createProject,
   deleteProject,
@@ -18,7 +19,7 @@ import {
   type NewProjectInput,
 } from '@/services/projectService'
 import { getStudySessions } from '@/services/studySessionService'
-import type { Assignment, Course, Exam, ID, Project, StudentTaskStatus, StudySession } from '@/types'
+import type { AcademicEvent, Assignment, Course, Exam, ExamCoverage, ID, Project, StudentTaskStatus, StudySession } from '@/types'
 
 export interface AssignmentsData {
   courses: Course[]
@@ -26,6 +27,8 @@ export interface AssignmentsData {
   projects: Project[]
   exams: Exam[]
   sessions: StudySession[]
+  /** The semester calendar's dates (for teaching-week numbers; empty until one is imported). */
+  events: AcademicEvent[]
 }
 
 /** What the form sends (add or edit, D-030): an assignment (incl. online quiz), a project or an exam. */
@@ -56,9 +59,9 @@ export function useAssignmentsData() {
 
   useEffect(() => {
     let active = true
-    Promise.all([getCourses(), getAssignments(), getProjects(), getExams(), getStudySessions()])
-      .then(([courses, assignments, projects, exams, sessions]) => {
-        if (active) setData({ courses, assignments, projects, exams, sessions })
+    Promise.all([getCourses(), getAssignments(), getProjects(), getExams(), getStudySessions(), getAcademicCalendar()])
+      .then(([courses, assignments, projects, exams, sessions, calendar]) => {
+        if (active) setData({ courses, assignments, projects, exams, sessions, events: calendar?.events ?? [] })
       })
       .catch(() => {
         if (active) setError('Your assignments could not be loaded. Please try again.')
@@ -144,7 +147,13 @@ export function useAssignmentsData() {
     }
   }, [])
 
-  return { data, error, addItem, editItem, deleteItem, setTaskStatus }
+  /** Sets the weeks an exam covers for "Plan for me" (null = the default rule, D-044). Throws if saving fails. */
+  const setCoverage = useCallback(async (examId: ID, coverage: ExamCoverage | null): Promise<void> => {
+    const saved = await setExamCoverage(examId, coverage)
+    setData((current) => current && { ...current, exams: replaceById(current.exams, examId, () => ({ ...saved })) })
+  }, [])
+
+  return { data, error, addItem, editItem, deleteItem, setTaskStatus, setCoverage }
 }
 
 function replaceById<T extends { id: ID }>(items: T[], id: ID, update: (item: T) => T): T[] {

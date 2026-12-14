@@ -10,7 +10,7 @@ import { FocusCard } from '@/features/overview/FocusCard'
 import { NextExamCard } from '@/features/overview/NextExamCard'
 import { OverviewSkeleton } from '@/features/overview/OverviewSkeleton'
 import { OVERVIEW_GRID } from '@/features/overview/overviewLayout'
-import { buildOverviewSubtitle, selectFocusItems, selectStudyPlan, selectUnreadReminders, selectUpcomingDeadlines, selectUpcomingExams, selectWeekTimeline, type FocusItem } from '@/features/overview/overviewSelectors'
+import { buildOverviewSubtitle, selectFocusItems, selectSetupSteps, selectStudyPlan, selectUnreadReminders, selectUpcomingDeadlines, selectUpcomingExams, selectWeekTimeline, type FocusItem } from '@/features/overview/overviewSelectors'
 import { RemindersCard } from '@/features/overview/RemindersCard'
 import { SetupSemesterCard } from '@/features/overview/SetupSemesterCard'
 import { StudyPlanCard } from '@/features/overview/StudyPlanCard'
@@ -38,7 +38,7 @@ export default function HomePage() {
   const now = useNow()
   const location = useLocation()
   const { toast, showToast, dismissToast } = useToast() // welcome toast after signing up; "Marked as submitted"
-  const { data, error, setSessionStatus, setTaskStatus } = useOverviewData()
+  const { data, error, setSessionStatus, setTaskStatus, updateSetup } = useOverviewData()
   // Shared with the bell: reading one anywhere, or switching a type off in Settings, updates both
   const { notifications, unreadCount, loaded: notificationsLoaded } = useNotifications()
   const reminders = useMemo(() => selectUnreadReminders(notifications), [notifications])
@@ -56,6 +56,7 @@ export default function HomePage() {
       exams: selectUpcomingExams(data.exams, now),
       examPeriod: nextExamPeriod(events, now),
       weekOne: teachingWeekOne(events, { currentWeek: data.student.currentWeek, now }),
+      setup: selectSetupSteps({ hasCalendar: Boolean(data.calendar), courses: data.courses, materials: data.materials, setup: data.student.setup }),
       subtitle: buildOverviewSubtitle(data.sessions, allDeadlines, now),
       courseWeek: selectCourseWeek(data.progress, data.sessions, data.assignments, data.projects, data.exams, courses, now),
     }
@@ -128,7 +129,14 @@ export default function HomePage() {
           />
         )}
 
-        {!data.calendar && <SetupSemesterCard className={OVERVIEW_GRID.full} />}
+        {!data.student.setup?.checklistHidden && Object.values(view.setup).some((done) => !done) && (
+          <SetupSemesterCard
+            steps={view.setup}
+            onPreferencesChecked={() => updateSetup({ preferencesChecked: true })}
+            onHide={() => updateSetup({ checklistHidden: true })}
+            className={OVERVIEW_GRID.full}
+          />
+        )}
 
         <WeekTimeline timeline={view.timeline} courses={view.courses} className={OVERVIEW_GRID.full} />
 

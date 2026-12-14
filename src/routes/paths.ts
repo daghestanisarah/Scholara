@@ -76,6 +76,12 @@ export function calendarEventPath(eventId: string): string {
   return `${ROUTES.CALENDAR}?${CALENDAR_EVENT_PARAM}=${encodeURIComponent(eventId)}`
 }
 
+/** Search parameter the Study Planner opens "Plan for me" from (the Overview's setup checklist, D-046). */
+export const PLANNER_PLAN_PARAM = 'plan'
+
+/** The Study Planner with "Plan for me" open: `/planner?plan=1`. */
+export const PLAN_FOR_ME_PATH = `${ROUTES.PLANNER}?${PLANNER_PLAN_PARAM}=1`
+
 /** Search parameter Assignments opens a status tab from, e.g. the Overview's "+1 more overdue". */
 export const ASSIGNMENTS_TAB_PARAM = 'tab'
 

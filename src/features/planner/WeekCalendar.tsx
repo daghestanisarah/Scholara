@@ -8,13 +8,14 @@ import { COURSE_ACCENT } from '@/lib/courseAccent'
 import { cn } from '@/lib/cn'
 import { formatDuration, formatTime, isSameDay } from '@/lib/dates'
 import { noClassesEvent, classText, type ClassSpan } from '@/lib/timetable'
-import type { AcademicEvent, ID, StudySession } from '@/types'
+import type { AcademicEvent, ID, StudySession, SuggestedSession } from '@/types'
 import type { CourseLookup } from '@/lib/courses'
 import { AllDayStrip } from './AllDayStrip'
 import { CalendarBlock } from './CalendarBlock'
 import { ClassBlock } from './ClassBlock'
 import { canDragSession } from './plannerSelectors'
 import { ShowClassesToggle } from './ShowClassesToggle'
+import { SuggestionBlock } from './SuggestionBlock'
 import {
   atMinutes,
   blockPosition,
@@ -66,6 +67,9 @@ interface WeekCalendarProps {
   /** Number of unscheduled items, for the "To schedule" shortcut on smaller screens. */
   toScheduleCount: number
   onShowToSchedule: () => void
+  /** "Plan for me" suggestions in this week still to review (D-043), drawn as ghost blocks. */
+  suggestions: SuggestedSession[]
+  onSuggestionOpen: (suggestion: SuggestedSession) => void
 }
 
 const SLOT_CLICK_STEP = 30
@@ -98,12 +102,17 @@ export function WeekCalendar({
   onSlotClick,
   toScheduleCount,
   onShowToSchedule,
+  suggestions,
+  onSuggestionOpen,
 }: WeekCalendarProps) {
   const hours = Array.from({ length: rangeHours(range) }, (_, index) => range.startHour + index)
   const gridHeight = rangeHours(range) * HOUR_HEIGHT_PX
   const isCurrentWeek = dayIndexInWeek(now, weekStart) !== -1
   const hiddenCount = sessions.filter(
     (session) => !blockPosition(minutesOfDay(session.start), durationMinutes(session), range),
+  ).length
+  const hiddenSuggestionCount = suggestions.filter(
+    (suggestion) => !blockPosition(minutesOfDay(suggestion.start), durationMinutes(suggestion), range),
   ).length
   const overlapCount = sessions.filter((session) => overlapIds.has(session.id)).length
   const classOverlapCount = sessions.filter((session) => classOverlapIds.has(session.id)).length
@@ -143,7 +152,7 @@ export function WeekCalendar({
         </div>
       </div>
 
-      {(overlapCount > 0 || classOverlapCount > 0 || hiddenCount > 0) && (
+      {(overlapCount > 0 || classOverlapCount > 0 || hiddenCount > 0 || hiddenSuggestionCount > 0) && (
         <div className="space-y-2 border-b border-line px-4 py-3">
           {overlapCount > 0 && (
             <Notice>
@@ -157,10 +166,12 @@ export function WeekCalendar({
               {showClasses ? ' Open one to change its time, or drag it to a free slot.' : ' Turn on Show classes to see them.'}
             </Notice>
           )}
-          {hiddenCount > 0 && (
+          {(hiddenCount > 0 || hiddenSuggestionCount > 0) && (
             <Notice>
-              {pluralize(hiddenCount, 'session')} this week {hiddenCount === 1 ? 'is' : 'are'} outside the visible
-              hours.{' '}
+              {[hiddenCount > 0 && pluralize(hiddenCount, 'session'), hiddenSuggestionCount > 0 && pluralize(hiddenSuggestionCount, 'suggestion')]
+                .filter(Boolean)
+                .join(' and ')}{' '}
+              this week {hiddenCount + hiddenSuggestionCount === 1 ? 'is' : 'are'} outside the visible hours.{' '}
               <button
                 type="button"
                 onClick={() => onRangeChange({ startHour: 0, endHour: 24 })}
@@ -293,6 +304,21 @@ export function WeekCalendar({
                         />
                       )
                     })}
+
+                    {suggestions
+                      .filter((suggestion) => isSameDay(suggestion.start, day))
+                      .map((suggestion) => {
+                        const position = blockPosition(minutesOfDay(suggestion.start), durationMinutes(suggestion), range)
+                        return position ? (
+                          <SuggestionBlock
+                            key={suggestion.id}
+                            suggestion={suggestion}
+                            course={courses.get(suggestion.courseId)}
+                            position={position}
+                            onOpen={onSuggestionOpen}
+                          />
+                        ) : null
+                      })}
 
                     {today && <NowLine now={now} range={range} />}
 

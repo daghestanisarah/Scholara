@@ -34,4 +34,16 @@ export interface Student {
   avatarUrl?: string
   enrolledCourseIds: ID[]
   preferences: StudyPreferences
+  /** Steps of the Overview's "Set up your semester" checklist the data can't show (D-046). Absent = none. */
+  setup?: SemesterSetup
+}
+
+/** The checklist's own progress; its other steps follow from the data (calendar, material estimates). */
+export interface SemesterSetup {
+  /** Set when the student saves the study preferences or chooses "Looks good". */
+  preferencesChecked?: boolean
+  /** Set when the student accepts a "Plan for me" suggestion. */
+  planAccepted?: boolean
+  /** The student chose "Hide". */
+  checklistHidden?: boolean
 }
