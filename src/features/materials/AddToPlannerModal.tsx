@@ -3,12 +3,20 @@ import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { Select } from '@/components/ui/Select'
 import { COMPLEXITY_LABEL } from '@/lib/academics'
+import { effectiveEstimate, formatEstimate, formatSessionLength, sessionSplit } from '@/lib/materialEstimate'
 import { DURATION_OPTIONS } from '@/lib/sessions'
 import type { StudyPlanInput } from '@/services/courseMaterialService'
 import type { Complexity, CourseMaterial, Priority } from '@/types'
 
 const LEVELS = ['low', 'medium', 'high'] as const
 const DEFAULT_ESTIMATE = '60'
+/** The select value for "follow the material's study estimate" (D-041). */
+const FOLLOW_ESTIMATE = 'estimate'
+/** 15 min to 6 h in 15-minute steps, then whole hours up to 40 h (a whole material can take long). */
+const STUDY_TIME_OPTIONS = [
+  ...DURATION_OPTIONS,
+  ...Array.from({ length: 34 }, (_, index) => ({ value: String((index + 7) * 60), label: `${index + 7} h` })),
+]
 
 interface AddToPlannerModalProps {
   /** The material being planned; the dialog is open while it is set. */
@@ -18,6 +26,8 @@ interface AddToPlannerModalProps {
   onClose: () => void
   /** Saves the plan, or removes it with `null`. Should throw if saving fails. */
   onSubmit: (plan: StudyPlanInput | null) => Promise<void>
+  /** The student's longest session (Settings), for the splitting suggestion. */
+  maxSessionMinutes?: number
 }
 
 /**
@@ -26,20 +36,35 @@ interface AddToPlannerModalProps {
  * the planner reads this plan from the material and sessions link to the material.
  * Remount with `key` per material.
  */
-export function AddToPlannerModal({ material, sessionCount, onClose, onSubmit }: AddToPlannerModalProps) {
+export function AddToPlannerModal({ material, sessionCount, onClose, onSubmit, maxSessionMinutes }: AddToPlannerModalProps) {
   const formId = useId()
   const plan = material?.studyPlan
-  const [estimate, setEstimate] = useState(plan ? String(plan.estimatedMinutes) : DEFAULT_ESTIMATE)
+  const studyEstimate = material ? effectiveEstimate(material) : null
+  const [estimate, setEstimate] = useState(
+    plan?.estimatedMinutes !== undefined
+      ? String(plan.estimatedMinutes)
+      : studyEstimate
+        ? FOLLOW_ESTIMATE
+        : DEFAULT_ESTIMATE,
+  )
   const [priority, setPriority] = useState<Priority | ''>(plan?.priority ?? '')
   const [complexity, setComplexity] = useState<Complexity | ''>(plan?.complexity ?? '')
   const [saving, setSaving] = useState<'save' | 'remove' | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
 
   // A saved estimate that isn't on the 15-minute list still shows as an option
-  const estimateOptions =
-    plan && !DURATION_OPTIONS.some((option) => option.value === String(plan.estimatedMinutes))
-      ? [{ value: String(plan.estimatedMinutes), label: `${plan.estimatedMinutes} min` }, ...DURATION_OPTIONS]
-      : DURATION_OPTIONS
+  const ownTime = plan?.estimatedMinutes
+  const estimateOptions = [
+    ...(studyEstimate
+      ? [{ value: FOLLOW_ESTIMATE, label: `Same as the study estimate (${formatEstimate(studyEstimate.estimatedMinutes).short})` }]
+      : []),
+    ...(ownTime !== undefined && !STUDY_TIME_OPTIONS.some((option) => option.value === String(ownTime))
+      ? [{ value: String(ownTime), label: `${ownTime} min` }]
+      : []),
+    ...STUDY_TIME_OPTIONS,
+  ]
+  const selectedMinutes = estimate === FOLLOW_ESTIMATE ? studyEstimate?.estimatedMinutes : Number(estimate)
+  const split = selectedMinutes && maxSessionMinutes ? sessionSplit(selectedMinutes, maxSessionMinutes) : null
 
   const run = async (action: 'save' | 'remove') => {
     setSaving(action)
@@ -48,7 +73,11 @@ export function AddToPlannerModal({ material, sessionCount, onClose, onSubmit }:
       await onSubmit(
         action === 'remove'
           ? null
-          : { estimatedMinutes: Number(estimate), priority: priority || undefined, complexity: complexity || undefined },
+          : {
+              estimatedMinutes: estimate === FOLLOW_ESTIMATE ? undefined : Number(estimate),
+              priority: priority || undefined,
+              complexity: complexity || undefined,
+            },
       )
     } catch {
       setSaveError(
@@ -61,7 +90,7 @@ export function AddToPlannerModal({ material, sessionCount, onClose, onSubmit }:
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const minutes = Number(estimate)
-    if (!Number.isInteger(minutes) || minutes <= 0) return // the select only offers valid values
+    if (estimate !== FOLLOW_ESTIMATE && (!Number.isInteger(minutes) || minutes <= 0)) return // the select only offers valid values
     void run('save')
   }
 
@@ -102,11 +131,15 @@ export function AddToPlannerModal({ material, sessionCount, onClose, onSubmit }:
     >
       <form id={formId} noValidate onSubmit={handleSubmit} className="space-y-4">
         <Select
-          label="Estimated study time"
+          label="Study time"
           data-autofocus
           value={estimate}
           onChange={(event) => setEstimate(event.target.value)}
-          hint="A new session for this material starts with this length (up to 2 h); you can resize it."
+          hint={
+            split
+              ? `${split.text} (your longest session is ${formatSessionLength(maxSessionMinutes ?? 0)}). A new session for it starts at ${formatSessionLength(split.sessionMinutes)}; you can resize it.`
+              : 'A new session for this material starts with this length (up to 2 h); you can resize it.'
+          }
           required
         >
           {estimateOptions.map((option) => (
@@ -133,7 +166,9 @@ export function AddToPlannerModal({ material, sessionCount, onClose, onSubmit }:
             value={complexity}
             onChange={(event) => setComplexity(event.target.value as Complexity | '')}
           >
-            <option value="">Not set</option>
+            <option value="">
+              {studyEstimate ? `As estimated (${COMPLEXITY_LABEL[studyEstimate.complexity]})` : 'Not set'}
+            </option>
             {LEVELS.map((level) => (
               <option key={level} value={level}>
                 {COMPLEXITY_LABEL[level]}

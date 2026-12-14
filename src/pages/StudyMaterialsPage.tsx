@@ -41,7 +41,8 @@ interface Notice {
 
 /** Study Materials: every course's files, links and personal notes, with upload, edit and "Add to Study Planner". */
 export default function StudyMaterialsPage() {
-  const { data, error, uploadFile, addLink, addNote, editMaterial, setStudyPlan, removeMaterial } = useMaterialsData()
+  const { data, error, estimates, uploadFile, addLink, addNote, editMaterial, setStudyPlan, removeMaterial, estimate, setOverride } =
+    useMaterialsData()
   const [searchParams, setSearchParams] = useSearchParams()
   const [query, setQuery] = useState('')
   const [format, setFormat] = useState<MaterialFormat | 'all'>('all')
@@ -255,6 +256,7 @@ export default function StudyMaterialsPage() {
             materials={visible}
             courseLookup={courseLookup}
             statusOf={statusOf}
+            estimates={estimates}
             onOpen={(material) => open({ name: 'details', id: material.id })}
             onAddToPlanner={(material) => open({ name: 'plan', id: material.id, returnToDetails: false })}
           />
@@ -295,6 +297,11 @@ export default function StudyMaterialsPage() {
         onEdit={() => current && open({ name: 'edit', id: current.id })}
         onDelete={() => current && setDialog({ name: 'delete', id: current.id })}
         onPlan={() => current && open({ name: 'plan', id: current.id, returnToDetails: true })}
+        estimateState={current ? estimates[current.id] : undefined}
+        onReEstimate={() => current && void estimate(current)}
+        onSaveOverride={async (override) => {
+          if (current) await setOverride(current.id, override)
+        }}
       />
 
       <EditMaterialModal
@@ -313,6 +320,7 @@ export default function StudyMaterialsPage() {
         key={`plan-${formKey}`}
         material={dialog?.name === 'plan' ? current : undefined}
         sessionCount={currentSessions.length}
+        maxSessionMinutes={data.maxSessionMinutes}
         onClose={() =>
           setDialog(dialog?.name === 'plan' && dialog.returnToDetails ? { name: 'details', id: dialog.id } : null)
         }

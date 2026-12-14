@@ -1,5 +1,6 @@
 /**
- * AI features that read documents (D-038). Today: the academic calendar extraction.
+ * AI features that read documents: the academic calendar extraction (D-038) and the study
+ * estimate of a course material (D-041, D-042, below).
  *
  * ── Backend contract (not built yet; frontend only for now) ─────────────
  * POST /ai/calendar-extract   multipart/form-data: `file` OR `text`, `referenceDate` (YYYY-MM-DD),
@@ -19,7 +20,10 @@
 import { sampleCalendarEvents } from '@/data/mock/academicCalendar'
 import { parseIcs, extractFromText } from '@/lib/calendarParsing'
 import { CALENDAR_HEADER_BYTES, calendarFileKind, checkCalendarFile, hasCalendarSignature } from '@/lib/calendarFiles'
-import type { ExtractedAcademicEvent } from '@/types'
+import { countPdfPages, countPptxSlides, readDocxPages, unitsFromFileSize } from '@/lib/documentLength'
+import { fileExtension } from '@/lib/materialFiles'
+import { WORDS_PER_PAGE, chaptersFromTitle, estimateMaterial, type MaterialLength } from '@/lib/materialEstimate'
+import type { CourseMaterial, ExtractedAcademicEvent, FileMaterial, MaterialAnalysis } from '@/types'
 
 export type CalendarExtractInput = { kind: 'file'; file: File } | { kind: 'text'; text: string }
 
@@ -98,4 +102,103 @@ export async function extractAcademicCalendar(
 
   await wait(DEMO_DELAY_MS, signal)
   return { events: sampleCalendarEvents(referenceDate), warnings: [], demo: true }
+}
+
+// ── Study estimate of a course material (D-041, D-042) ────────────────
+//
+// Backend contract (not built yet):
+// POST /ai/material-analyze   multipart/form-data: `file` (or `materialId` for a Moodle file the
+//                             server already has, or `text` for a note), `type`, `title`, `courseCode`
+// → 200 MaterialAnalysis (without `demo`)
+// The server: 1. extracts the content (PDF text, slide XML, Word paragraphs; OCR for scans);
+// 2. counts pages or slides, chapters and headings itself (deterministic);
+// 3. asks an LLM, with a JSON schema, only for `difficulty` (1–10, for an average student at the
+//    course's level), `topics`, `reasons` and `confidence`; 4. validates the JSON; 5. computes the
+//    minutes with the same table as lib/materialEstimate (the LLM rates difficulty, it never invents
+//    hours, so every estimate can be explained). The API key stays on the server.
+//
+// Today (demo, `demo: true`): the length is read for real where the browser can (PDF pages,
+// PowerPoint slides, Word's saved page count, a note's words), else guessed from the file size;
+// difficulty comes from the type, the course level and topic words in the title.
+
+export interface AnalyzeMaterialOptions {
+  /** Cancels the estimate (rejects with an AbortError). */
+  signal?: AbortSignal
+  /** For the course level ("CS301" → 300). */
+  courseCode?: string
+}
+
+/** How long the demo "analyses" a material. */
+const ANALYZE_DELAY_MS = 900
+
+async function fileLength(material: FileMaterial, file: File | null): Promise<MaterialLength> {
+  const unit = material.fileType === 'pptx' ? 'slides' : 'pages'
+  const guess: MaterialLength = { unit, count: unitsFromFileSize(material.fileSizeKb, material.fileType), source: 'file_size' }
+  if (!file) return knownLength(material) ?? guess
+  let bytes: Uint8Array
+  try {
+    bytes = new Uint8Array(await file.arrayBuffer())
+  } catch {
+    return guess
+  }
+  const extension = fileExtension(file.name)
+  if (material.fileType === 'pdf') {
+    const pages = await countPdfPages(bytes)
+    return pages ? { unit, count: pages, source: 'counted' } : guess
+  }
+  if (extension === 'pptx') {
+    const slides = countPptxSlides(bytes)
+    return slides ? { unit, count: slides, source: 'counted' } : guess
+  }
+  if (extension === 'docx') {
+    const pages = await readDocxPages(bytes)
+    return pages ? { unit, count: pages, source: 'document_info' } : guess
+  }
+  return guess // legacy .ppt / .doc
+}
+
+/**
+ * Without the file (a Moodle file in the demo, or after a reload), the length found by an earlier
+ * estimate is kept, unless that one was only a file-size guess.
+ */
+function knownLength(material: CourseMaterial): MaterialLength | null {
+  const { analysis } = material
+  if (!analysis || analysis.confidence === 'low') return null
+  if (analysis.slides !== undefined) return { unit: 'slides', count: analysis.slides, source: 'metadata' }
+  if (analysis.pages !== undefined) return { unit: 'pages', count: analysis.pages, source: 'metadata' }
+  return null
+}
+
+function noteLength(body: string): MaterialLength {
+  const words = body.split(/\s+/).filter(Boolean).length
+  return { unit: 'pages', count: Math.max(1, Math.round(words / WORDS_PER_PAGE)), source: 'words', words }
+}
+
+/**
+ * Estimates how long and how hard a material is to study (D-041). `file` is the uploaded file when
+ * this browser tab still has it; without it, a file's length is guessed from its size.
+ */
+export async function analyzeMaterial(
+  material: CourseMaterial,
+  file: File | null,
+  options: AnalyzeMaterialOptions = {},
+): Promise<MaterialAnalysis> {
+  const { signal, courseCode } = options
+  const length =
+    material.kind === 'file' ? await fileLength(material, file) : material.kind === 'note' ? noteLength(material.body) : null
+  await wait(ANALYZE_DELAY_MS, signal)
+  // Structure found earlier (Moodle metadata) stays when the length does
+  const previous = length?.source === 'metadata' ? material.analysis : undefined
+  return estimateMaterial(
+    {
+      type: material.type,
+      title: material.title,
+      courseCode,
+      length,
+      chapters: previous?.chapters ?? chaptersFromTitle(material.title),
+      sections: previous?.sections,
+      topics: previous?.topics,
+    },
+    new Date().toISOString(),
+  )
 }

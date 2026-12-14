@@ -81,6 +81,8 @@ export function SessionFormModal({
     setValues((current) => ({ ...current, [key]: value }))
 
   const courseItems = items.filter((item) => item.courseId === values.courseId).sort(compareItems)
+  // A material's estimate split into sessions (D-041): "About 3 h: plan 2 sessions of 1.5 h"
+  const selectedSplit = items.find((item) => item.key === values.itemKey)?.split?.text
   // When editing, the session's own link counts as "scheduled", so it isn't a duplicate
   const ownKey = session?.relatedTo ? refKey(session.relatedTo) : null
   const toSchedule = courseItems.filter((item) => item.scheduledCount === 0)
@@ -163,7 +165,7 @@ export function SessionFormModal({
             value={values.itemKey}
             onChange={(event) => chooseItem(event.target.value)}
             disabled={!values.courseId}
-            hint={!values.courseId ? 'Choose a course first.' : undefined}
+            hint={!values.courseId ? 'Choose a course first.' : selectedSplit}
           >
             <option value="">None: my own topic</option>
             {linkMissing && <option value={ownKey ?? ''}>Keep current link</option>}

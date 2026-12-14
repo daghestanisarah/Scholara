@@ -141,7 +141,11 @@ export default function StudyPlannerPage() {
 
   const days = useMemo(() => weekDays(weekStart), [weekStart])
   const courseLookup = useMemo(() => buildCourseLookup(data?.courses ?? []), [data?.courses])
-  const items = useMemo(() => (data ? selectPlannerItems(data, now) : []), [data, now])
+  const maxSessionMinutes = student?.preferences.maxSessionMinutes
+  const items = useMemo(
+    () => (data ? selectPlannerItems(data, now, { maxSessionMinutes }) : []),
+    [data, now, maxSessionMinutes],
+  )
   const weekSessions = useMemo(() => (data ? sessionsInWeek(data.sessions, weekStart) : []), [data, weekStart])
   const overlapIds = useMemo(() => overlappingIds(weekSessions), [weekSessions])
   // Semester calendar (D-037) and timetable (D-039): this week's dates and classes. Class overlaps

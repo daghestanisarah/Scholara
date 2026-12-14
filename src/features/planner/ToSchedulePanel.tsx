@@ -1,3 +1,4 @@
+import { EstimatedTime } from '@/components/material/StudyEstimateMeta'
 import { useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarCheck2, CalendarPlus, ChevronDown, Clock, Flag, GripVertical, Pencil, Plus, Search, SearchX, Trash2, X } from 'lucide-react'
@@ -246,7 +247,14 @@ function ItemRow({ item, course, dragging, onDragStart, onSchedule, onEdit, onRe
           {item.estimatedMinutes !== undefined && (
             <Badge>
               <Clock aria-hidden="true" className="size-3" />
-              <span className="sr-only">Estimated</span> {formatDuration(item.estimatedMinutes)}
+              {item.ref.type === 'material' ? (
+                // A material's study estimate is approximate: "~2.5 h" (D-041)
+                <EstimatedTime minutes={item.estimatedMinutes} prefix="Estimated" />
+              ) : (
+                <>
+                  <span className="sr-only">Estimated</span> {formatDuration(item.estimatedMinutes)}
+                </>
+              )}
             </Badge>
           )}
           {item.complexity && <ComplexityMeter complexity={item.complexity} className="mx-1" />}

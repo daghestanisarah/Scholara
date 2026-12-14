@@ -7,6 +7,8 @@ import type {
   FileMaterial,
   ID,
   LinkMaterial,
+  MaterialAnalysis,
+  MaterialEstimateOverride,
   MaterialStudyPlan,
   MaterialType,
   NoteMaterial,
@@ -166,7 +168,8 @@ export function deleteMaterial(materialId: ID): Promise<void> {
 // ── Study Planner ─────────────────────────────────────────────────────
 
 export interface StudyPlanInput {
-  estimatedMinutes: number
+  /** The student's own time. Absent = follow the material's estimate (D-041). */
+  estimatedMinutes?: number
   priority?: Priority
   complexity?: Complexity
 }
@@ -180,15 +183,45 @@ export function setMaterialStudyPlan(materialId: ID, plan: StudyPlanInput | null
   const material = mockCourseMaterials.find((item) => item.id === materialId)
   if (!material) return Promise.reject(new Error(`Material ${materialId} not found`))
   if (plan) {
-    const studyPlan: MaterialStudyPlan = {
-      estimatedMinutes: plan.estimatedMinutes,
-      addedAt: material.studyPlan?.addedAt ?? new Date().toISOString(),
-    }
+    const studyPlan: MaterialStudyPlan = { addedAt: material.studyPlan?.addedAt ?? new Date().toISOString() }
+    if (plan.estimatedMinutes) studyPlan.estimatedMinutes = plan.estimatedMinutes
     if (plan.priority) studyPlan.priority = plan.priority
     if (plan.complexity) studyPlan.complexity = plan.complexity
     material.studyPlan = studyPlan
   } else {
     delete material.studyPlan
+  }
+  return mockResponse(material)
+}
+
+// ── Study estimate (D-041) ────────────────────────────────────────────
+
+function findMaterial(materialId: ID): CourseMaterial | Error {
+  return mockCourseMaterials.find((item) => item.id === materialId) ?? new Error(`Material ${materialId} not found`)
+}
+
+/**
+ * Stores a new estimate (from `aiService.analyzeMaterial`). The student's edit, if any, is kept.
+ * Works for every material: estimates are the student's planning data. Mock: in memory.
+ * Later: the backend stores the analysis itself when it runs it.
+ */
+export function saveMaterialAnalysis(materialId: ID, analysis: MaterialAnalysis): Promise<CourseMaterial> {
+  const material = findMaterial(materialId)
+  if (material instanceof Error) return Promise.reject(material)
+  material.analysis = analysis
+  return mockResponse(material)
+}
+
+export type EstimateOverrideInput = Omit<MaterialEstimateOverride, 'editedAt'>
+
+/** Saves the student's correction of the estimate, or removes it with `null` ("Reset to estimate"). */
+export function setEstimateOverride(materialId: ID, override: EstimateOverrideInput | null): Promise<CourseMaterial> {
+  const material = findMaterial(materialId)
+  if (material instanceof Error) return Promise.reject(material)
+  if (override && Object.values(override).some((value) => value !== undefined)) {
+    material.estimateOverride = { ...override, editedAt: new Date().toISOString() }
+  } else {
+    delete material.estimateOverride
   }
   return mockResponse(material)
 }

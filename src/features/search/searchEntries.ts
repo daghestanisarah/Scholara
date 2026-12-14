@@ -3,6 +3,7 @@
  * from service data, matched and ranked with `lib/search`, and grouped here.
  * Each kind uses the same searchable text as its page's search box, so "See all N" shows N rows.
  */
+import { effectiveEstimate, formatEstimate } from '@/lib/materialEstimate'
 import { BookOpen, MessageSquare, Settings, type LucideIcon } from 'lucide-react'
 import { ACADEMIC_CATEGORY_ICON, ACADEMIC_CATEGORY_LABEL, eventDateText, eventTiming, teachingWeekOne } from '@/lib/academicCalendar'
 import { ADDED_BY_YOU_LABEL, pluralize } from '@/lib/academics'
@@ -26,6 +27,8 @@ const RESULTS_PER_GROUP = 5
 export interface MetaPart {
   text: string
   tone?: 'danger'
+  /** What screen readers hear instead of `text` ("about 2 and a half hours" for "~2.5 h"). */
+  spoken?: string
 }
 
 export interface SearchEntry extends Searchable {
@@ -74,6 +77,14 @@ export interface SearchIndex {
 }
 
 const NEUTRAL_TILE = 'bg-canvas text-ink-muted'
+
+/** A material's study time ("~2.5 h", D-041), when it has an estimate. */
+function estimateMeta(material: CourseMaterial): MetaPart[] {
+  const estimate = effectiveEstimate(material)
+  if (!estimate) return []
+  const time = formatEstimate(estimate.estimatedMinutes)
+  return [{ text: time.short, spoken: `study time ${time.spoken}` }]
+}
 
 export function buildSearchIndex(data: SearchData, now: Date): SearchIndex {
   const courseById = new Map(data.courses.map((course) => [course.id, course]))
@@ -157,7 +168,12 @@ export function buildSearchIndex(data: SearchData, now: Date): SearchIndex {
       to: itemPath({ type: 'material', id: material.id }),
       icon: MATERIAL_FORMAT_ICON[materialFormat(material)],
       tile: accentTile(course),
-      meta: [...(course ? [{ text: course.code }] : []), { text: MATERIAL_TYPE_LABEL[material.type] }, { text: format }],
+      meta: [
+        ...(course ? [{ text: course.code }] : []),
+        { text: MATERIAL_TYPE_LABEL[material.type] },
+        { text: format },
+        ...estimateMeta(material),
+      ],
     }
   })
 

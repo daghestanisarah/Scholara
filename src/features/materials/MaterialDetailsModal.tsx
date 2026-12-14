@@ -4,15 +4,18 @@ import { CalendarPlus, Download, ExternalLink, Info, Pencil, Sparkles, Trash2 } 
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { COMPLEXITY_LABEL } from '@/lib/academics'
-import { formatDate, formatDuration, formatShortDate, formatTime } from '@/lib/dates'
+import { formatDate, formatShortDate, formatTime } from '@/lib/dates'
+import { formatEstimate, plannedComplexity, plannedMinutes } from '@/lib/materialEstimate'
 import { ROUTES } from '@/routes/paths'
-import { getMaterialFile } from '@/services/courseMaterialService'
+import { getMaterialFile, type EstimateOverrideInput } from '@/services/courseMaterialService'
 import type { Course, CourseMaterial, StudySession } from '@/types'
 import { CourseLabel } from '@/components/course/CourseLabel'
 import { MATERIAL_TYPE_LABEL } from '@/lib/labels'
 import { linkHost, MATERIAL_FORMAT_ICON, MATERIAL_FORMAT_LABEL, materialFormat } from '@/lib/materials'
 import { PlannerBadge } from './MaterialList'
 import { isOwnMaterial, materialDetailText, plannerStatus } from './materialSelectors'
+import { StudyEstimateSection } from './StudyEstimateSection'
+import type { EstimateState } from './useMaterialsData'
 
 const actionLinkClass =
   'inline-flex h-8 items-center justify-center gap-1.5 rounded-control border border-line-strong bg-surface px-3 text-xs font-medium whitespace-nowrap text-ink transition-colors hover:bg-canvas'
@@ -26,6 +29,10 @@ interface MaterialDetailsModalProps {
   onEdit: () => void
   onDelete: () => void
   onPlan: () => void
+  /** The study estimate being made, or one that failed. */
+  estimateState: EstimateState | undefined
+  onReEstimate: () => void
+  onSaveOverride: (override: EstimateOverrideInput | null) => Promise<void>
 }
 
 /** Everything about one material, with its actions (open, rename/edit, Study Planner, delete). */
@@ -37,6 +44,9 @@ export function MaterialDetailsModal({
   onEdit,
   onDelete,
   onPlan,
+  estimateState,
+  onReEstimate,
+  onSaveOverride,
 }: MaterialDetailsModalProps) {
   if (!material) return null
 
@@ -129,6 +139,14 @@ export function MaterialDetailsModal({
           </section>
         )}
 
+        <StudyEstimateSection
+          key={material.id}
+          material={material}
+          state={estimateState}
+          onReEstimate={onReEstimate}
+          onSaveOverride={onSaveOverride}
+        />
+
         {/* Study Planner */}
         <section aria-labelledby="material-planner-heading" className="rounded-control border border-line p-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -141,7 +159,7 @@ export function MaterialDetailsModal({
                 {status.state === 'none'
                   ? 'Not in your plan yet. Add it to the To Schedule list, then drag it onto your calendar.'
                   : material.studyPlan
-                    ? planText(material.studyPlan)
+                    ? planText(material)
                     : 'Planned from the Study Planner.'}
               </p>
             </div>
@@ -188,11 +206,19 @@ export function MaterialDetailsModal({
   )
 }
 
-function planText(plan: NonNullable<CourseMaterial['studyPlan']>): string {
+/** "Planned time ~2.5 h (the estimate) · High priority · Medium complexity" */
+function planText(material: CourseMaterial): string {
+  const plan = material.studyPlan
+  const minutes = plannedMinutes(material)
+  const complexity = plannedComplexity(material)
+  const time =
+    minutes === undefined
+      ? 'No planned time yet'
+      : `Planned time ${formatEstimate(minutes).short.slice(1)}${plan?.estimatedMinutes === undefined ? ' (the study estimate)' : ' (your own time)'}`
   return [
-    `Estimated ${formatDuration(plan.estimatedMinutes)}`,
-    plan.priority && `${COMPLEXITY_LABEL[plan.priority]} priority`,
-    plan.complexity && `${COMPLEXITY_LABEL[plan.complexity]} complexity`,
+    time,
+    plan?.priority && `${COMPLEXITY_LABEL[plan.priority]} priority`,
+    complexity && `${COMPLEXITY_LABEL[complexity]} complexity`,
   ]
     .filter(Boolean)
     .join(' · ')

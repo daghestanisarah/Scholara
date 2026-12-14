@@ -47,7 +47,10 @@ export function SearchResultRow({ id, option, query, active, onHover, onChoose }
               {option.entry.meta.map((part, index) => (
                 <span key={index}>
                   {index > 0 && <span aria-hidden="true"> · </span>}
-                  <span className={cn(part.tone === 'danger' && 'font-medium text-danger')}>{part.text}</span>
+                  <span aria-hidden={part.spoken ? true : undefined} className={cn(part.tone === 'danger' && 'font-medium text-danger')}>
+                    {part.text}
+                  </span>
+                  {part.spoken && <span className="sr-only">{part.spoken}</span>}
                 </span>
               ))}
             </span>

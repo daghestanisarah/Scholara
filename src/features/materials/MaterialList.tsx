@@ -6,14 +6,18 @@ import { cn } from '@/lib/cn'
 import { formatDate } from '@/lib/dates'
 import type { Course, CourseMaterial, ID } from '@/types'
 import { CourseLabel } from '@/components/course/CourseLabel'
+import { StudyEstimateMeta } from '@/components/material/StudyEstimateMeta'
 import { MATERIAL_TYPE_LABEL } from '@/lib/labels'
 import { MATERIAL_FORMAT_ICON, MATERIAL_FORMAT_LABEL, materialFormat } from '@/lib/materials'
 import { materialDetailText, type PlannerStatus } from './materialSelectors'
+import type { EstimateState } from './useMaterialsData'
 
 interface MaterialListProps {
   materials: CourseMaterial[]
   courseLookup: Map<ID, Course>
   statusOf: (material: CourseMaterial) => PlannerStatus
+  /** Study estimates being made (or failed), by material ID. */
+  estimates: Record<ID, EstimateState>
   onOpen: (material: CourseMaterial) => void
   onAddToPlanner: (material: CourseMaterial) => void
 }
@@ -22,9 +26,10 @@ interface MaterialListProps {
  * The filtered library. Each row opens the material's details (rename, delete, open file, …);
  * the calendar button adds it to the Study Planner directly.
  */
-export function MaterialList({ materials, courseLookup, statusOf, onOpen, onAddToPlanner }: MaterialListProps) {
+export function MaterialList({ materials, courseLookup, statusOf, estimates, onOpen, onAddToPlanner }: MaterialListProps) {
   return (
-    <ul className="-my-3 divide-y divide-line">
+    // A container: the meta line drops "Added …" when the list is narrow (D-041)
+    <ul className="@container -my-3 divide-y divide-line">
       {materials.map((material) => {
         const course = courseLookup.get(material.courseId)
         const format = materialFormat(material)
@@ -63,7 +68,12 @@ export function MaterialList({ materials, courseLookup, statusOf, onOpen, onAddT
                       </>
                     )}
                     <span aria-hidden="true">·</span>
-                    <span className="tabular-nums">Added {formatDate(material.uploadedAt)}</span>
+                    <StudyEstimateMeta material={material} estimating={estimates[material.id] === 'running'} />
+                    {/* Hidden when the list is narrow (phones, 1024px) to keep the row short; the date is in the details */}
+                    <span className="hidden items-center gap-x-2 @3xl:inline-flex">
+                      <span aria-hidden="true">·</span>
+                      <span className="tabular-nums">Added {formatDate(material.uploadedAt)}</span>
+                    </span>
                     {material.source === 'moodle' && (
                       <>
                         <span aria-hidden="true">·</span>

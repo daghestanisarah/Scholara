@@ -1,3 +1,5 @@
+import { StudyEstimateMeta } from '@/components/material/StudyEstimateMeta'
+import { courseWorkload, workloadText } from '@/lib/materialEstimate'
 import {
   BookOpenText,
   FileQuestionMark,
@@ -41,7 +43,7 @@ export function MaterialsCard({ courseId, materials, className }: MaterialsCardP
     <Card className={className}>
       <CardHeader
         title="Course materials"
-        description={materials.length > 0 ? 'Newest week first' : undefined}
+        description={materials.length > 0 ? workloadDescription(materials) : undefined}
         action={<TextLink to={materialsPath(courseId)}>All materials</TextLink>}
       />
 
@@ -62,9 +64,13 @@ export function MaterialsCard({ courseId, materials, className }: MaterialsCardP
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="font-medium text-ink">{material.title}</p>
-                  <p className="text-xs text-ink-muted">
-                    {MATERIAL_TYPE_LABEL[material.type]}
-                    {material.week !== undefined && ` · Week ${material.week}`}
+                  <p className="flex flex-wrap items-center gap-x-2 text-xs text-ink-muted">
+                    <span>
+                      {MATERIAL_TYPE_LABEL[material.type]}
+                      {material.week !== undefined && ` · Week ${material.week}`}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <StudyEstimateMeta material={material} />
                   </p>
                   <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
                     {material.kind === 'file' ? (
@@ -93,4 +99,12 @@ export function MaterialsCard({ courseId, materials, className }: MaterialsCardP
       )}
     </Card>
   )
+}
+
+/** "About 14 h of material · 3 high-complexity · Newest week first" (D-041). */
+function workloadDescription(materials: CourseMaterial[]): string {
+  const workload = courseWorkload(materials)
+  const total = workloadText(workload)
+  const missing = workload.unestimated > 0 ? ` (${workload.unestimated} not estimated yet)` : ''
+  return total ? `${total}${missing} · Newest week first` : 'Newest week first'
 }

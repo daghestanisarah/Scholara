@@ -4,14 +4,15 @@ Update this file after completing each major task. Newest entries at the top of 
 
 ## Current status
 
-**Phase:** Planning work phase 1 of 4, the semester calendar, is **done** (D-037 to D-039): calendar page and import, Study Planner dates/holidays/classes, Overview, search and Settings. All tests now live in `tests/` (Vitest + Playwright, D-040); `npm test` runs them. Phase 2 (material complexity analysis) is next, once the project owner specifies it.
+**Phase:** Planning work phases 1 (the semester calendar, D-037 to D-039) and 2 (study estimates for course materials, D-041, D-042) of 4 are **done**. All tests live in `tests/` (Vitest + Playwright, D-040); `npm test` runs them. Phase 3 (the study-plan generator) is next, once the project owner specifies it.
 
 ## Next up
 
 - [ ] Self-host the Inter font (separate task, approved for later): the app would stop calling Google Fonts, and the tests' font stub could go
-- [ ] **Planning phase 2: material complexity analysis** (to be specified by the project owner): estimate how hard and long each course material is, as input for the plan
-- [ ] **Planning phase 3: the study-plan generator** (to be specified): build sessions before each exam window (`examWindow`: the exact exam, else the period's earliest date, D-037), around classes and holidays (`lib/timetable.ts`, D-039). The Overview's "Set up your semester" card becomes a setup checklist then
+- [ ] **Planning phase 3: the study-plan generator** (to be specified): build sessions before each exam window (`examWindow`: the exact exam, else the period's earliest date, D-037), around classes and holidays (`lib/timetable.ts`, D-039). The Overview's "Set up your semester" card becomes a setup checklist then Inputs ready from phase 2: each material's effective estimate (`effectiveEstimate`: minutes, difficulty 1–10, complexity, chapters) and `plannedMinutes` for To Schedule. Proposed **exam coverage** rule (not built, D-041): a midterm covers the materials of weeks 1 to the week before it, a final covers all, with a per-exam override by the student. Apply the student's longest session to every item it schedules (phase 2 applies it to materials only)
 - [ ] **Planning phase 4** (to be specified): recurring sessions, drag and drop on touch screens, study sessions in search (moved here from the planner and search follow-ups below)
+- [ ] The study estimate is a demo until the backend exists (`POST /ai/material-analyze`, contract in `services/aiService.ts`, D-042): lengths are real where the browser can read them, difficulty comes from the type, course level and title words. Estimates and edits are in memory only, like other mock writes
+- [ ] Study estimate follow-ups (suggestions, not started): at 1024px and on phones, 2–3 of 12 material rows are one line taller than before (the estimate needs the room even with "Added" hidden); hiding the file size on narrow lists would remove that. In the Course Details materials card, which is narrow at 1188px and on phones, the three CS301 rows are 16px taller
 - [ ] The calendar extraction for PDF, Word and photos is a demo (sample calendar) until the backend exists (`POST /ai/calendar-extract`, contract in `services/aiService.ts`); the saved calendar is in memory only, like other mock writes
 - [ ] **Real authentication (backend):** replace `services/authService.ts` and `hooks/useAuth.ts` (httpOnly session cookie + `GET /me`, steps in ARCHITECTURE → "Replacing the mock auth"). Until then, a reload after signing up keeps the session but brings back the demo profile (and its sign-in email), like other in-memory mock writes
 - [ ] **Logo in dark mode:** the logo PNG has a white background and shows as a white box in the dark sidebar. Get a transparent/dark-background variant from the designer (the logo and its container were deliberately not changed)
@@ -34,6 +35,31 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] Colour-budget follow-ups (D-032, suggestions, not changed): the Assignments "Due soon" tile counts items due within **3** days but is amber (the budget's amber means today/tomorrow); either count today/tomorrow only or keep the tile neutral. The bell's unread dot is red although unread isn't overdue; navy would fit the budget. Deadline-reminder tiles could follow the countdown once notifications carry a due date
 
 ## Done
+
+### 2026-12-14: Planning phase 2: study estimates for course materials (D-041, D-042)
+- **Data:** `CourseMaterial.analysis` (`MaterialAnalysis`: chapters, sections, pages or slides, topics, difficulty 1–10, complexity, estimated minutes, 2–4 reasons, confidence, date, demo) and `estimateOverride` (the student's complexity, time and chapters). `lib/materialEstimate.ts` gives the effective values everywhere (`effectiveEstimate`, `plannedMinutes`, `courseWorkload`, `sessionSplit`, `formatEstimate`). To Schedule follows the estimate unless the student set their own planner time (`MaterialStudyPlan.estimatedMinutes` is now optional).
+- **AI boundary:** `aiService.analyzeMaterial(material, file, { signal, courseCode })`, with the backend contract (`POST /ai/material-analyze`; the LLM rates only difficulty, topics, reasons and confidence; minutes come from the same table on the server). Demo: real PDF page counts (also in compressed object streams), exact .pptx slide counts, Word's saved .docx pages (ignored when stale), note words, file-size fallback; difficulty from type, course level and title topics.
+- **Difficulty tuned before the UI** (project owner's request): slides 3, +0.5 per level, one hard topic +3, a descriptive topic −1. The 12 mock materials split **3 Low, 6 Medium, 3 High** (High = Dynamic Programming, Normalization/BCNF, Eigenvalues), pinned by a unit test and recorded in D-042.
+- **UI:**
+  - **Study Materials rows:** the meter, "~2.5 h", chapters when more than one, "Edited", and "Estimating study time…" right after an upload or edit.
+  - **Details:** a "Study estimate" section with reasons and confidence, "Estimated by AI (demo)" or "Edited by you", inline "Edit estimate" (complexity, hours 0.25–40, chapters), "Reset to estimate" and "Re-estimate" (keeps the edit).
+  - **Course Details:** "About 5 h of material · 1 high-complexity" in the header, and each row's estimate.
+  - **Add to Study Planner:** "Same as the study estimate (~1.5 h)" by default, plus the split ("About 3 h: plan 2 sessions of 1.5 h"). Times up to 40 h.
+  - **Planner:** a material's To Schedule item shows "~3 h", and a new session starts at one part of the split (capped by the longest session, materials only). The session form shows the split as a hint.
+  - **Search:** "~2.5 h" in material results.
+  - **Screen readers:** every time is read as "about 2 and a half hours".
+- **Row heights (measured against the previous build):**
+  - **Study Materials list:** unchanged at 1440, 1280 and 1188 (all 12 rows). "Added …" now hides when the list is narrower than 48rem (a container query, a refinement of the approved "hide below `sm`" so 1024px is covered too). Still 2 of 12 rows grow 24px at 1024/768, and 3 of 12 grow 20px at 375 (Next up).
+  - **Course Details card:** unchanged at 1440. The estimate sits on the second line; at 1188 and 375 the narrow card wraps it (+16px on 3 rows).
+- Checked in light and dark at 1440×900, 1188×593 and 375×812 (screenshots: list, details, inline edit, Course Details, planner, Add to Study Planner).
+- **Found and fixed while testing:** re-estimating a Moodle material (no file in the demo) at first fell back to the file size and changed its time. It now keeps the length and structure found before.
+- **Tests:**
+  - `npm run lint` clean.
+  - `npm run build` passes with no size warning (largest chunk 365 kB).
+  - **Unit 256** (+51): estimate formula, tables, levels, keywords, bands, the pinned mock distribution, override precedence, the planner default rule, split and time texts, workload; document lengths on 9 fixture files; the demo `analyzeMaterial` (PDF/.pptx/.docx, fallback, kept Moodle length, notes, links, abort); the estimate form; planner items.
+  - **E2E 111** (+8, in `materials-estimate.spec.ts`): upload a 12-page PDF → "Estimating…" → "~2 h", High, real page count (@smoke); edit (validation, focus), Edited in the list, Re-estimate keeps the edit, Reset; Course Details workload; Add to Study Planner default, split, To Schedule and the session length; light/dark at 1188×593 and 375×812 with no sideways scroll.
+  - `npm test` green: unit ~6 s, e2e 5.4 min. `test:smoke` 16 tests in 49 s.
+  - With the clock at 17 Mar 2027 (`TEST_NOW`): unit 256/256, and the materials, estimate and planner e2e specs 26/26.
 
 ### 2026-12-14: Two fixes before phase 2
 - **Pasted "Week N" kept its number:** the text parser now numbers teaching weeks from the text's own exact "Classes start" date (else "Semester starts"), the same rule as the review (D-037); without one it still uses the student's current week. The import review no longer shows a pasted "Week 3" as Week 4. The e2e test that documented the bug is now a regular regression test (its `test.fail` marker removed), plus 3 unit tests.

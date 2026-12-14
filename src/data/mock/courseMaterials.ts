@@ -1,4 +1,6 @@
+import { chaptersFromTitle, estimateMaterial, type MaterialLength } from '@/lib/materialEstimate'
 import type { CourseMaterial } from '@/types'
+import { mockCourses } from './courses'
 import { daysFromNow, hoursAgo } from './dateHelpers'
 
 /**
@@ -7,7 +9,7 @@ import { daysFromNow, hoursAgo } from './dateHelpers'
  * others do not yet. `studyPlan` = the student added it to the Study Planner's
  * "To Schedule" list. All are files: links and notes are only created by the student.
  */
-export const mockCourseMaterials: CourseMaterial[] = [
+const materials: CourseMaterial[] = [
   // ── CS301 ─────────────────────────────────────────────────────────
   {
     id: 'mat-cs301-w9-notes',
@@ -66,7 +68,7 @@ export const mockCourseMaterials: CourseMaterial[] = [
     week: 11,
     uploadedAt: hoursAgo(20),
     source: 'moodle',
-    studyPlan: { estimatedMinutes: 90, complexity: 'high', addedAt: hoursAgo(18) },
+    studyPlan: { addedAt: hoursAgo(18) },
   },
 
   // ── CS315 ─────────────────────────────────────────────────────────
@@ -104,7 +106,7 @@ export const mockCourseMaterials: CourseMaterial[] = [
     week: 10,
     uploadedAt: daysFromNow(-9, '08:00'),
     source: 'moodle',
-    studyPlan: { estimatedMinutes: 60, complexity: 'medium', addedAt: daysFromNow(-3, '20:15') },
+    studyPlan: { addedAt: daysFromNow(-3, '20:15') },
     summary: {
       generatedAt: daysFromNow(-6, '20:00'),
       overview: 'Walks through the normal forms and lossless decomposition to remove update anomalies.',
@@ -157,7 +159,7 @@ export const mockCourseMaterials: CourseMaterial[] = [
     week: 10,
     uploadedAt: daysFromNow(-8, '12:00'),
     source: 'moodle',
-    studyPlan: { estimatedMinutes: 60, addedAt: daysFromNow(-2, '21:05') },
+    studyPlan: { addedAt: daysFromNow(-2, '21:05') },
     summary: {
       generatedAt: daysFromNow(-4, '17:45'),
       overview: 'Covers the two most used UML diagrams for modeling structure and behavior.',
@@ -204,7 +206,7 @@ export const mockCourseMaterials: CourseMaterial[] = [
     week: 11,
     uploadedAt: daysFromNow(-6, '10:00'),
     source: 'moodle',
-    studyPlan: { estimatedMinutes: 60, priority: 'medium', addedAt: daysFromNow(-1, '19:30') },
+    studyPlan: { priority: 'medium', addedAt: daysFromNow(-1, '19:30') },
   },
 
   // ── MATH250 ───────────────────────────────────────────────────────
@@ -220,7 +222,7 @@ export const mockCourseMaterials: CourseMaterial[] = [
     week: 9,
     uploadedAt: daysFromNow(-17, '08:30'),
     source: 'moodle',
-    studyPlan: { estimatedMinutes: 45, priority: 'low', addedAt: daysFromNow(-6, '17:00') },
+    studyPlan: { priority: 'low', addedAt: daysFromNow(-6, '17:00') },
   },
   {
     id: 'mat-math250-w10-slides',
@@ -245,3 +247,45 @@ export const mockCourseMaterials: CourseMaterial[] = [
     },
   },
 ]
+
+/**
+ * Length and structure of the mock materials (they have no real file), as the backend would find
+ * them. Their analysis is built with the same demo formula as uploads (D-042), so the numbers
+ * agree with `lib/materialEstimate`. A PDF of slides counts pages (one slide per page).
+ */
+const MOCK_STRUCTURE: Record<string, { length: Omit<MaterialLength, 'source'>; sections?: number; topics?: string[] }> = {
+  'mat-cs301-w9-notes': { length: { unit: 'pages', count: 4 }, topics: ['BFS', 'DFS', "Dijkstra's algorithm", 'Topological sort'] },
+  'mat-cs301-w10-slides': { length: { unit: 'slides', count: 42 }, sections: 4, topics: ['Binary heaps', 'Sift-up and sift-down', 'Heapsort', 'Priority queues'] },
+  'mat-cs301-w11-slides': { length: { unit: 'slides', count: 48 }, sections: 5, topics: ['Memoization', 'Tabulation', 'Knapsack', 'Longest common subsequence'] },
+  'mat-cs315-w9-slides': { length: { unit: 'pages', count: 34 }, sections: 3, topics: ['Functional dependencies', 'Armstrong’s axioms', 'Closures'] },
+  'mat-cs315-w10-slides': { length: { unit: 'pages', count: 40 }, sections: 4, topics: ['1NF', '2NF and 3NF', 'BCNF', 'Decomposition'] },
+  'mat-cs315-past-mid': { length: { unit: 'pages', count: 8 }, sections: 5, topics: ['ER diagrams', 'Relational algebra', 'SQL queries'] },
+  'mat-cs340-w8-slides': { length: { unit: 'pages', count: 30 }, sections: 3, topics: ['Elicitation', 'User stories', 'Use cases'] },
+  'mat-cs340-w10-slides': { length: { unit: 'pages', count: 38 }, sections: 2, topics: ['Class diagrams', 'Sequence diagrams'] },
+  'mat-cs360-w10-slides': { length: { unit: 'pages', count: 36 }, sections: 4, topics: ['Link state', 'Distance vector', 'Bellman-Ford', 'OSPF and RIP'] },
+  'mat-cs360-w11-lab': { length: { unit: 'pages', count: 6 }, sections: 4, topics: ['TCP handshake', 'Wireshark filters', 'Retransmissions'] },
+  'mat-math250-w9-reading': { length: { unit: 'pages', count: 28 }, sections: 6, topics: ['Subspaces', 'Span', 'Linear independence', 'Basis and dimension'] },
+  'mat-math250-w10-slides': { length: { unit: 'pages', count: 30 }, sections: 3, topics: ['Characteristic polynomial', 'Eigenspaces', 'Diagonalization'] },
+}
+
+/** The mock materials, already estimated (D-042). Moodle sync would trigger the backend estimate. */
+export const mockCourseMaterials: CourseMaterial[] = materials.map((material) => {
+  const structure = MOCK_STRUCTURE[material.id]
+  if (!structure) return material
+  const course = mockCourses.find((item) => item.id === material.courseId)
+  return {
+    ...material,
+    analysis: estimateMaterial(
+      {
+        type: material.type,
+        title: material.title,
+        courseCode: course?.code,
+        length: { ...structure.length, source: 'metadata' },
+        chapters: chaptersFromTitle(material.title),
+        sections: structure.sections,
+        topics: structure.topics,
+      },
+      material.uploadedAt,
+    ),
+  }
+})

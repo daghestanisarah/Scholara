@@ -3,6 +3,7 @@
  * the "To Schedule" items, the weekly summary, the phone day agenda and session status rules.
  * Nothing is invented: every item comes from an existing record.
  */
+import { plannedComplexity, plannedMinutes, sessionSplit, type SessionSplit } from '@/lib/materialEstimate'
 import { isOpenTask, isOverdue } from '@/lib/academics'
 import { addDays, formatShortDate, isSameDay, startOfDay } from '@/lib/dates'
 import type {
@@ -67,6 +68,11 @@ export interface PlannerItem {
   estimatedMinutes?: number
   complexity?: Complexity
   priority?: Priority
+  /**
+   * Materials (D-041): the estimate split into sessions no longer than the student's longest
+   * session ("About 3 h: plan 2 sessions of 1.5 h"); a new session starts at that length.
+   */
+  split?: SessionSplit
   /** Type of the study session created for this item. */
   sessionType: StudySessionType
   /** Title a new session for this item gets. */
@@ -107,7 +113,11 @@ export interface PlannerSources {
  * - exams that haven't started (as revision),
  * - the student's custom tasks.
  */
-export function selectPlannerItems(sources: PlannerSources, now: Date): PlannerItem[] {
+export function selectPlannerItems(
+  sources: PlannerSources,
+  now: Date,
+  options: { maxSessionMinutes?: number } = {},
+): PlannerItem[] {
   const counts = countSessionsByRef(sources.sessions)
   const make = (item: Omit<PlannerItem, 'key' | 'scheduledCount' | 'isOverdue'> & { isOverdue?: boolean }): PlannerItem => {
     const key = refKey(item.ref)
@@ -172,9 +182,10 @@ export function selectPlannerItems(sources: PlannerSources, now: Date): PlannerI
           title: material.title,
           type: MATERIAL_PLAN[material.type].type,
           detail: materialDetail(material),
-          estimatedMinutes: material.studyPlan?.estimatedMinutes,
-          complexity: material.studyPlan?.complexity,
+          estimatedMinutes: plannedMinutes(material),
+          complexity: plannedComplexity(material),
           priority: material.studyPlan?.priority,
+          ...materialSplit(plannedMinutes(material), options.maxSessionMinutes),
           sessionType: MATERIAL_PLAN[material.type].sessionType,
           sessionTitle: material.title,
         }),
@@ -255,8 +266,17 @@ export function groupItemsByCourse(items: PlannerItem[], courses: Course[]): Cou
     .filter((group) => group.items.length > 0)
 }
 
-/** Length of a new session for an item: its estimate (rounded to the snap step), capped, or 1 hour. */
+function materialSplit(minutes: number | undefined, maxSessionMinutes: number | undefined): { split?: SessionSplit } {
+  return minutes && maxSessionMinutes ? { split: sessionSplit(minutes, maxSessionMinutes) } : {}
+}
+
+/**
+ * Length of a new session for an item. Materials: one session of their split (within the
+ * student's longest session, D-041). Others: the estimate (rounded to the snap step), capped
+ * at 2 h, or 1 hour.
+ */
 export function defaultSessionMinutes(item: PlannerItem | undefined): number {
+  if (item?.split) return item.split.sessionMinutes
   if (!item?.estimatedMinutes) return DEFAULT_SESSION_MINUTES
   const rounded = Math.round(item.estimatedMinutes / SNAP_MINUTES) * SNAP_MINUTES
   return Math.max(SNAP_MINUTES, Math.min(MAX_DEFAULT_SESSION_MINUTES, rounded))

@@ -11,13 +11,15 @@ tests/
 │   ├── setup.ts      # Fakes Date at NOW (the mock data is relative to "now")
 │   ├── factories.ts  # Builders for sessions, assignments, exams, courses…
 │   ├── lib/          # One file per lib module
-│   └── features/     # Feature logic: Overview selectors, search index, planner time, forms
+│   ├── features/     # Feature logic: Overview selectors, search index, planner time and items, forms
+│   ├── services/     # The demo AI estimate (aiService.analyzeMaterial), which has no UI of its own
+│   └── fixtures/     # Tiny hand-made files for the document tests (PDFs incl. a compressed object stream, .pptx, .docx)
 └── e2e/              # Playwright: real browser flows against the production build
     ├── support/
     │   ├── fixtures.ts  # `test`/`expect`: frozen clock, theme, session, no network, no console errors
     │   ├── app.ts       # openPage, navigateInApp, waitForPage, SIZES, THEMES, APP_ROUTES, toast, overflow check
     │   └── calendar.ts  # importSampleCalendar (the PDF demo), calendar test files
-    ├── files/        # Calendar files for the import tests (.pdf, .ics, .txt, a renamed file)
+    ├── files/        # Files for upload tests: calendars (.pdf, .ics, .txt, a renamed file), lecture-12.pdf (12 pages)
     └── *.spec.ts     # One file per area (auth, deep-links, settings, planner, overview, calendar, …)
 ```
 
@@ -63,7 +65,8 @@ Useful options: `npx playwright test tests/e2e/planner.spec.ts`, `-g "Undo"` (by
 1. **Logic** (a pure function in `src/lib/` or a feature's `*.ts`): add `tests/unit/lib/<module>.test.ts` or `tests/unit/features/<name>.test.ts`. Import with `@/…`; build inputs with `factories.ts`; pass `now` explicitly.
 2. **A flow in the browser:** add to the area's `tests/e2e/<area>.spec.ts` (or create one). Always import `test` and `expect` from `./support/fixtures`, open pages with `openPage`, and compute date text with `tests/dates.ts`.
 3. Tag one or two key tests per area with `@smoke` in the title.
-4. Run `npm run lint`, `npm run build` (type-checks the tests) and `npm test`.
+4. **Binary fixtures** (PDF, PowerPoint, Word): keep them tiny and made by hand or a small script, never real course files. The unit tests read them with `readFileSync(new URL('../fixtures/<name>', import.meta.url))`.
+5. Run `npm run lint`, `npm run build` (type-checks the tests) and `npm test`.
 
 ## CI
 

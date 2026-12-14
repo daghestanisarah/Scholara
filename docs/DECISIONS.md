@@ -13,6 +13,55 @@ Template:
 
 ---
 
+## D-042: The demo study estimate: lengths read in the browser, a documented formula, tuned difficulty (2026-12-14)
+**Decision:** Until the backend exists, `aiService.analyzeMaterial` makes a deterministic, honest estimate (`demo: true`, confidence never `high`):
+- **Length, read for real where the browser can, with no library** (`lib/documentLength.ts`):
+  - **PDF pages:** the page tree's `/Type /Pages … /Count N` (the largest, which handles incremental updates), also inside compressed object streams (inflated with the built-in `DecompressionStream`), else the number of `/Type /Page` objects.
+  - **PowerPoint (.pptx) slides:** the `ppt/slides/slideN.xml` entries in the ZIP's file list (exact).
+  - **Word (.docx) pages:** `<Pages>` in `docProps/app.xml`, as Word saved it. Ignored when missing, 0, or stale (more than 1,000 `<Words>` per page).
+  - **Notes:** words ÷ 250.
+  - **Fallback** (.ppt/.doc, damaged files, no file in this tab): the file size (100 KB per PDF page, 60 KB per slide, 25 KB per Word page) with confidence low and the reason "estimated from the file size". Without the file, a length found earlier (Moodle metadata) is kept.
+  - **Links:** one sitting (30 min before difficulty), confidence low.
+- **Formula** (`lib/materialEstimate.ts`, the one table):
+  - Minutes per unit: slides 3, notes 4, reading 8, lab sheet 12, past exam 15.
+  - Minutes = units × minutes per unit × (0.6 + 0.08 × difficulty), to 15 min, at least 15.
+  - **Difficulty 1–10** = type base (notes 2, slides 3, reading / lab sheet / past exam 4) + 0.5 per course level above the first (CS301 → +1, MATH250 → +0.5, up to +1.5) + 3 for one hard topic in the title + −1 for a descriptive topic, rounded and kept within 1–10.
+  - **Hard topics:** proofs, theorems, induction, recursion, dynamic programming, NP-completeness, eigenvalues, normalization/BCNF, concurrency/deadlocks, integrals, differential equations, big-O.
+  - **Descriptive topics:** introduction, overview, summary/cheat sheet, requirements, UML.
+  - **Bands:** Low 1–3, Medium 4–6, High 7–10.
+- **Mock materials** get realistic structure (`MOCK_STRUCTURE`: pages/slides, sections, topics) and their analysis comes from the same formula.
+- **Final distribution of the 12 mock materials (pinned by a unit test):** **3 Low** (cheat sheet 2, Requirements 3, UML 3), **6 Medium** (Heaps 4, Functional Dependencies 4, Routing 4, Practice midterm 5, Wireshark lab 5, Vector Spaces reading 5), **3 High** (Dynamic Programming 7, Normalization/BCNF 7, Eigenvalues 7). Estimated times: 15 min to ~4 h.
+**Why:** The first draft (slides 4, +1 per level, +1 per keyword) put most 300-level slides at 7 = High, which would make "High" meaningless and undo the calm design (D-032). With the smaller level step and one flat bonus, level alone never reaches High: High needs a genuinely hard topic. Generic words ("algorithm", "matrix", "routing") match almost everything in their courses and were dropped. Reading real lengths shows the flow working on the student's own files without a server, and the demo says openly what it did (D-024, D-038).
+**Alternatives considered:**
+- A PDF library such as pdf.js (rejected: about 1 MB for a page count).
+- Size-only estimates for every file (rejected: PowerPoint and Word store their counts, and reading them takes a few lines).
+- Several keyword bonuses adding up (rejected: titles with two hard words jumped to 9–10).
+- A random or LLM-free "difficulty" per material in the mock (rejected: not explainable, and the reasons must match the numbers).
+
+## D-041: Study estimates stored per material, with the student's edit on top (2026-12-14)
+**Decision:** Planning phase 2.
+- **Stored data:** every `CourseMaterial` can carry an `analysis: MaterialAnalysis`, stored as data for phase 3: chapters?, sections?, pages?/slides?, topics?, `difficulty` 1–10, `complexity`, `estimatedMinutes` (time for an average student to *understand* it), 2–4 `reasons`, `confidence`, `analyzedAt`, `demo`.
+- **Both scores, with separate roles:** `difficulty` is the fine score phase 3 can weigh. `complexity` is the three levels the student sees and is always derived from difficulty by fixed bands, so they can't disagree.
+- **The student's edit:** a separate `estimateOverride` (complexity?, estimatedMinutes?, chapters?, `editedAt`). It survives "Re-estimate" and is cleared by "Reset to estimate". The student edits complexity, not the 1–10 score; the effective difficulty is the analysis's score if still in the chosen band, else the band's middle (2/5/8).
+- **One helper:** `lib/materialEstimate.ts` (`effectiveEstimate`, `plannedMinutes`, `courseWorkload`, `sessionSplit`, `formatEstimate`) is used by the list, details, Course Details, the planner, search and phase 3, so they always agree.
+- **To Schedule stays in sync by not copying:** `MaterialStudyPlan.estimatedMinutes` and `MaterialStudyPlan.complexity` are optional. Absent means "follow the material's estimate", so an edited estimate updates the planner at once. A time the student chose in "Add to Study Planner" (the default option is "Same as the study estimate") is theirs and is kept. *Breaking (internal):* readers of `studyPlan.estimatedMinutes` now use `plannedMinutes()`. In the mock, 5 of 6 plans follow the estimate; the practice midterm keeps its own 2 h.
+- **Session length (materials only):** the planned time is split by the student's longest session (`sessionSplit`: "About 3 h: plan 2 sessions of 1.5 h", shown in "Add to Study Planner" and as the session form's hint), and a new session starts at one part. Other items keep their rule (estimate capped at 2 h); phase 3 will apply the preference to everything it schedules.
+- **When it runs:** right after a material is added (the row shows "Estimating study time…") and after an edit (title or note text change the estimate); "Re-estimate" in the details. Leaving the page or a newer run aborts it. A failure shows "No estimate yet" and an "Estimate" button.
+- **Where it shows:**
+  - Study Materials rows: the meter, "~2.5 h", "N chapters" when more than one, "Edited". The row height stays at 1188px and wider, because "Added …" hides when the list is under 48rem (a container query).
+  - The details' "Study estimate" section.
+  - Course Details: the workload header and the row estimates.
+  - The To Schedule items.
+  - Search results' meta line.
+- **Times:** shown as "~2.5 h" and read as "about 2 and a half hours".
+- **Exam coverage** (which materials a midterm or final covers) is left to phase 3. The data is already there (`week` on materials, exam dates → teaching weeks).
+**Why:** Phase 3 needs numbers, not just labels. Keeping the AI's result and the student's correction apart keeps both explainable ("The estimate was 2 h") and lets a re-estimate improve the AI part without losing the student's word.
+**Alternatives considered:**
+- Only a 1–10 score (rejected: students judge three levels more easily, and the UI's calm meter is built on three).
+- Only three levels (rejected: phase 3 wants finer weighting).
+- Copying the estimate into `studyPlan` (rejected: it goes stale when the estimate is edited).
+- Overwriting the analysis with the student's values (rejected: "Reset" and "the estimate was …" would be impossible).
+
 ## D-040: Tests in the repository: Vitest + Playwright, frozen clock (2026-12-13)
 **Decision:** All tests live in `tests/` and run with two new dev dependencies: **Vitest** (`tests/unit/`, pure logic, Node environment) and **@playwright/test** (`tests/e2e/`, Chromium only, against the production build served by `vite preview`, which Playwright starts itself on 127.0.0.1:4317). Scripts: `test`, `test:unit`, `test:e2e`, `test:e2e:ui`, `test:smoke` (tests tagged `@smoke`). Rules:
 - **Frozen clock:** e2e pages get `page.clock.setFixedTime` (default Wed 9 Dec 2026 09:00, `timezoneId` Asia/Amman); unit tests pass `now` explicitly and fake only `Date` (the mock data is relative to "now"). Expected dates are computed (`tests/dates.ts`), and `TEST_NOW` reruns everything at another date.

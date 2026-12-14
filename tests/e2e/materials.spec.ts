@@ -43,7 +43,7 @@ test('add a link, then put it on To Schedule', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Add SQL joins explained to Study Planner' }).click()
   const plan = page.getByRole('dialog', { name: 'Add to Study Planner' })
-  await plan.getByRole('combobox', { name: 'Estimated study time' }).selectOption({ label: '45 min' })
+  await plan.getByRole('combobox', { name: 'Study time' }).selectOption({ label: '45 min' })
   await plan.getByRole('button', { name: 'Add to Study Planner' }).click()
   await expect(page.getByRole('main')).toContainText('Added “SQL joins explained” to To Schedule in your Study Planner.')
 })
