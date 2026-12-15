@@ -6,8 +6,13 @@ Update this file after completing each major task. Newest entries at the top of 
 
 **Phase:** All 4 planning work phases are **done**: 1 (the semester calendar, D-037 to D-039), 2 (study estimates for course materials, D-041, D-042), 3 ("Plan for me", the study-plan generator, D-043 to D-047) and 4 (repeating sessions, touch drag, Move, planner deep links and study sessions in search, D-048 to D-051; Inter self-hosted, D-052). All tests live in `tests/` (Vitest + Playwright, D-040); `npm test` runs them.
 
+**Backend step 1 (Supabase) in progress:** part 1 of 6 done (the database, RLS, the seed, the data-source switch; D-053 to D-057). The app still runs on mock data in both modes until the services move (parts 2–6).
+
 ## Next up
 
+- [ ] **Backend step 1, parts 2–6** (plan approved 2026-12-15; ARCHITECTURE → "The Supabase layer"): 2. auth (sign up with email confirmation, "Confirm your email first." + resend, reset password page, `useAuth` loading state, stores reset on sign-out), profile, preferences and notification settings, D-031 amended for supabase-js tokens in `localStorage`; 3. courses + course management (Add course, edit/delete with counts, "Add your courses" checklist step); 4. assignments, projects, exams, progress; 5. sessions (+ series, the batch as one Postgres function), tasks, materials metadata; 6. calendar, notifications, conversations, empty-account check of every page, supabase-mode e2e smoke test in CI, hosted-project steps (keys, auth URLs, CSP as HTTP headers), README
+- [ ] Backend step 2: files (Supabase Storage for uploads and the profile photo) and per-student time zones (the seed and `teaching_week_one` use Asia/Amman for now)
+- [ ] **Google sign-in** (not in backend step 1)
 - [ ] Repeating-session follow-ups (suggestions, not started): "Doesn't repeat" for a whole series (today: delete the following sessions); a series' details could list its occurrences; Plan for me could suggest a weekly series instead of single sessions
 - [ ] Touch follow-ups (suggestions): dragging a To Schedule item by touch (today it has Schedule); a short vibration when a block is picked up, where the device supports it
 - [ ] **Plan for me: quizzes** are not planned yet (D-044): quiz exams and quiz-type assignments are ignored by the generator
@@ -37,6 +42,15 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] Overview height: 1.97 screens at 1440×900 while the "Set up your semester" checklist shows (D-046; it goes away once done or hidden). "Coming up" now only shows when today is free or done (2026-12-15)
 
 ## Done
+
+### 2026-12-15: Backend step 1, part 1 of 6: the database, RLS, the seed and the data-source switch (D-053 to D-057)
+
+- **Local stack on this Mac:** Colima 0.10 + Lima 2.3 + the Docker CLI 29 in `~/.local` (Docker Desktop and OrbStack don't support macOS 13 any more). Only the database, auth, the API and the mail inbox run: about 400 MB in the VM (2.3 GB on the Mac with a 2 GB VM); `colima start` about 1 min, `npm run db:start` 20–40 s after the first download.
+- **Schema** (`supabase/migrations/20261215120000_initial_schema.sql`): 18 tables (the requested ones + `study_progress`), RLS on all with own-rows policies, (parent, user) foreign keys, the signup trigger (profile + default preferences), the profile email following the account, D-030 guards, the course-delete cascade (D-055), links as nullable columns (D-056), conversation activity, session completion only (D-054).
+- **Seed:** generated from the mock data (`npm run db:seed`, D-057); Lina signs in with `scholara-demo-local` (local only).
+- **Switch:** `VITE_DATA_SOURCE` (`.env.example`), `services/dataSource.ts` (`bySource`), `services/supabase/client.ts`, generated `database.types.ts`, `rows.ts` (session status on read). The build refuses service-role/secret keys in `VITE_` variables. **No service uses Supabase yet**: supabase builds still run on mock data until parts 2–6.
+- **Tests:** `npm run test:integration` (82 tests: RLS for all 18 tables × own/other/anonymous, catalog rules, sign-up, D-030, deletes, session status, seed = mock at NOW); unit tests for the seed's freshness and date rules, the browser-variable check and the row mapping (335 → 353). CI: a second job with the local stack. Existing unit and e2e suites unchanged, in mock mode.
+- `mockSessionSeeds` is now exported from `data/mock/studySessions.ts` (the generator needs the `skipped` flag). ARCHITECTURE: the mock sessions count was stale (15 → 12, from the lighter demo week).
 
 ### 2026-12-15: Polish before the backend: flaky test, colour budget, Overview, material rows, lighter demo week
 

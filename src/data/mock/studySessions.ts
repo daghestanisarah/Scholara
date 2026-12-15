@@ -11,14 +11,15 @@ import { weekDayAt } from './dateHelpers'
  * "missed" if `skipped`), future ones are "planned". The schedule therefore
  * always looks realistic, whatever day the app is opened.
  */
-type SessionSeed = Omit<StudySession, 'status'> & { skipped?: boolean }
+export type SessionSeed = Omit<StudySession, 'status'> & { skipped?: boolean }
 
 function withStatus({ skipped, ...session }: SessionSeed): StudySession {
   const isPast = new Date(session.end).getTime() < Date.now()
   return { ...session, status: isPast ? (skipped ? 'missed' : 'completed') : 'planned' }
 }
 
-const seeds: SessionSeed[] = [
+/** The sessions before their status is set (also read by the database seed generator, scripts/seed). */
+export const mockSessionSeeds: SessionSeed[] = [
   // Monday
   {
     id: 'ss-01', courseId: 'course-cs301', title: 'Review: Heaps and Priority Queues', type: 'lecture_review',
@@ -88,4 +89,4 @@ const seeds: SessionSeed[] = [
   },
 ]
 
-export const mockStudySessions: StudySession[] = seeds.map(withStatus)
+export const mockStudySessions: StudySession[] = mockSessionSeeds.map(withStatus)

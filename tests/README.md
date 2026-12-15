@@ -68,6 +68,17 @@ Useful options: `npx playwright test tests/e2e/planner.spec.ts`, `-g "Undo"` (by
 4. **Binary fixtures** (PDF, PowerPoint, Word): keep them tiny and made by hand or a small script, never real course files. The unit tests read them with `readFileSync(new URL('../fixtures/<name>', import.meta.url))`.
 5. Run `npm run lint`, `npm run build` (type-checks the tests) and `npm test`.
 
+## Integration tests (the database)
+
+`tests/integration/` tests the Supabase database itself (D-054) with Vitest: `npm run test:integration`, after `npm run db:start` (needs Docker; see the README). They use real accounts (made and deleted with the service-role key, which the tests read from `supabase status`; it never goes into a file or `src/`) and run one file at a time.
+
+- `rls.test.ts`: every table, two students and the anonymous key. **A new table must be added to `CASES`** (a test fails otherwise).
+- `schema.test.ts`: RLS on, four own-rows policies and an owner column on every table; no rights for the anonymous role.
+- `signup.test.ts`, `rules.test.ts`: the signup trigger, email confirmation, D-030, deletes and links, session status, conversation activity.
+- `seed.test.ts`: reloads the demo seeded at the frozen NOW (`set scholara.seed_now`) and compares every value with the mock data at NOW, then reloads it at the real now.
+
+The frozen-date rule applies: times are built from `NOW` (`tests/now.ts`), and session status is worked out with `NOW` passed in.
+
 ## CI
 
-`.github/workflows/test.yml` runs on every push to `main`: `npm ci`, Playwright's Chromium, `npm run lint`, `npm run test:unit` and `npm run test:smoke`. The HTML report is uploaded as an artifact when something fails.
+`.github/workflows/test.yml` runs on every push to `main`: `npm ci`, Playwright's Chromium, `npm run lint`, `npm run test:unit` and `npm run test:smoke`. The HTML report is uploaded as an artifact when something fails. A second job (`database`) starts the local Supabase stack on the runner (no secrets), checks that `database.types.ts` matches the migrations and runs `npm run test:integration`.

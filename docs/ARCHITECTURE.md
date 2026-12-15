@@ -14,6 +14,8 @@
 | oxlint | 1.94 | Linting (`npm run lint`), the Vite template's default linter |
 | Vitest | 5.1 | Unit tests for pure logic (`npm run test:unit`, D-040) |
 | @playwright/test | 1.66 | Browser (e2e) tests against the production build, Chromium only (`npm run test:e2e`, D-040) |
+| @supabase/supabase-js | 2.120 | The database and sign-in client in **supabase mode** (D-053); not in mock builds |
+| supabase (CLI, dev) | 3.6 | The local Supabase stack, migrations, seed and generated types (`npm run db:*`, D-053) |
 
 Runtime: Node.js 26 LTS (installed via nvm), npm 11.
 
@@ -25,10 +27,14 @@ frontnd/
 ├── docs/                   # Permanent project documentation
 ├── index.html              # HTML entry (title, Inter font link, inline no-flash theme script)
 ├── public/                 # Static files served as-is (favicon, brand/scholara-logo.png)
-├── tests/                  # All tests (D-040): unit/ (Vitest), e2e/ (Playwright), now.ts, dates.ts, README.md
-├── .github/workflows/      # test.yml: lint, unit tests and the smoke e2e tests on every push to main
+├── tests/                  # All tests (D-040): unit/ (Vitest), e2e/ (Playwright), integration/ (Vitest against the local Supabase), now.ts, dates.ts, README.md
+├── supabase/               # The database (D-053): config.jsonc (local stack), migrations/ (versioned SQL), seed.sql (GENERATED demo account)
+├── scripts/seed/           # Generates supabase/seed.sql from src/data/mock (`npm run db:seed`, D-057)
+├── .env.example            # The build's variables (VITE_DATA_SOURCE, VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY); copy to .env.local (ignored)
+├── .github/workflows/      # test.yml: lint, unit tests and the smoke e2e tests; a second job runs the local Supabase stack and the integration tests
 ├── src/
 │   ├── main.tsx            # App entry: mounts <RouterProvider>, imports index.css
+│   ├── env.d.ts            # Types of the VITE_ variables
 │   ├── index.css           # Tailwind import + design tokens (@theme, incl. the `dock` breakpoint) + dark token overrides ([data-theme='dark']) + the `short:` height variant and small layout utilities (max-h-popover, h-chat, grid-cols-dock, grid-cols-assistant, grid-cols-calendar, bg-hatch)
 │   ├── routes/
 │   │   ├── router.tsx      # Route tree (createBrowserRouter, lazy page routes)
@@ -46,14 +52,15 @@ frontnd/
 │   │   ├── calendar/       # Academic-date pieces for the Semester calendar and (later) the planner (EventBand, AcademicEventDetails, eventStyle)
 │   │   └── notifications/  # Notification rows shared by the bell and the Overview (NotificationAction, notificationStyle)
 │   ├── data/mock/          # Mock data, one file per entity (+ dateHelpers.ts)
-│   ├── services/           # Data-access functions; the ONLY place pages get data from
+│   ├── services/           # Data-access functions; the ONLY place pages get data from. dataSource.ts: the build's data source and `bySource()` (D-053). supabase/: the Supabase client, generated database types (`database.types.ts`, `npm run db:types`) and row mapping (`rows.ts`)
 │   ├── hooks/              # Reusable hooks (useActiveNavItem, useCurrentStudent (shared store), useNotifications (shared store), useDismiss, useNow, useSearchQueryParam (reads `?q=`), useTheme, useToast (+ `queueToast` for the next page), useAuth (mock session store), useTopbarPopover (which top-bar popover is open, shared store), useHasMoreBelow (scroll container has more below: sidebar fade), useScrollEdges (sideways row has more left/right: the Assistant's tools-row fades), useKeepFocusedInView (keeps a focused block visible when the on-screen keyboard opens), useStoredFlag (an on/off choice remembered in `localStorage`, D-039))
 │   ├── types/              # Data models, one file per entity, re-exported from index.ts
 │   ├── features/           # Larger page features grouped by page (overview/, courses/, courseDetail/, assignments/, planner/, calendar/, materials/, assistant/, settings/, search/, auth/: cards, data hook, selectors)
 │   ├── lib/                # Pure helpers: cn(), dates.ts (formatting, day maths, addDays, formatDuration, `minutesOfDay`/`atMinutes`), academics.ts (isOverdue, countdownTone + COUNTDOWN_TEXT_CLASS, spellCount, percent), coursePace.ts (weekly pace status, PACE_STATUS_LABEL/PACE_STATUS_TONE, grace rules, risk score), courseAccent.ts (CourseColor → accent line/tile/soft classes), materialFiles.ts (upload rules: accepted types, 25 MB limit, file-signature check), theme.ts (theme preference, storage, resolve/apply), student.ts (display name with preferred name, academic-year labels), studyTimes.ts (time-of-day hour ranges 08–22 (D-047), their plurals, weekday order and labels), itemPath.ts (the URL that opens a course, assignment/project/exam, material or task), notificationTarget.ts (where a notification leads), search.ts (shared word-matching rule, ranking and highlight ranges), avatarImage.ts (profile photo checks + square crop), authRedirect.ts (`safeRedirectPath`: only same-app paths after sign-in), labels.ts (assignment/exam/session/material type labels), courses.ts (course lookup by ID, `courseSearchText`), courseWeek.ts (`selectCourseWeek`, `selectWeeklyProgress`: the weekly pace rows shared by the Overview, My Courses and Course Details), sessions.ts (session status helpers, `sessionHours`, `sessionStatusBadge`, session length limits and `DURATION_OPTIONS`, shared by the planner forms and "Add to Study Planner"), assessments.ts (assignments + projects + exams as one list item: categories, status, `assessmentSearchText`), materials.ts (material formats, labels/icons, `materialSearchText`, `sortMaterials`, `formatFileSize`), validation.ts (shared name/email limits, `EMAIL_PATTERN`, `normalizeUrl`), academicCalendar.ts (academic-date rules, D-037: category labels/icons, date-only values, teaching weeks, `eventDateText`, `countdownText`, `earliestDate`, `layoutBands`, `examWindow`, `nextExamPeriod`, `shortEventLabel`), calendarParsing.ts (`parseIcs`, `extractFromText`, `categorize`, D-038), calendarFiles.ts (calendar upload rules: .ics/PDF/Word/JPG/PNG/WebP, 25 MB, signatures), timetable.ts (D-039: `Course.meetings` as dated `ClassSpan`s, `isTeachingDay`, `noClassesEvent`, `classesBetween`, `classConflicts`, `sessionsOverlappingClasses`, `classText`), materialEstimate.ts (D-041/D-042: the study-estimate tables and formula, `rateDifficulty`, `estimateMaterial`, `effectiveEstimate`, `plannedMinutes`/`plannedComplexity`, `sessionSplit`, `courseWorkload`, `formatEstimate`), documentLength.ts (D-042: `countPdfPages`, `countPptxSlides`, `readDocxPages`, `unitsFromFileSize`, no library), studyPlan.ts (D-043–D-045: the "Plan for me" generator `planStudy` and its rules: coverage, review factors, readiness, free slots, spreading, the fixes `planFixes`; see "Plan for me" below)
 │   └── assets/             # Images/SVGs imported from code
-├── vite.config.ts          # Plugins (react, tailwindcss) + `@` alias
+├── vite.config.ts          # Plugins (the browser-variable check, react, tailwindcss) + `@` alias
 ├── vitest.config.ts        # Unit tests: merges vite.config (for `@/`), TZ Asia/Amman, tests/unit/setup.ts
+├── vitest.integration.config.ts # Integration tests (tests/integration/): one file at a time, against the local Supabase
 ├── playwright.config.ts    # E2E: builds + serves `vite preview` on 127.0.0.1:4317, Chromium (Chrome locally), frozen time zone
 ├── tsconfig*.json          # TS config (`@/*` path alias in tsconfig.app.json)
 └── .oxlintrc.json          # Lint rules
@@ -142,12 +149,14 @@ No feature imports another feature. The shell and the router compose features, l
 
 `AppLayout` reads the student (`useCurrentStudent`) and passes it to the sidebar and top bar; the bell reads the notification store itself. **Every page starts with `<PageHeader />`** (the page's only `h1`).
 
-## Data flow (mock now, API later)
+## Data flow (two data sources, D-053)
 
 ```
-Page / component  →  service function (src/services)  →  mock data (src/data/mock)
-                                                     ↘  (later) fetch() to backend API
+Page / component  →  service function (src/services)  →  mock data (src/data/mock)          VITE_DATA_SOURCE=mock (default)
+                                                     ↘  Supabase (src/services/supabase)  VITE_DATA_SOURCE=supabase
 ```
+
+The data source is chosen **at build time** (`VITE_DATA_SOURCE`, see `.env.example`). Each service keeps its exact function signatures and picks its implementation with `bySource({ mock, supabase })` (`services/dataSource.ts`); pages, features and stores never know which one runs. **Backend step 1, part 1 of 6 (2026-12-15)** added the database, the switch and the client; the services move to Supabase one at a time in parts 2–6 (see "The Supabase layer" below). Until a service has moved, supabase builds still use its mock implementation.
 
 **Shared client state** (no library, D-025/D-026/D-027): small module-level stores read with `useSyncExternalStore`:
 - `hooks/useCurrentStudent.ts`: loads the student once through `getCurrentStudent()`; `setCurrentStudent(student)` (called by Settings after a save) updates every user at once, so the greeting, profile menu and AI Assistant welcome show a new preferred name or profile photo immediately.
@@ -525,6 +534,61 @@ The calendar extraction (`services/aiService.ts`, D-038) changes the same way: `
 
 **Never put an API key in this frontend**: all of its code is downloaded by every visitor. `demoAssistant.ts` can then be deleted.
 
+## The Supabase layer (backend step 1, D-053–D-057)
+
+**What exists now (part 1 of 6):** the schema (one migration), row-level security, the triggers, the generated demo seed, the data-source switch, the browser client (`services/supabase/client.ts`), the row mapping for study sessions (`services/supabase/rows.ts`) and the integration tests. **Next parts:** 2. auth, profile, preferences and notification settings; 3. courses and the course management UI; 4. assignments, projects, exams and progress; 5. sessions, series, tasks and materials; 6. calendar, notifications, conversations, the empty-account check, the supabase-mode e2e smoke test and the hosted-project steps (with the CSP headers). Later backend steps: 2 files and time zones, 3 real AI, 4 reminders, 5 the Moodle connector, 6 the worldwide launch.
+
+### Tables (`supabase/migrations/20261215120000_initial_schema.sql`)
+
+| Table | Holds (TS type) | Notes |
+|---|---|---|
+| `profiles` | `Student` (names, email, university, …) | One per student, made by the signup trigger. `teaching_week_one` (Monday of week 1) replaces the stored `currentWeek`; the service works out the week. `avatar_url`: a small data URL (≤ 200 000 characters) until step 2 |
+| `preferences` | `StudyPreferences`, `NotificationSettings`, `SemesterSetup` | One per student, made by the signup trigger with defaults (2 h a day, evenings, 60-min sessions, every day; all notification types on; lead days 2/4/7; email off) |
+| `courses`, `class_meetings` | `Course`, `ClassMeeting` | `moodle_course_id` set only for synced courses |
+| `assignments`, `projects`, `project_milestones`, `exams` | `Assignment`, `Project` (+ milestones), `Exam` (+ coverage as two columns) | `source` = `moodle` or `student` |
+| `academic_calendars`, `academic_events` | `AcademicCalendar`, `AcademicEvent` | One calendar per student; dates are `date` |
+| `materials` | `CourseMaterial` | Metadata only (file contents: step 2). `summary`, `study_plan`, `analysis`, `estimate_override` are `jsonb` (always read and written whole) |
+| `study_tasks` | `StudyTask` | |
+| `session_series`, `study_sessions` | `SessionRepeat.rule`, `StudySession` | The series id ("series-N") is made in the browser, so the key is (user, id). Sessions store **only completion** (`completed_at`); planned/missed are worked out on read (D-054) |
+| `study_progress` | `StudyProgress` | One per course, key (user, course); `weekly_history` is `jsonb` (D-056) |
+| `notifications` | `AppNotification` | |
+| `conversations`, `messages` | `Conversation`, `ChatMessage` | A new message moves the conversation's `updated_at` forward (trigger) |
+
+### Rules every table follows
+
+- **Ownership:** every row has `user_id uuid not null default auth.uid()` and is deleted with the account.
+- **Row-level security ON for every table** (no exceptions), with four policies (select, insert, update, delete) allowing only `user_id = auth.uid()`. The anonymous role has no table rights at all. A new table must get the same policies: `tests/integration/schema.test.ts` fails otherwise, and `rls.test.ts` must list it.
+- **Children point at their parent with (parent id, user_id)**, so a student can only reference their own rows, even with a guessed id (D-054).
+- **Naming and types:** snake_case; enums as check constraints or domains (`weekday`, `priority`, `complexity`, `task_status`, `item_source`); `timestamptz` (stored in UTC) for times, `date` for date-only values, `time` for class times.
+- **Deleting:** a course deletes everything that belongs to it (D-055); deleting an item a session, notification or conversation points at only clears that link. `relatedTo` is one nullable column per type (`assignment_id`, `project_id`, `exam_id`, `material_id`, `task_id`, at most one set, D-056).
+- **D-030 in the database:** for the student's own requests, items from Moodle and graded work are read-only except the student's planning fields (an assignment's or project's status, an exam's coverage, a material's estimate and study plan, a Moodle course's colour); they can't be deleted, students can't add "Moodle" rows or grades, and a Moodle project's milestones are read-only. Server-side work (the Moodle sync, account deletion) isn't limited.
+- **Only the public key in the browser** (D-053): the build refuses a service-role or secret key in any `VITE_` variable (`browserEnvProblems` in `lib/dataSource.ts`, run by `vite.config.ts`). The service-role key is used only by the integration tests, read from `supabase status`.
+
+### Migrations, types and the seed
+
+- **A schema change is a new file** in `supabase/migrations/` (`npx supabase migration new <name>`); never edit an applied migration once the hosted project exists. Then `npm run db:reset` (re-creates the local database from the migrations and the seed) and `npm run db:types` (regenerates `services/supabase/database.types.ts`; CI fails if it is stale).
+- **The seed** (`supabase/seed.sql`, D-057) is the demo student Lina (`lina.haddad@student.example.edu`, password `scholara-demo-local`, **local only**) with every value of `src/data/mock`. It is **generated**: after changing mock data, run `npm run db:seed` (a unit test fails while the file is stale). Its dates are relative to the moment it runs, like the mock's, so run `npm run db:reset` before a demo. Past sessions the mock doesn't mark skipped are seeded as completed; later ones become missed by themselves as time passes.
+
+### Running locally
+
+Needs Docker. On this project's MacBook Pro (2017, Intel, macOS 13) Docker Desktop and OrbStack no longer install, so it uses **Colima** (a small free Docker engine) and the Docker CLI, installed from their release downloads into `~/.local` (no Homebrew):
+
+1. Once: put `export PATH="$HOME/.local/bin:$PATH"` in `~/.zshrc`. (Colima 0.10, Lima 2.3 and the Docker CLI 29 are in `~/.local/bin`; with Homebrew: `brew install colima docker`.)
+2. `colima start` (2 CPUs, 2 GB; about 1 min; the first start downloads the VM image).
+3. `npm run db:start` (about 20–40 s; the first start downloads the images, about 12 min). Only the database, auth, the API and the local mail inbox run (Studio, storage, realtime, edge functions and analytics are off in `config.jsonc`): about 400 MB inside the VM, 2.3 GB on the Mac.
+4. `npm run db:status` shows the API URL and the public key for `.env.local`; the local inbox (sign-up and password emails) is http://127.0.0.1:54324.
+5. When done: `npm run db:stop` and `colima stop` free the memory.
+
+### Data sources and environment variables
+
+| Variable | Mock mode | Supabase mode |
+|---|---|---|
+| `VITE_DATA_SOURCE` | `mock` or unset | `supabase` |
+| `VITE_SUPABASE_URL` | unused | the API URL (local: `http://127.0.0.1:54321`) |
+| `VITE_SUPABASE_ANON_KEY` | unused | the **public** key (publishable or legacy anon), never the service-role or secret key |
+
+Set them in `.env.local` (ignored by git; `.env.example` is the template) or in the hosting's build settings. Every `VITE_` variable is in the browser bundle.
+
 ### Mock data (`src/data/mock/`)
 
 | File | Contents |
@@ -536,7 +600,7 @@ The calendar extraction (`services/aiService.ts`, D-038) changes the same way: `
 | `assignments.ts` | 13 assignments (2–3 per course): every status, every complexity, 1 overdue |
 | `projects.ts` | 3 projects: team (in progress), individual (in progress), pair (not started) |
 | `exams.ts` | 6 exams: 1 graded past quiz, 2 upcoming midterms, 3 finals |
-| `studySessions.ts` | 15 sessions: Mon–Sun of the current week + next Mon/Tue, with no clashes with class times. `ss-01` and `ss-13` (lecture reviews) point at the slides they review via `relatedTo: material` |
+| `studySessions.ts` | 12 sessions: Mon–Sun of the current week + next Mon/Tue (Thursday free), with no clashes with class times. `ss-01` and `ss-13` (lecture reviews) point at the slides they review via `relatedTo: material`. `mockSessionSeeds` (before the status is set, with the `skipped` flag) is also read by the seed generator |
 | `studyTasks.ts` | Custom study tasks: **empty** at start (the student adds them in the planner) |
 | `notifications.ts` | 9 notifications (5 unread): overdue, deadline/complexity reminders, exam reminder, new material (linked to the Week 11 slides), grade, schedule update, tip |
 | `courseMaterials.ts` | 12 file materials (`kind: 'file'`, no real files behind them), 7 with summaries, 6 with a `studyPlan` (on the planner's To Schedule list; only the practice midterm has its own time, the others follow the estimate). Each has realistic length and structure (`MOCK_STRUCTURE`: pages/slides, sections, topics) and its `analysis` is built with the same demo formula as uploads (D-042): 3 Low, 6 Medium, 3 High. Links and notes are only created by the student. |
@@ -573,6 +637,11 @@ All people, IDs, emails (`example.edu`) and the university are **fictional**.
 | `npm run test:e2e` | Playwright e2e tests (`tests/e2e/`); builds and serves the app itself |
 | `npm run test:e2e:ui` | Playwright UI mode |
 | `npm run test:smoke` | The `@smoke`-tagged e2e tests (about 15, one or two per area) |
+| `npm run test:integration` | Integration tests against the local Supabase (`tests/integration/`; needs `npm run db:start`) |
+| `npm run db:start` / `db:stop` / `db:status` | Start, stop or show the local Supabase stack (needs Docker: Colima on this Mac) |
+| `npm run db:reset` | Re-create the local database from the migrations and the seed |
+| `npm run db:seed` | Regenerate `supabase/seed.sql` from `src/data/mock` |
+| `npm run db:types` | Regenerate `src/services/supabase/database.types.ts` from the local database |
 
 ## Testing (D-040)
 
@@ -583,4 +652,5 @@ All tests live in `tests/`, versioned with the code; `tests/README.md` explains 
 - **Date independence:** expected values that follow "now" are computed with `tests/dates.ts`; `TEST_NOW=<ISO date> npm test` runs everything at another date.
 - **Not in the bundle:** nothing in `src/` imports from `tests/`, and `src/index.css` excludes `tests/` and the test configs from Tailwind's class scan (`@source not`), so the production build is identical with or without them.
 - **Type-checked** by `npm run build` through `tests/tsconfig.json` (a reference of the root `tsconfig.json`).
-- **CI:** `.github/workflows/test.yml` runs lint, the unit tests and `test:smoke` on every push to `main`.
+- **Integration (Vitest, `tests/integration/`, D-054):** against the local Supabase stack, one file at a time: RLS for every table with two students and the anonymous key (`rls.test.ts`, which must list every table), the catalog rules (`schema.test.ts`), sign-up and its trigger (`signup.test.ts`), D-030, deletes, links and session status (`rules.test.ts`), and the seed (`seed.test.ts`: seeded at the frozen NOW, every value equals the mock data at NOW). The seed's freshness and the date rules are unit tests (`tests/unit/seed/`).
+- **CI:** `.github/workflows/test.yml` runs lint, the unit tests and `test:smoke` on every push to `main`; a second job starts the local Supabase stack (Docker on GitHub's runners, no secrets), checks the generated types and runs `test:integration`.

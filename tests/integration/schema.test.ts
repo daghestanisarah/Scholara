@@ -1,0 +1,56 @@
+/** The schema rules every table follows (D-054), checked in the database catalog. */
+import { expect, it } from 'vitest'
+import { psqlJson } from './support/stack'
+
+interface TableInfo {
+  table: string
+  rls: boolean
+  policies: string[]
+  hasUserId: boolean
+  anonPrivileges: boolean
+}
+
+const tables = psqlJson<TableInfo[]>(`
+  select json_agg(json_build_object(
+    'table', t.tablename,
+    'rls', t.rowsecurity,
+    'policies', (select coalesce(json_agg(p.cmd order by p.cmd), '[]') from pg_policies p
+                 where p.schemaname = 'public' and p.tablename = t.tablename),
+    'hasUserId', exists (select 1 from information_schema.columns c
+                         where c.table_schema = 'public' and c.table_name = t.tablename and c.column_name = 'user_id'
+                           and c.is_nullable = 'NO' and c.column_default = 'auth.uid()'),
+    'anonPrivileges', has_table_privilege('anon', format('public.%I', t.tablename), 'select, insert, update, delete')
+  ) order by t.tablename)
+  from pg_tables t where t.schemaname = 'public'`)
+
+it('has the tables of backend step 1', () => {
+  expect(tables.map((t) => t.table)).toEqual([
+    'academic_calendars', 'academic_events', 'assignments', 'class_meetings', 'conversations', 'courses', 'exams',
+    'materials', 'messages', 'notifications', 'preferences', 'profiles', 'project_milestones', 'projects',
+    'session_series', 'study_progress', 'study_sessions', 'study_tasks',
+  ])
+})
+
+it('turns row-level security on for every table', () => {
+  expect(tables.filter((t) => !t.rls).map((t) => t.table)).toEqual([])
+})
+
+it('gives every table the four own-rows policies', () => {
+  for (const table of tables) expect(table.policies, table.table).toEqual(['DELETE', 'INSERT', 'SELECT', 'UPDATE'])
+})
+
+it('gives every row an owner that defaults to the signed-in student', () => {
+  expect(tables.filter((t) => !t.hasUserId).map((t) => t.table)).toEqual([])
+})
+
+it('gives the anonymous role no table rights', () => {
+  expect(tables.filter((t) => t.anonPrivileges).map((t) => t.table)).toEqual([])
+})
+
+it('checks every policy against auth.uid()', () => {
+  const loose = psqlJson<string[] | null>(`
+    select json_agg(tablename || ' ' || cmd) from pg_policies
+    where schemaname = 'public'
+      and coalesce(qual, '') not like '%auth.uid()%' and coalesce(with_check, '') not like '%auth.uid()%'`)
+  expect(loose).toBeNull()
+})

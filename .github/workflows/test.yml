@@ -27,3 +27,21 @@ jobs:
           name: playwright-report
           path: playwright-report
           retention-days: 7
+
+  database:
+    # The local Supabase stack (Docker is on GitHub's Ubuntu runners). No secrets needed: the
+    # local stack's keys are the CLI's fixed defaults, read by the tests from `supabase status`.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - name: Start the local Supabase stack (applies the migrations and the seed)
+        run: npx supabase start
+      - name: The generated database types match the migrations
+        run: npm run db:types && git diff --exit-code src/services/supabase/database.types.ts
+      - run: npm run test:integration
