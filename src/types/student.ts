@@ -22,6 +22,8 @@ export interface Student {
   /** Name to greet the student with. Absent = use `firstName`. */
   preferredName?: string
   email: string
+  /** A new email the student asked for, waiting for its confirmation link (supabase mode only). */
+  pendingEmail?: string
   studentNumber: string
   university: string
   faculty: string

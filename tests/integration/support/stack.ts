@@ -31,6 +31,11 @@ function stack(): StackStatus {
   return status
 }
 
+/** What the browser build gets: the API URL and the PUBLIC key (for `services/supabase/client.ts`). */
+export function browserEnv(): { VITE_SUPABASE_URL: string; VITE_SUPABASE_ANON_KEY: string } {
+  return { VITE_SUPABASE_URL: stack().API_URL, VITE_SUPABASE_ANON_KEY: stack().PUBLISHABLE_KEY }
+}
+
 /** Untyped on purpose: the RLS tests go through every table by name. */
 export type Db = SupabaseClient
 

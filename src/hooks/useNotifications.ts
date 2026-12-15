@@ -11,12 +11,14 @@ import {
   type NotificationSettingsPatch,
 } from '@/services/notificationSettingsService'
 import type { AppNotification, ID, NotificationSettings, NotificationType } from '@/types'
+import { getAuthState, onAccountChange } from './useAuth'
 
 /**
  * One shared copy of the notifications **and** the student's notification settings (D-027), so the
  * bell, its panel, the Overview reminders card and Settings → Notifications always agree.
  * Same pattern as `useCurrentStudent`: loaded once through the services, read with
- * `useSyncExternalStore`, and every write publishes to all users at once.
+ * `useSyncExternalStore`, and every write publishes to all users at once. Cleared when the account
+ * signs out or changes (`onAccountChange`); a load still running for the old account is ignored.
  */
 interface NotificationState {
   /** Newest first. Null while loading. */
@@ -27,6 +29,8 @@ interface NotificationState {
 
 let state: NotificationState = { notifications: null, settings: null, error: false }
 let loading: Promise<void> | null = null
+/** Bumped on every reset: a load started before it doesn't publish. */
+let generation = 0
 const listeners = new Set<() => void>()
 
 function subscribe(listener: () => void) {
@@ -39,10 +43,21 @@ function publish(next: Partial<NotificationState>) {
   listeners.forEach((listener) => listener())
 }
 
+onAccountChange(() => {
+  generation += 1
+  loading = null
+  publish({ notifications: null, settings: null, error: false })
+})
+
 function load() {
+  if (getAuthState().status !== 'signed_in') return // nothing to load (e.g. just signed out)
+  const started = generation
   loading ??= Promise.all([getNotifications(), getNotificationSettings()])
-    .then(([notifications, settings]) => publish({ notifications, settings, error: false }))
+    .then(([notifications, settings]) => {
+      if (started === generation) publish({ notifications, settings, error: false })
+    })
     .catch(() => {
+      if (started !== generation) return
       loading = null // allow another try
       publish({ error: true })
     })
@@ -135,9 +150,10 @@ export async function saveNotificationSettings(patch: NotificationSettingsPatch)
 /** The raw store: every notification (also disabled types) and the settings. */
 export function useNotificationStore(): NotificationState {
   const snapshot = useSyncExternalStore(subscribe, () => state)
+  // Also after a reset while still mounted (another account signed in, e.g. in another tab)
   useEffect(() => {
     if (!state.notifications && !state.error) void load()
-  }, [])
+  }, [snapshot])
   return snapshot
 }
 

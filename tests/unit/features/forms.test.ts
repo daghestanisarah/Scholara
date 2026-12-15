@@ -1,6 +1,6 @@
 /** Form validation: planner sessions, Settings, sign-in/up and web addresses. */
 import { describe, expect, it } from 'vitest'
-import { validateResetEmail, validateSignIn, validateSignUp, type SignUpValues } from '@/features/auth/authForm'
+import { validateNewPassword, validateResetEmail, validateSignIn, validateSignUp, type SignUpValues } from '@/features/auth/authForm'
 import { newSessionValues, sessionToValues, startRepeating, validateSessionForm, valuesToRule, valuesToTimes, withDate, type SessionFormValues } from '@/features/planner/sessionForm'
 import {
   normalizeSiteUrl, samePreferences, sameProfile, toPreferences, validateConnectMoodle, validatePreferences, validateProfile,
@@ -204,5 +204,16 @@ describe('sign-in, sign-up and reset forms', () => {
   it('reset needs a valid email', () => {
     expect(validateResetEmail('lina@uni.edu')).toEqual({})
     expect(validateResetEmail(' ')).toEqual({ email: 'Enter your email address.' })
+  })
+  it('a new password (reset link) follows the sign-up rules', () => {
+    expect(validateNewPassword({ password: 'secret123', confirmPassword: 'secret123' })).toEqual({})
+    expect(validateNewPassword({ password: '', confirmPassword: '' })).toEqual({
+      password: 'Create a password.',
+      confirmPassword: 'Enter your password again.',
+    })
+    expect(validateNewPassword({ password: 'abcdefgh', confirmPassword: 'abcdefgi' })).toEqual({
+      password: 'Your password needs a number.',
+      confirmPassword: 'The passwords don’t match.',
+    })
   })
 })

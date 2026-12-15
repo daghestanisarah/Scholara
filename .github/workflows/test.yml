@@ -32,7 +32,7 @@ jobs:
     # The local Supabase stack (Docker is on GitHub's Ubuntu runners). No secrets needed: the
     # local stack's keys are the CLI's fixed defaults, read by the tests from `supabase status`.
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -45,3 +45,14 @@ jobs:
       - name: The generated database types match the migrations
         run: npm run db:types && git diff --exit-code src/services/supabase/database.types.ts
       - run: npm run test:integration
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Supabase-mode e2e (sign-up, confirmation and reset emails through the local inbox)
+        run: npm run test:e2e:supabase
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-supabase
+          path: playwright-report-supabase
+          retention-days: 7

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
-import { Info, Mail } from 'lucide-react'
+import { Link, useLocation } from 'react-router-dom'
+import { Info, Mail, TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Toast } from '@/components/ui/Toast'
@@ -8,21 +8,32 @@ import { AUTH_MAX_LENGTH, validateSignIn, type SignInErrors } from '@/features/a
 import { AuthLayout } from '@/features/auth/AuthLayout'
 import { AUTH_ERROR_CLASS, AUTH_LINK_CLASS } from '@/features/auth/authStyles'
 import { PasswordInput } from '@/features/auth/PasswordInput'
+import { ResendConfirmation } from '@/features/auth/ResendConfirmation'
 import { useFirstInvalidFocus } from '@/features/auth/useFirstInvalidFocus'
 import { useToast } from '@/hooks/useToast'
-import { getDemoSignInEmail, MIN_PASSWORD_LENGTH, signIn, SIGN_IN_ERROR } from '@/services/authService'
+import { authLinkProblem } from '@/lib/authLinks'
+import { getDemoSignInEmail, isAuthFailure, MIN_PASSWORD_LENGTH, signIn, SIGN_IN_ERROR } from '@/services/authService'
 import { ROUTES } from '@/routes/paths'
 
+interface FormError {
+  message: string
+  /** Set after the right password for an unconfirmed account: shows "Resend confirmation email". */
+  unconfirmedEmail?: string
+}
+
 /**
- * Sign in (mock, D-031). On success the auth store changes and `RedirectIfSignedIn` opens the
- * `?redirect=` page (or the Overview), so this page doesn't navigate itself.
+ * Sign in (D-031, D-058). On success the auth store changes and `RedirectIfSignedIn` opens the
+ * `?redirect=` page (or the Overview), so this page doesn't navigate itself. A wrong email or
+ * password always gets the same message; "Confirm your email first." only comes after the right
+ * password. Sign-up confirmation links lead here (an expired one shows a notice).
  */
 export default function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [submitted, setSubmitted] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const [formError, setFormError] = useState<string | null>(null)
+  const [formError, setFormError] = useState<FormError | null>(null)
+  const linkProblem = authLinkProblem(useLocation().hash)
   const [demoEmail, setDemoEmail] = useState<string | null>(null)
   const formRef = useRef<HTMLFormElement>(null)
   const errorRef = useRef<HTMLParagraphElement>(null)
@@ -54,11 +65,12 @@ export default function LoginPage() {
     try {
       await signIn(email, password)
       // Signed in: RedirectIfSignedIn takes over
-    } catch {
+    } catch (caught) {
       setSubmitting(false)
       setPassword('') // keep the email, clear the password
       setSubmitted(false)
-      setFormError(SIGN_IN_ERROR)
+      if (isAuthFailure(caught, 'email_not_confirmed')) setFormError({ message: caught.message, unconfirmedEmail: email.trim() })
+      else setFormError({ message: isAuthFailure(caught) ? caught.message : SIGN_IN_ERROR })
       requestAnimationFrame(() => errorRef.current?.focus())
     }
   }
@@ -75,11 +87,25 @@ export default function LoginPage() {
         </p>
       )}
 
+      {linkProblem && !formError && (
+        <p role="status" className="mb-5 flex items-start gap-2 rounded-control bg-warning-soft px-3 py-2 text-xs text-ink">
+          <TriangleAlert aria-hidden="true" className="mt-px size-3.5 shrink-0 text-warning" />
+          <span>
+            {linkProblem === 'expired'
+              ? 'That email link has expired or was already used. Sign in to get a new one.'
+              : 'That email link didn’t work. Sign in to get a new one.'}
+          </span>
+        </p>
+      )}
+
       <form ref={formRef} method="post" noValidate onSubmit={handleSubmit} className="space-y-4">
         {formError && (
-          <p ref={errorRef} role="alert" tabIndex={-1} className={AUTH_ERROR_CLASS}>
-            {formError}
-          </p>
+          <div className="space-y-2">
+            <p ref={errorRef} role="alert" tabIndex={-1} className={AUTH_ERROR_CLASS}>
+              {formError.message}
+            </p>
+            {formError.unconfirmedEmail && <ResendConfirmation email={formError.unconfirmedEmail} />}
+          </div>
         )}
         <Input
           label="Email"

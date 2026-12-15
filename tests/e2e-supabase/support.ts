@@ -1,0 +1,143 @@
+/**
+ * Helpers for the supabase-mode e2e tests: the local stack (accounts, the inbox) and a `test` that
+ * fails on console errors and keeps every request on this machine. Like the integration tests, the
+ * service-role key is only used here, to create and delete test accounts.
+ */
+import { test as base, expect, type Page } from '@playwright/test'
+import { execFileSync } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import { createClient } from '@supabase/supabase-js'
+
+interface Stack {
+  API_URL: string
+  SERVICE_ROLE_KEY: string
+  MAILPIT_URL: string
+}
+
+export const stack: Stack = JSON.parse(
+  execFileSync('npx', ['supabase', 'status', '-o', 'json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }),
+)
+
+const admin = createClient(stack.API_URL, stack.SERVICE_ROLE_KEY, {
+  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+})
+
+export const uniqueEmail = (label: string) => `e2e-${label}-${randomUUID().slice(0, 8)}@example.com`
+export const newPassword = () => `pw-${randomUUID().slice(0, 12)}`
+
+const created: string[] = []
+
+/** A confirmed account made through the admin API (deleted after the file with `deleteAccounts`). */
+export async function createAccount(firstName: string) {
+  const email = uniqueEmail(firstName.toLowerCase())
+  const password = newPassword()
+  const { data, error } = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: { first_name: firstName, last_name: 'Tester' },
+  })
+  if (error) throw error
+  created.push(data.user.id)
+  return { email, password, firstName }
+}
+
+/** Deletes the accounts made by this file, also the ones made through the sign-up page. */
+export async function deleteAccounts(...emails: string[]) {
+  const { data } = await admin.auth.admin.listUsers({ perPage: 1000 })
+  const ids = new Set(created)
+  for (const user of data.users) if (user.email && emails.includes(user.email)) ids.add(user.id)
+  for (const id of ids) await admin.auth.admin.deleteUser(id)
+  created.length = 0
+}
+
+interface MailpitSummary {
+  ID: string
+  Subject: string
+}
+
+/** The newest emails to `to` (newest first), as plain text, once at least `count` have arrived. */
+export async function emailsTo(to: string, count = 1): Promise<{ subject: string; text: string }[]> {
+  let found: MailpitSummary[] = []
+  await expect
+    .poll(
+      async () => {
+        const response = await fetch(`${stack.MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:"${to}"`)}`)
+        found = ((await response.json()) as { messages: MailpitSummary[] }).messages
+        return found.length
+      },
+      { message: `${count} email(s) to ${to}`, timeout: 15_000 },
+    )
+    .toBeGreaterThanOrEqual(count)
+  return Promise.all(
+    found.map(async ({ ID, Subject }) => {
+      const message = (await (await fetch(`${stack.MAILPIT_URL}/api/v1/message/${ID}`)).json()) as { Text: string }
+      return { subject: Subject, text: message.Text }
+    }),
+  )
+}
+
+/** The Supabase Auth link in an email (it leads back into the app). */
+export function authLink(text: string): string {
+  const link = /https?:\/\/\S+\/auth\/v1\/verify\?\S+/.exec(text)?.[0]
+  if (!link) throw new Error(`No auth link in:\n${text}`)
+  return link.replace(/[)\]>.,]+$/, '')
+}
+
+/** Expected failed requests (a wrong password answers 400): Chrome logs them as console errors. */
+function expectedFailure(text: string, url: string): boolean {
+  return text.startsWith('Failed to load resource') && url.startsWith(`${stack.API_URL}/auth/v1/`)
+}
+
+export const test = base.extend<{ consoleErrors: string[]; _consoleCheck: void }>({
+  consoleErrors: async ({ page }, provide) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`))
+    page.on('console', (message) => {
+      if (message.type() !== 'error' && message.type() !== 'warning') return
+      if (expectedFailure(message.text(), message.location().url)) return
+      errors.push(`console.${message.type()}: ${message.text()}`)
+    })
+    await provide(errors)
+  },
+
+  page: async ({ page, baseURL }, provide) => {
+    // Only the app and the local Supabase stack
+    await page.context().route(
+      (url) => !url.href.startsWith(baseURL ?? 'http://127.0.0.1') && !url.href.startsWith(stack.API_URL),
+      (route) => route.abort(),
+    )
+    await page.addInitScript(() => {
+      if (!localStorage.getItem('scholara-theme')) localStorage.setItem('scholara-theme', 'light')
+    })
+    await provide(page)
+  },
+
+  _consoleCheck: [
+    async ({ consoleErrors }, provide) => {
+      await provide()
+      expect(consoleErrors, 'console errors or uncaught exceptions').toEqual([])
+    },
+    { auto: true },
+  ],
+})
+
+export { expect }
+
+export async function signIn(page: Page, email: string, password: string) {
+  await page.goto('/login')
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Password', { exact: true }).fill(password)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+}
+
+export async function signOut(page: Page) {
+  await page.getByRole('button', { name: /^Account menu for/ }).click()
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(page).toHaveURL(/\/login$/)
+}
+
+/** One Settings section, by its heading. */
+export function section(page: Page, name: string) {
+  return page.getByRole('region', { name })
+}

@@ -1,7 +1,8 @@
 import { fileURLToPath, URL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
+import { indexHtmlScriptHashes, securityHeaders } from './scripts/securityHeaders.ts'
 import { browserEnvProblems } from './src/lib/dataSource.ts'
 
 /**
@@ -19,12 +20,23 @@ function browserEnvCheck(): Plugin {
 }
 
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [browserEnvCheck(), react(), tailwindcss()],
-  resolve: {
-    alias: {
-      // `@/...` maps to `src/...` (kept in sync with tsconfig.app.json "paths")
-      '@': fileURLToPath(new URL('./src', import.meta.url)),
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), 'VITE_')
+  return {
+    plugins: [browserEnvCheck(), react(), tailwindcss()],
+    resolve: {
+      alias: {
+        // `@/...` maps to `src/...` (kept in sync with tsconfig.app.json "paths")
+        '@': fileURLToPath(new URL('./src', import.meta.url)),
+      },
     },
-  },
+    // `vite preview` (and so every e2e test) sends the hosting's security headers (D-058)
+    preview: {
+      headers: securityHeaders({
+        supabaseUrl: env.VITE_DATA_SOURCE === 'supabase' ? env.VITE_SUPABASE_URL : undefined,
+        scriptHashes: indexHtmlScriptHashes(fileURLToPath(new URL('./index.html', import.meta.url))),
+        https: false,
+      }),
+    },
+  }
 })

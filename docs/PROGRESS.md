@@ -6,11 +6,11 @@ Update this file after completing each major task. Newest entries at the top of 
 
 **Phase:** All 4 planning work phases are **done**: 1 (the semester calendar, D-037 to D-039), 2 (study estimates for course materials, D-041, D-042), 3 ("Plan for me", the study-plan generator, D-043 to D-047) and 4 (repeating sessions, touch drag, Move, planner deep links and study sessions in search, D-048 to D-051; Inter self-hosted, D-052). All tests live in `tests/` (Vitest + Playwright, D-040); `npm test` runs them.
 
-**Backend step 1 (Supabase) in progress:** part 1 of 6 done (the database, RLS, the seed, the data-source switch; D-053 to D-057). The app still runs on mock data in both modes until the services move (parts 2–6).
+**Backend step 1 (Supabase) in progress:** parts 1–2 of 6 done (the database, RLS, the seed and the data-source switch, D-053 to D-057; Supabase Auth, profile, preferences and notification settings, D-058). In supabase mode the sign-in and those settings come from the database; everything else still uses mock data until parts 3–6.
 
 ## Next up
 
-- [ ] **Backend step 1, parts 2–6** (plan approved 2026-12-15; ARCHITECTURE → "The Supabase layer"): 2. auth (sign up with email confirmation, "Confirm your email first." + resend, reset password page, `useAuth` loading state, stores reset on sign-out), profile, preferences and notification settings, D-031 amended for supabase-js tokens in `localStorage`; 3. courses + course management (Add course, edit/delete with counts, "Add your courses" checklist step); 4. assignments, projects, exams, progress; 5. sessions (+ series, the batch as one Postgres function), tasks, materials metadata; 6. calendar, notifications, conversations, empty-account check of every page, supabase-mode e2e smoke test in CI, hosted-project steps (keys, auth URLs, CSP as HTTP headers), README
+- [ ] **Backend step 1, parts 3–6** (plan approved 2026-12-15; ARCHITECTURE → "The Supabase layer"): 3. courses + course management (Add course, edit/delete with counts, "Add your courses" checklist step); 4. assignments, projects, exams, progress; 5. sessions (+ series, the batch as one Postgres function), tasks, materials metadata; 6. calendar, notifications, conversations, empty-account check of every page, supabase-mode e2e smoke of every page (the auth suite already runs in CI), hosted-project steps (keys, auth URLs, the CSP headers documented in ARCHITECTURE, a check of "Open" on a PDF under the CSP), README
 - [ ] Backend step 2: files (Supabase Storage for uploads and the profile photo) and per-student time zones (the seed and `teaching_week_one` use Asia/Amman for now)
 - [ ] **Google sign-in** (not in backend step 1)
 - [ ] Repeating-session follow-ups (suggestions, not started): "Doesn't repeat" for a whole series (today: delete the following sessions); a series' details could list its occurrences; Plan for me could suggest a weekly series instead of single sessions
@@ -42,6 +42,25 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] Overview height: 1.97 screens at 1440×900 while the "Set up your semester" checklist shows (D-046; it goes away once done or hidden). "Coming up" now only shows when today is free or done (2026-12-15)
 
 ## Done
+
+### 2026-12-15: Backend step 1, part 2 of 6: Supabase Auth, profile, preferences and notification settings (D-058)
+
+- **Auth (supabase mode):**
+  - Sign-up with a confirmation email ("Check your email" + Resend; the same answer for an existing email).
+  - "Confirm your email first." + "Resend confirmation email", only after the right password.
+  - Password reset through the new `/reset-password` (outside both guards; works once).
+  - Email change with confirmation links to both addresses ("Changing to …" in Settings; the profile email can't be written directly, new migration).
+  - An expired-link notice on `/login`. Sign-out for this browser only. Error messages are fixed (`AuthFailure`), never raw.
+- **`useAuth`:** a `loading` state (the guards show nothing until the session is known), `userId`, `passwordRecovery`. `startAuth()` from `main.tsx`.
+- **Shared stores cleared on sign-out** or when another account signs in (`onAccountChange`: `useCurrentStudent`, `useNotifications`); late loads for the old account are ignored.
+- **Services moved:** `studentService` (profile, preferences, checklist, photo; `currentWeek` from `teaching_week_one`) and `notificationSettingsService`. Each service now has an interface, and the build picks one implementation with `IS_SUPABASE`. Mock bundles contain no supabase-js or Supabase service code (`bySource()` kept both; replaced).
+- **D-031 amended by D-058:** supabase-js tokens in localStorage, with a strict CSP and other headers. The exact headers for the hosting are in ARCHITECTURE; `vite preview` sends them, so every e2e test runs under the CSP.
+- **Mock mode unchanged** (same flag, same flows).
+- **Tests** (`npm test`: 367 unit + 149 e2e, all green under the CSP):
+  - unit 353 → 367: the auth store, link errors, Auth error mapping, the security headers and that the docs list them exactly, the new-password form;
+  - integration 82 → 93: the services through the app's client; the demo student equals the mock; "confirm" only after the right password; a repeated sign-up reveals nothing;
+  - new `npm run test:e2e:supabase`, 7 tests: the email flows through the local inbox, the store reset across two accounts, settings surviving a reload. It runs in CI's database job.
+- **Config:** the auth redirect URLs are now `/**` patterns for the dev, preview and both e2e ports.
 
 ### 2026-12-15: Backend step 1, part 1 of 6: the database, RLS, the seed and the data-source switch (D-053 to D-057)
 
@@ -79,7 +98,7 @@ Update this file after completing each major task. Newest entries at the top of 
   | Course Details 1024 | 139, 179, 178 | 119, 159, 158 |
   | Course Details 375 | 99, 123, 122 | 99, 123, 102 |
 - **Lighter demo week:** neither change alone got "Plan for me → This week" to 1–2 shortfalls (4 h target only: 7 suggestions, 4 short; removing sessions only: at best 8 and 3), so both: `dailyStudyHours` 4 and three planned sessions removed (ss-05 Wed, ss-07 Thu, ss-12 Sun; Thursday is now free). This week: **10 suggestions, 2 items short (about 5.5 h)**, neither due within 2 days; "Allow longer days (up to 6 h)" → 17 suggestions, 1 short; "Also use afternoons" → 19, everything fits. The week has 10 sessions, 12.5 h.
-- **Tests:**
+- **Tests** (`npm test`: 367 unit + 149 e2e, all green under the CSP):
   - **Unit 335** (+4: the "Due soon" summary rule; "Coming up" for a busy, free and finished day; the mock plan re-pinned for every horizon and the This week fix chain).
   - **E2E 149:** the planner, Overview, Plan for me and planner-extras specs follow the new mock week (today's session is now MATH250 Homework 7 at 20:00; the class-drop test uses the CS301 lecture; the phone agenda shows "A free Thursday"). The Overview plan test checks that "Coming up" appears once today is done. The checklist test is `test.slow()` (it took 29.5 s of 30).
   - The amber "due within 2 days" shortfall line is no longer reached by the mock data in e2e; its urgency stays covered by the unit tests.
@@ -106,7 +125,7 @@ Update this file after completing each major task. Newest entries at the top of 
   - **New search group "Study sessions"**, after Assignments & exams: the next 4 weeks and the past 2, one row per series with "· Repeats".
 - **Inter is self-hosted (D-052):** the latin and latin-ext variable woff2 files with `OFL.txt` are in `public/fonts/`. The Google Fonts links are gone, and the e2e fixture now blocks every outside request.
 - **Moved:** `ToggleChip` from `features/settings` to `components/ui` (the planner uses it too).
-- **Tests:**
+- **Tests** (`npm test`: 367 unit + 149 e2e, all green under the CSP):
   - **Unit:** series expansion, the texts, overlaps, this/following/all edits and deletes, the detached rule (edit "All" after moving one; delete "following" after editing one), scope notes, series ids, Plan for me with a series, deep-link parsing, and search entries and order.
   - **E2E:** `planner-extras.spec.ts`:
     - create a series → edit "This and following" → delete "All" with Undo (@smoke);
@@ -160,7 +179,7 @@ A browser review of "Plan for me" (mock data, This week, 1188×593) found three 
 - **Tests:** `tests/unit/lib/studyPlan.test.ts`, `tests/unit/lib/studyPlanMock.test.ts`, `tests/e2e/plan-for-me.spec.ts`.
 - **Docs:** DECISIONS (D-043 and D-045 amended, D-047 new), ARCHITECTURE, DESIGN_SYSTEM.
 
-- **Tests:**
+- **Tests** (`npm test`: 367 unit + 149 e2e, all green under the CSP):
   - `npm run lint` clean.
   - `npm run build` passes with no size warning (largest chunk 369 kB; StudyPlannerPage 80 kB).
   - **Unit 299** (+9): the new study times inside the default view; opt-in longer days; the fixes measured by planning again (best per kind, at most two, ties in the order of the day); no "Also study on …" when every day is a study day; the best extra study day; the one-line items and the summary sentence; nothing outside 08:00–22:00; the mock chain for This week (default → longer days → afternoons) pinned; the mock invariants now check the daily target without the stretch.
@@ -193,7 +212,7 @@ A browser review of "Plan for me" (mock data, This week, 1188×593) found three 
   - **Next 2 weeks:** "3 exams, 7 assignments, 2 projects, about 53 h", plus 2 more shortfalls (CS315 midterm 2.5 h, CS301 Problem Set 5 4 h).
   - **Until exams:** "5 exams, 7 assignments, 3 projects, about 88.5 h". CS301 and CS315 finals have no date until the semester calendar is imported. With the sample calendar their vague "Final exams" period is planned for its start ("Final exams start ~1 Jan (dates TBA); covers all weeks").
   - The shortfalls come from the mock week already holding 2–3 h of sessions most days.
-- **Tests:**
+- **Tests** (`npm test`: 367 unit + 149 e2e, all green under the CSP):
   - `npm run lint` clean.
   - `npm run build` passes with no size warning (largest chunk 369 kB; StudyPlannerPage 77 kB).
   - **Unit 290** (+34, in `studyPlan.test.ts` and `studyPlanMock.test.ts`): coverage defaults and overrides, review factors, the final review, task defaults and project milestones, readiness, free slots (classes, sessions, the 15 min gap, holidays), the daily target and the "Longer day" stretch, spreading, no same material twice a day, course alternation, deterministic ids, shortfalls and urgency, the final counting time studied before the midterm; the pinned mock summaries per horizon and the plan invariants.
@@ -218,7 +237,7 @@ A browser review of "Plan for me" (mock data, This week, 1188×593) found three 
   - **Course Details card:** unchanged at 1440. The estimate sits on the second line; at 1188 and 375 the narrow card wraps it (+16px on 3 rows).
 - Checked in light and dark at 1440×900, 1188×593 and 375×812 (screenshots: list, details, inline edit, Course Details, planner, Add to Study Planner).
 - **Found and fixed while testing:** re-estimating a Moodle material (no file in the demo) at first fell back to the file size and changed its time. It now keeps the length and structure found before.
-- **Tests:**
+- **Tests** (`npm test`: 367 unit + 149 e2e, all green under the CSP):
   - `npm run lint` clean.
   - `npm run build` passes with no size warning (largest chunk 365 kB).
   - **Unit 256** (+51): estimate formula, tables, levels, keywords, bands, the pinned mock distribution, override precedence, the planner default rule, split and time texts, workload; document lengths on 9 fixture files; the demo `analyzeMaterial` (PDF/.pptx/.docx, fallback, kept Moodle length, notes, links, abort); the estimate form; planner items.

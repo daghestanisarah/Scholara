@@ -13,6 +13,7 @@ import { ROUTES } from './paths'
  * Application route tree.
  * RootLayout → RequireAuth + AppLayout (sidebar + top bar) → pages: signed out → /login?redirect=… (D-031).
  * RootLayout → RedirectIfSignedIn → sign-in pages (no app shell): signed in → the redirect page or Overview.
+ * RootLayout → /reset-password: outside both guards, because a reset link signs the student in (D-058).
  * Unknown URLs show NotFoundPage (the error element) whether signed in or not.
  *
  * Code splitting (D-035): pages other than the Overview load on demand (`lazy`, see lazyPages.ts).
@@ -65,6 +66,11 @@ export const router = createBrowserRouter([
             ],
           },
         ],
+      },
+      {
+        element: <Outlet />,
+        hydrateFallbackElement: <PageLoading />,
+        children: [{ path: ROUTES.RESET_PASSWORD, lazy: lazyPage(ROUTES.RESET_PASSWORD) }],
       },
     ],
   },

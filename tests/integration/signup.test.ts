@@ -44,6 +44,20 @@ it('refuses to sign in before the email is confirmed', async () => {
   expect(error?.code).toBe('email_not_confirmed')
 })
 
+it('says "confirm your email" only after the right password (D-058)', async () => {
+  const { error } = await anonClient().auth.signInWithPassword({ email, password: `${password}-wrong` })
+  expect(error?.code).toBe('invalid_credentials')
+  // An unknown email gets the same answer as a wrong password
+  const unknown = await anonClient().auth.signInWithPassword({ email: uniqueEmail('nobody'), password })
+  expect(unknown.error?.code).toBe('invalid_credentials')
+})
+
+it('signing up again with the same email reveals nothing (no error, no session)', async () => {
+  const { data, error } = await anonClient().auth.signUp({ email, password: `pw-${randomUUID()}` })
+  expect(error).toBeNull()
+  expect(data.session).toBeNull()
+})
+
 it('signs in once confirmed, and the student reads only their own profile', async () => {
   await adminClient().auth.admin.updateUserById(userId ?? '', { email_confirm: true })
   const db = anonClient()

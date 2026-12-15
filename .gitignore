@@ -9,6 +9,7 @@ lerna-debug.log*
 
 node_modules
 dist
+dist-supabase
 dist-ssr
 *.local
 
@@ -25,6 +26,8 @@ dist-ssr
 
 # Test output (Playwright, Vitest JSON reports)
 test-results
+test-results-supabase
 playwright-report
+playwright-report-supabase
 blob-report
 .vitest

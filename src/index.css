@@ -4,6 +4,8 @@
 @source not '../tests';
 @source not '../playwright.config.ts';
 @source not '../vitest.config.ts';
+@source not '../playwright.supabase.config.ts';
+@source not '../vitest.integration.config.ts';
 
 /*
  * Inter, self-hosted (D-052): the variable font (weights 400–700) in its latin and latin-ext subsets,

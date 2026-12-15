@@ -51,9 +51,11 @@ export function useSettingsData() {
     setAttempt((value) => value + 1)
   }, [])
 
+  /** Publishes the saved student and returns it (e.g. for the profile form's new saved values). */
   const saveStudent = useCallback((student: Student) => {
     setData((current) => current && { ...current, student })
     setCurrentStudent(student)
+    return student
   }, [])
 
   const saveProfile = useCallback(

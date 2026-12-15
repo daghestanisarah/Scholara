@@ -5,17 +5,23 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { AUTH_MAX_LENGTH, validateResetEmail } from '@/features/auth/authForm'
 import { AuthLayout } from '@/features/auth/AuthLayout'
-import { AUTH_LINK_CLASS } from '@/features/auth/authStyles'
+import { AUTH_ERROR_CLASS, AUTH_LINK_CLASS } from '@/features/auth/authStyles'
 import { useFirstInvalidFocus } from '@/features/auth/useFirstInvalidFocus'
-import { requestPasswordReset } from '@/services/authService'
+import { isAuthFailure, requestPasswordReset, SENDS_EMAILS } from '@/services/authService'
 import { ROUTES } from '@/routes/paths'
 
-/** Forgot password (mock): the same confirmation for every email, so nobody can test which accounts exist. */
+/**
+ * Forgot password: the same confirmation for every email, so nobody can test which accounts exist.
+ * Supabase mode emails a link to /reset-password; the mock sends nothing. Only a rate limit or a
+ * connection problem shows an error.
+ */
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
   const [submitted, setSubmitted] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [sent, setSent] = useState(false)
+  const [formError, setFormError] = useState<string | null>(null)
+  const errorRef = useRef<HTMLParagraphElement>(null)
   const formRef = useRef<HTMLFormElement>(null)
   const focusFirstInvalid = useFirstInvalidFocus(formRef)
   const confirmationRef = useRef<HTMLDivElement>(null)
@@ -31,7 +37,15 @@ export default function ForgotPasswordPage() {
       return
     }
     setSubmitting(true)
-    await requestPasswordReset(email.trim())
+    setFormError(null)
+    try {
+      await requestPasswordReset(email.trim())
+    } catch (caught) {
+      setSubmitting(false)
+      setFormError(isAuthFailure(caught) ? caught.message : 'The email couldn’t be sent. Try again.')
+      requestAnimationFrame(() => errorRef.current?.focus())
+      return
+    }
     setSent(true)
     requestAnimationFrame(() => confirmationRef.current?.focus())
   }
@@ -46,10 +60,17 @@ export default function ForgotPasswordPage() {
         <div ref={confirmationRef} tabIndex={-1} role="status" className="text-center focus:outline-none">
           <MailCheck aria-hidden="true" className="mx-auto size-10 text-primary-600" />
           <p className="mt-3 text-sm text-ink">If an account exists for that email, we’ve sent a reset link.</p>
-          <p className="mt-1 text-xs text-ink-muted">Demo: no email is sent.</p>
+          <p className="mt-1 text-xs text-ink-muted">
+            {!SENDS_EMAILS ? 'Demo: no email is sent.' : 'The link works once and expires after an hour.'}
+          </p>
         </div>
       ) : (
         <form ref={formRef} method="post" noValidate onSubmit={handleSubmit} className="space-y-4">
+          {formError && (
+            <p ref={errorRef} role="alert" tabIndex={-1} className={AUTH_ERROR_CLASS}>
+              {formError}
+            </p>
+          )}
           <Input
             label="Email"
             type="email"

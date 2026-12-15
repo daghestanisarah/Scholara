@@ -1,11 +1,9 @@
 import { mockStudent } from '@/data/mock/student'
+import { avatarProblem, studyPreferencesProblem } from '@/lib/student'
 import type { AcademicYear, SemesterSetup, Student, StudyPreferences } from '@/types'
+import { IS_SUPABASE } from './dataSource'
 import { mockResponse } from './mockApi'
-
-/** The signed-in student (mock: always the same fictional profile). */
-export function getCurrentStudent(): Promise<Student> {
-  return mockResponse(mockStudent)
-}
+import { supabaseStudentService } from './supabase/studentService'
 
 /** Profile details the student enters in Settings (Moodle may fill them in later). */
 export interface StudentProfilePatch {
@@ -22,52 +20,72 @@ export interface StudentProfilePatch {
   semester: string
 }
 
-/**
- * Saves the student's profile. The caller validates; values are trimmed here too.
- * Mock: changes the in-memory student, so it lasts until reload. Later: a PATCH request.
- */
-export function updateStudentProfile(patch: StudentProfilePatch): Promise<Student> {
-  const { preferredName, academicYear, ...text } = patch
-  for (const [key, value] of Object.entries(text) as [keyof typeof text, string][]) mockStudent[key] = value.trim()
-  mockStudent.academicYear = academicYear
-  if (preferredName.trim()) mockStudent.preferredName = preferredName.trim()
-  else delete mockStudent.preferredName
-  return mockResponse(mockStudent)
+/** The student functions; each data source implements all of them (D-053). */
+export interface StudentService {
+  /** The signed-in student. */
+  getCurrentStudent(): Promise<Student>
+  /**
+   * Saves the student's profile. The caller validates; values are trimmed here too.
+   * Supabase: a changed email only changes once the student opens the confirmation links
+   * (`pendingEmail` until then, D-058).
+   */
+  updateStudentProfile(patch: StudentProfilePatch): Promise<Student>
+  /** Saves the study preferences the schedule uses (and ticks the checklist's preferences step). */
+  updateStudyPreferences(preferences: StudyPreferences): Promise<Student>
+  /** Records a step of the "Set up your semester" checklist (D-046): "Looks good", an accepted suggestion, or "Hide". */
+  updateSemesterSetup(changes: SemesterSetup): Promise<Student>
+  /** Saves a profile photo (a small square image as a data URL, made in the browser by `cropToSquareDataUrl`). */
+  updateStudentAvatar(dataUrl: string): Promise<Student>
+  /** Removes the profile photo (the initials are shown again). */
+  removeStudentAvatar(): Promise<Student>
 }
 
-/** Saves the study preferences the schedule uses. Mock: in memory. Later: a PUT request. */
-export function updateStudyPreferences(preferences: StudyPreferences): Promise<Student> {
-  if (preferences.preferredStudyTimes.length === 0 || preferences.studyDays.length === 0) {
-    return Promise.reject(new Error('Choose at least one study time and one study day'))
-  }
-  mockStudent.preferences = structuredClone(preferences)
-  mockStudent.setup = { ...mockStudent.setup, preferencesChecked: true }
-  return mockResponse(mockStudent)
+/** Mock: one fictional profile, changed in memory until reload. */
+const mockStudentService: StudentService = {
+  getCurrentStudent() {
+    return mockResponse(mockStudent)
+  },
+
+  updateStudentProfile(patch) {
+    const { preferredName, academicYear, ...text } = patch
+    for (const [key, value] of Object.entries(text) as [keyof typeof text, string][]) mockStudent[key] = value.trim()
+    mockStudent.academicYear = academicYear
+    if (preferredName.trim()) mockStudent.preferredName = preferredName.trim()
+    else delete mockStudent.preferredName
+    return mockResponse(mockStudent)
+  },
+
+  updateStudyPreferences(preferences) {
+    const problem = studyPreferencesProblem(preferences)
+    if (problem) return Promise.reject(problem)
+    mockStudent.preferences = structuredClone(preferences)
+    mockStudent.setup = { ...mockStudent.setup, preferencesChecked: true }
+    return mockResponse(mockStudent)
+  },
+
+  updateSemesterSetup(changes) {
+    mockStudent.setup = { ...mockStudent.setup, ...changes }
+    return mockResponse(mockStudent)
+  },
+
+  updateStudentAvatar(dataUrl) {
+    const problem = avatarProblem(dataUrl)
+    if (problem) return Promise.reject(problem)
+    mockStudent.avatarUrl = dataUrl
+    return mockResponse(mockStudent)
+  },
+
+  removeStudentAvatar() {
+    delete mockStudent.avatarUrl
+    return mockResponse(mockStudent)
+  },
 }
 
-/**
- * Records a step of the "Set up your semester" checklist (D-046): "Looks good", an accepted
- * suggestion, or "Hide". Mock: in memory. Later: a PATCH request.
- */
-export function updateSemesterSetup(changes: SemesterSetup): Promise<Student> {
-  mockStudent.setup = { ...mockStudent.setup, ...changes }
-  return mockResponse(mockStudent)
-}
-
-/**
- * Saves a profile photo (a small square image as a data URL, made in the browser by
- * `cropToSquareDataUrl`). Mock: in memory until reload. Later: an upload to the backend.
- */
-export function updateStudentAvatar(dataUrl: string): Promise<Student> {
-  if (!/^data:image\/(webp|jpeg|png);base64,/.test(dataUrl)) {
-    return Promise.reject(new Error('The photo must be a WebP, JPEG or PNG image'))
-  }
-  mockStudent.avatarUrl = dataUrl
-  return mockResponse(mockStudent)
-}
-
-/** Removes the profile photo (the initials are shown again). Mock: in memory. */
-export function removeStudentAvatar(): Promise<Student> {
-  delete mockStudent.avatarUrl
-  return mockResponse(mockStudent)
-}
+export const {
+  getCurrentStudent,
+  updateStudentProfile,
+  updateStudyPreferences,
+  updateSemesterSetup,
+  updateStudentAvatar,
+  removeStudentAvatar,
+}: StudentService = IS_SUPABASE ? supabaseStudentService : mockStudentService

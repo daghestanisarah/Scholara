@@ -24,6 +24,7 @@ import { useToast } from '@/hooks/useToast'
 import { pluralize } from '@/lib/academics'
 import { THEME_OPTIONS } from '@/lib/theme'
 import { NAV } from '@/routes/navigation'
+import { isAuthFailure } from '@/services/authErrors'
 import type { NotificationSettingsPatch } from '@/services/notificationSettingsService'
 
 /**
@@ -145,10 +146,16 @@ export default function SettingsPage() {
             }}
             onSave={async (patch) => {
               try {
-                await saveProfile(patch)
-                saved('Saved your profile.')
+                const student = await saveProfile(patch)
+                const emailWaits = student.pendingEmail !== undefined && student.email !== patch.email.trim()
+                saved(
+                  emailWaits
+                    ? 'Saved your profile. Your email changes once you open the links we sent to both addresses.'
+                    : 'Saved your profile.',
+                )
+                return student
               } catch (caught) {
-                failed('Your profile could not be saved. Please try again.')
+                failed(isAuthFailure(caught) ? caught.message : 'Your profile could not be saved. Please try again.')
                 throw caught
               }
             }}

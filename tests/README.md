@@ -12,7 +12,10 @@ tests/
 │   ├── factories.ts  # Builders for sessions, assignments, exams, courses…
 │   ├── lib/          # One file per lib module
 │   ├── features/     # Feature logic: Overview selectors, search index, planner time and items, forms
-│   ├── services/     # The demo AI estimate (aiService.analyzeMaterial), which has no UI of its own
+│   ├── hooks/        # The auth store (account-change resets, password-recovery flag)
+│   ├── scripts/      # The security headers (and that ARCHITECTURE.md lists them exactly)
+│   ├── seed/         # The generated seed is fresh; its date rules
+│   ├── services/     # The demo AI estimate; Supabase row mapping and Auth error mapping
 │   └── fixtures/     # Tiny hand-made files for the document tests (PDFs incl. a compressed object stream, .pptx, .docx)
 └── e2e/              # Playwright: real browser flows against the production build
     ├── support/
@@ -21,6 +24,8 @@ tests/
     │   └── calendar.ts  # importSampleCalendar (the PDF demo), calendar test files
     ├── files/        # Files for upload tests: calendars (.pdf, .ics, .txt, a renamed file), lecture-12.pdf (12 pages)
     └── *.spec.ts     # One file per area (auth, deep-links, settings, planner, overview, calendar, …)
+integration/          # Vitest against the local Supabase stack (see below)
+e2e-supabase/         # Playwright against a supabase build and the local stack (see below)
 ```
 
 ## Running
@@ -76,9 +81,14 @@ Useful options: `npx playwright test tests/e2e/planner.spec.ts`, `-g "Undo"` (by
 - `schema.test.ts`: RLS on, four own-rows policies and an owner column on every table; no rights for the anonymous role.
 - `signup.test.ts`, `rules.test.ts`: the signup trigger, email confirmation, D-030, deletes and links, session status, conversation activity.
 - `seed.test.ts`: reloads the demo seeded at the frozen NOW (`set scholara.seed_now`) and compares every value with the mock data at NOW, then reloads it at the real now.
+- `services.test.ts`: the Supabase implementations of the student and notification-settings services, through the app's own client (`vi.stubEnv` gives it the local URL and public key).
 
 The frozen-date rule applies: times are built from `NOW` (`tests/now.ts`), and session status is worked out with `NOW` passed in.
 
+## Supabase-mode e2e tests
+
+`tests/e2e-supabase/` (`npm run test:e2e:supabase`, after `npm run db:start`) builds the app in supabase mode into `dist-supabase/`, serves it on port 4318 with the security headers, and drives the auth flows against the local stack. Emails (confirmation, reset, email change) are read from the stack's Mailpit inbox (`emailsTo`, `authLink` in `support.ts`). Exception to the frozen-date rule: these tests use the **real time**, because Supabase Auth checks token times against its own clock; they don't assert anything date-dependent. One worker, since the flows share the inbox and the auth rate limits.
+
 ## CI
 
-`.github/workflows/test.yml` runs on every push to `main`: `npm ci`, Playwright's Chromium, `npm run lint`, `npm run test:unit` and `npm run test:smoke`. The HTML report is uploaded as an artifact when something fails. A second job (`database`) starts the local Supabase stack on the runner (no secrets), checks that `database.types.ts` matches the migrations and runs `npm run test:integration`.
+`.github/workflows/test.yml` runs on every push to `main`: `npm ci`, Playwright's Chromium, `npm run lint`, `npm run test:unit` and `npm run test:smoke`. The HTML report is uploaded as an artifact when something fails. A second job (`database`) starts the local Supabase stack on the runner (no secrets), checks that `database.types.ts` matches the migrations and runs `npm run test:integration` and `npm run test:e2e:supabase`.

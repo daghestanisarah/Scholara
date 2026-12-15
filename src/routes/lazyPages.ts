@@ -26,6 +26,7 @@ const PAGE_IMPORTS = {
   [ROUTES.LOGIN]: () => import('@/pages/LoginPage'),
   [ROUTES.SIGNUP]: () => import('@/pages/SignupPage'),
   [ROUTES.FORGOT_PASSWORD]: () => import('@/pages/ForgotPasswordPage'),
+  [ROUTES.RESET_PASSWORD]: () => import('@/pages/ResetPasswordPage'),
 } satisfies Record<string, () => Promise<PageModule>>
 
 export type LazyPagePath = keyof typeof PAGE_IMPORTS

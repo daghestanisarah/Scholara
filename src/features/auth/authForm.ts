@@ -1,4 +1,4 @@
-/** Validation for the sign-in, sign-up and forgot-password forms (pure, no React). */
+/** Validation for the sign-in, sign-up, forgot-password and reset-password forms (pure, no React). */
 import { EMAIL_MAX_LENGTH, EMAIL_PATTERN, NAME_MAX_LENGTH } from '@/lib/validation'
 import { MIN_PASSWORD_LENGTH } from '@/services/authService'
 
@@ -62,16 +62,25 @@ export interface SignUpValues {
 }
 export type SignUpErrors = Partial<Record<keyof SignUpValues, string>>
 
+/** A new password and its repeat (sign-up and reset-password). */
+function newPasswordErrors({ password, confirmPassword }: { password: string; confirmPassword: string }) {
+  const missing = missingPasswordRules(password)
+  return {
+    password: !password
+      ? 'Create a password.'
+      : missing.length > 0
+        ? `Your password needs ${listText(missing)}.`
+        : undefined,
+    confirmPassword: !confirmPassword
+      ? 'Enter your password again.'
+      : confirmPassword !== password
+        ? 'The passwords don’t match.'
+        : undefined,
+  }
+}
+
 export function validateSignUp(values: SignUpValues): SignUpErrors {
-  const missing = missingPasswordRules(values.password)
-  let password: string | undefined
-  if (!values.password) password = 'Create a password.'
-  else if (missing.length > 0) password = `Your password needs ${listText(missing)}.`
-
-  let confirmPassword: string | undefined
-  if (!values.confirmPassword) confirmPassword = 'Enter your password again.'
-  else if (values.confirmPassword !== values.password) confirmPassword = 'The passwords don’t match.'
-
+  const { password, confirmPassword } = newPasswordErrors(values)
   return compact<keyof SignUpValues>({
     firstName: values.firstName.trim() ? undefined : 'Enter your first name.',
     lastName: values.lastName.trim() ? undefined : 'Enter your last name.',
@@ -80,6 +89,17 @@ export function validateSignUp(values: SignUpValues): SignUpErrors {
     confirmPassword,
     acceptedTerms: values.acceptedTerms ? undefined : 'Agree to the Terms and Privacy Policy to create an account.',
   })
+}
+
+export interface NewPasswordValues {
+  password: string
+  confirmPassword: string
+}
+export type NewPasswordErrors = Partial<Record<keyof NewPasswordValues, string>>
+
+/** The reset-password form: the same rules as on sign-up. */
+export function validateNewPassword(values: NewPasswordValues): NewPasswordErrors {
+  return compact<keyof NewPasswordValues>(newPasswordErrors(values))
 }
 
 export function validateResetEmail(email: string): { email?: string } {

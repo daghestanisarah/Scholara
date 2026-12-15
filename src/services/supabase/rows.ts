@@ -3,12 +3,33 @@
  * step 2 on) return exactly what the mock services return: absent optional fields, not nulls, and
  * times as `toISOString()` strings.
  */
-import type { DateOnlyString, ID, ISODateString, RelatedItem, StudySession, StudySessionStatus, Weekday } from '@/types'
+import { parseDateOnly, teachingWeekNumber } from '@/lib/academicCalendar'
+import type {
+  AcademicYear,
+  Complexity,
+  DateOnlyString,
+  ID,
+  ISODateString,
+  NotificationSettings,
+  NotificationType,
+  RelatedItem,
+  SemesterSetup,
+  Student,
+  StudyPreferences,
+  StudySession,
+  StudySessionStatus,
+  StudyTimeOfDay,
+  Weekday,
+} from '@/types'
 import type { Database } from './database.types'
 
 type Tables = Database['public']['Tables']
 export type StudySessionRow = Tables['study_sessions']['Row']
 export type SessionSeriesRow = Tables['session_series']['Row']
+export type ProfileRow = Tables['profiles']['Row']
+export type PreferencesRow = Tables['preferences']['Row']
+export type ProfileUpdate = Tables['profiles']['Update']
+export type PreferencesUpdate = Tables['preferences']['Update']
 
 /** A database time as the app writes it (`toISOString()`). */
 export function isoTime(value: string): ISODateString {
@@ -83,4 +104,118 @@ export function toStudySession(row: StudySessionRow, series: SessionSeriesRow | 
   }
   if (row.detached) session.detached = true
   return session
+}
+
+// ── Student, preferences and notification settings (part 2) ──────────────
+
+/** "3" → 3, "postgraduate" stays. */
+export function toAcademicYear(value: string): AcademicYear {
+  return value === 'postgraduate' ? value : (Number(value) as AcademicYear)
+}
+
+/**
+ * The signed-in student from their profile and preferences rows. `currentWeek` is worked out from
+ * `teaching_week_one` (at least 1); `pendingEmail` is a new email waiting for its confirmation link.
+ */
+export function toStudent(
+  profile: ProfileRow,
+  preferences: PreferencesRow,
+  extra: { courseIds: ID[]; pendingEmail?: string | null; now: Date },
+): Student {
+  const student: Student = {
+    id: profile.user_id,
+    firstName: profile.first_name,
+    lastName: profile.last_name,
+    email: profile.email,
+    studentNumber: profile.student_number,
+    university: profile.university,
+    faculty: profile.faculty,
+    major: profile.major,
+    academicYear: toAcademicYear(profile.academic_year),
+    semester: profile.semester,
+    currentWeek: Math.max(1, teachingWeekNumber(extra.now, parseDateOnly(profile.teaching_week_one as DateOnlyString))),
+    enrolledCourseIds: extra.courseIds,
+    preferences: toStudyPreferences(preferences),
+    setup: {
+      preferencesChecked: preferences.preferences_checked,
+      planAccepted: preferences.plan_accepted,
+      checklistHidden: preferences.checklist_hidden,
+    },
+  }
+  if (profile.preferred_name) student.preferredName = profile.preferred_name
+  if (profile.avatar_url) student.avatarUrl = profile.avatar_url
+  if (extra.pendingEmail && extra.pendingEmail.toLowerCase() !== profile.email.toLowerCase()) student.pendingEmail = extra.pendingEmail
+  return student
+}
+
+export function toStudyPreferences(row: PreferencesRow): StudyPreferences {
+  return {
+    dailyStudyHours: Number(row.daily_study_hours),
+    preferredStudyTimes: row.preferred_study_times as StudyTimeOfDay[],
+    maxSessionMinutes: row.max_session_minutes,
+    studyDays: row.study_days as Weekday[],
+  }
+}
+
+export function studyPreferencesToRow(preferences: StudyPreferences): PreferencesUpdate {
+  return {
+    daily_study_hours: preferences.dailyStudyHours,
+    preferred_study_times: [...preferences.preferredStudyTimes],
+    max_session_minutes: preferences.maxSessionMinutes,
+    study_days: [...preferences.studyDays],
+  }
+}
+
+/** Only the steps given change; the others keep their stored value. */
+export function semesterSetupToRow(setup: SemesterSetup): PreferencesUpdate {
+  const row: PreferencesUpdate = {}
+  if (setup.preferencesChecked !== undefined) row.preferences_checked = setup.preferencesChecked
+  if (setup.planAccepted !== undefined) row.plan_accepted = setup.planAccepted
+  if (setup.checklistHidden !== undefined) row.checklist_hidden = setup.checklistHidden
+  return row
+}
+
+const NOTIFICATION_TYPES = [
+  'deadline_reminder',
+  'overdue',
+  'exam_reminder',
+  'new_material',
+  'grade_posted',
+  'schedule_update',
+  'study_tip',
+] as const satisfies readonly NotificationType[]
+
+const DEFAULT_LEAD_DAYS: Record<Complexity, number> = { low: 2, medium: 4, high: 7 }
+
+function record(value: unknown): Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {}
+}
+
+/**
+ * The notification settings stored in `preferences`. A type missing from the stored object counts
+ * as on (a type added later starts on); overdue alerts are always on (D-026).
+ */
+export function toNotificationSettings(
+  row: Pick<PreferencesRow, 'notification_types' | 'reminder_lead_days' | 'email_reminders'>,
+): NotificationSettings {
+  const types = record(row.notification_types)
+  const lead = record(row.reminder_lead_days)
+  const enabledTypes = Object.fromEntries(
+    NOTIFICATION_TYPES.map((type) => [type, type === 'overdue' || types[type] !== false]),
+  ) as Record<NotificationType, boolean>
+  const reminderLeadDays = Object.fromEntries(
+    (Object.keys(DEFAULT_LEAD_DAYS) as Complexity[]).map((level) => [
+      level,
+      typeof lead[level] === 'number' ? lead[level] : DEFAULT_LEAD_DAYS[level],
+    ]),
+  ) as Record<Complexity, number>
+  return { enabledTypes, reminderLeadDays, emailEnabled: row.email_reminders }
+}
+
+export function notificationSettingsToRow(patch: Partial<NotificationSettings>): PreferencesUpdate {
+  const row: PreferencesUpdate = {}
+  if (patch.enabledTypes) row.notification_types = { ...patch.enabledTypes, overdue: true }
+  if (patch.reminderLeadDays) row.reminder_lead_days = { ...patch.reminderLeadDays }
+  if (patch.emailEnabled !== undefined) row.email_reminders = patch.emailEnabled
+  return row
 }

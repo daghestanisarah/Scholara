@@ -20,6 +20,8 @@ export const ROUTES = {
   LOGIN: '/login',
   SIGNUP: '/signup',
   FORGOT_PASSWORD: '/forgot-password',
+  /** Where a password-reset email's link leads (works signed in or out, D-058). */
+  RESET_PASSWORD: '/reset-password',
 } as const
 
 /** Search parameter /login reads the page to return to after signing in from. */

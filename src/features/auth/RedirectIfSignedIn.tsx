@@ -1,4 +1,5 @@
 import { Navigate, Outlet, useLocation, useSearchParams } from 'react-router-dom'
+import { PageLoading } from '@/components/layout/PageLoading'
 import { useAuth } from '@/hooks/useAuth'
 import { safeRedirectPath } from '@/lib/authRedirect'
 import { REDIRECT_PARAM } from '@/routes/paths'
@@ -14,6 +15,7 @@ export function RedirectIfSignedIn() {
   const { status } = useAuth()
   const [searchParams] = useSearchParams()
   const location = useLocation()
+  if (status === 'loading') return <PageLoading />
   if (status === 'signed_in' && isSignOutState(location.state)) return <SignOutOnArrival />
   if (status === 'signed_in') return <Navigate replace to={safeRedirectPath(searchParams.get(REDIRECT_PARAM))} />
   return <Outlet />

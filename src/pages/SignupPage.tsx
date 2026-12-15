@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Mail } from 'lucide-react'
+import { ArrowLeft, Mail, MailCheck } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import {
@@ -13,10 +13,11 @@ import {
 import { AuthLayout } from '@/features/auth/AuthLayout'
 import { AUTH_ERROR_CLASS, AUTH_LINK_CLASS } from '@/features/auth/authStyles'
 import { PasswordInput } from '@/features/auth/PasswordInput'
+import { ResendConfirmation } from '@/features/auth/ResendConfirmation'
 import { useFirstInvalidFocus } from '@/features/auth/useFirstInvalidFocus'
 import { setCurrentStudent } from '@/hooks/useCurrentStudent'
 import { queueToast } from '@/hooks/useToast'
-import { signUp } from '@/services/authService'
+import { isAuthFailure, signUp } from '@/services/authService'
 import { ROUTES, SETTINGS_ANCHOR, settingsPath } from '@/routes/paths'
 
 const EMPTY: SignUpValues = {
@@ -29,8 +30,11 @@ const EMPTY: SignUpValues = {
 }
 
 /**
- * Create an account (mock, D-031): renames the demo student and signs in. `RedirectIfSignedIn`
- * then opens the Overview, which shows the welcome toast queued here.
+ * Create an account (D-031, D-058).
+ * - mock: renames the demo student and signs in; `RedirectIfSignedIn` then opens the Overview,
+ *   which shows the welcome toast queued here.
+ * - supabase: shows "Check your email" (the link in the email confirms the account and signs in).
+ *   The same screen comes for an email that already has an account, so nothing is revealed.
  */
 export default function SignupPage() {
   const navigate = useNavigate()
@@ -38,6 +42,9 @@ export default function SignupPage() {
   const [submitted, setSubmitted] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
+  /** The email a confirmation link was sent to (supabase mode). */
+  const [confirmEmail, setConfirmEmail] = useState<string | null>(null)
+  const confirmationRef = useRef<HTMLDivElement>(null)
   const formRef = useRef<HTMLFormElement>(null)
   const errorRef = useRef<HTMLParagraphElement>(null)
   const focusFirstInvalid = useFirstInvalidFocus(formRef)
@@ -64,19 +71,51 @@ export default function SignupPage() {
       action: { label: 'Complete your profile', onClick: () => navigate(settingsPath(SETTINGS_ANCHOR.profile)) },
     })
     try {
-      const student = await signUp({
+      const result = await signUp({
         firstName,
         lastName: values.lastName.trim(),
         email: values.email.trim(),
         password: values.password,
       })
-      setCurrentStudent(student) // top bar, profile menu and Settings show the new name
+      if (result.status === 'signed_in') {
+        setCurrentStudent(result.student) // top bar, profile menu and Settings show the new name
+        return
+      }
+      queueToast(null)
+      setSubmitting(false)
+      setValues(EMPTY) // the password isn't kept on screen
+      setConfirmEmail(values.email.trim())
+      requestAnimationFrame(() => confirmationRef.current?.focus())
     } catch (error) {
       queueToast(null)
       setSubmitting(false)
-      setFormError(error instanceof Error ? error.message : 'Your account couldn’t be created. Try again.')
+      setFormError(isAuthFailure(error) ? error.message : 'Your account couldn’t be created. Try again.')
       requestAnimationFrame(() => errorRef.current?.focus())
     }
+  }
+
+  if (confirmEmail) {
+    return (
+      <AuthLayout title="Check your email" heading="Check your email" subtitle="One more step before you can sign in.">
+        <div ref={confirmationRef} tabIndex={-1} role="status" className="text-center focus:outline-none">
+          <MailCheck aria-hidden="true" className="mx-auto size-10 text-primary-600" />
+          <p className="mt-3 text-sm text-ink">
+            We’ve sent a confirmation link to <span className="font-medium break-all">{confirmEmail}</span>. Open it to
+            confirm your account and sign in.
+          </p>
+          <p className="mt-1 text-xs text-ink-muted">Nothing there? Check your spam folder, or send it again.</p>
+        </div>
+        <div className="mt-5">
+          <ResendConfirmation email={confirmEmail} />
+        </div>
+        <p className="mt-6 text-center text-sm">
+          <Link to={ROUTES.LOGIN} className={`${AUTH_LINK_CLASS} inline-flex items-center gap-1`}>
+            <ArrowLeft aria-hidden="true" className="size-4" />
+            Back to sign in
+          </Link>
+        </p>
+      </AuthLayout>
+    )
   }
 
   return (

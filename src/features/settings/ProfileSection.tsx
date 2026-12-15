@@ -20,8 +20,8 @@ import { SettingsSection } from './SettingsSection'
 
 interface ProfileSectionProps {
   student: Student
-  /** Saves; shows its own toast and throws on failure (the form then keeps the changes). */
-  onSave: (patch: StudentProfilePatch) => Promise<void>
+  /** Saves and returns the saved student; shows its own toast and throws on failure (the form then keeps the changes). */
+  onSave: (patch: StudentProfilePatch) => Promise<Student>
   onDirtyChange: (dirty: boolean) => void
   /** The photo saves on its own (not with Save changes). Both show their own toast and throw on failure. */
   onUploadPhoto: (dataUrl: string) => Promise<void>
@@ -56,9 +56,8 @@ export function ProfileSection({ student, onSave, onDirtyChange, onUploadPhoto, 
     }
     setSaving(true)
     try {
-      const patch = toProfilePatch(values)
-      await onSave(patch)
-      setValues({ ...patch, academicYear: String(patch.academicYear) })
+      // The saved values, not the typed ones: a new email may still wait for its confirmation (D-058)
+      setValues(profileToValues(await onSave(toProfilePatch(values))))
       setSubmitted(false)
     } catch {
       // The toast explains it; the typed values stay so nothing is lost
@@ -116,7 +115,13 @@ export function ProfileSection({ student, onSave, onDirtyChange, onUploadPhoto, 
           hint: 'Used in greetings instead of your first name.',
           autoComplete: 'nickname',
         })}
-        {text('email', 'Email', { type: 'email', autoComplete: 'email' })}
+        {text('email', 'Email', {
+          type: 'email',
+          autoComplete: 'email',
+          hint: student.pendingEmail
+            ? `Changing to ${student.pendingEmail}: open the confirmation links we sent to both addresses.`
+            : undefined,
+        })}
         {text('studentNumber', 'Student number')}
         {text('university', 'University', { autoComplete: 'organization' })}
         {text('faculty', 'Faculty')}
