@@ -28,7 +28,7 @@ interface MaterialListProps {
  */
 export function MaterialList({ materials, courseLookup, statusOf, estimates, onOpen, onAddToPlanner }: MaterialListProps) {
   return (
-    // A container: the meta line drops "Added …" when the list is narrow (D-041)
+    // A container: the meta line drops a file's size and "Added …" when the list is narrow (D-041)
     <ul className="@container -my-3 divide-y divide-line">
       {materials.map((material) => {
         const course = courseLookup.get(material.courseId)
@@ -62,10 +62,17 @@ export function MaterialList({ materials, courseLookup, statusOf, estimates, onO
                     <Badge>{MATERIAL_FORMAT_LABEL[format]}</Badge>
                     <span>{MATERIAL_TYPE_LABEL[material.type]}</span>
                     {detail && (
-                      <>
+                      // A file's size hides on a narrow list (phones, 1024px), like "Added"; it stays in the
+                      // details. A link's site name always shows: it says which site opens
+                      <span
+                        className={cn(
+                          'min-w-0 items-center gap-x-2',
+                          material.kind === 'file' ? 'hidden @3xl:inline-flex' : 'inline-flex',
+                        )}
+                      >
                         <span aria-hidden="true">·</span>
                         <span className="max-w-48 truncate tabular-nums">{detail}</span>
-                      </>
+                      </span>
                     )}
                     <span aria-hidden="true">·</span>
                     <StudyEstimateMeta material={material} estimating={estimates[material.id] === 'running'} />

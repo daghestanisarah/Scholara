@@ -226,7 +226,7 @@ Conversation ──context?──▶ Course (+ CourseMaterial)   ChatMessage (em
 
 - `courseId` is the main foreign key. Everything belongs to a course.
 - `relatedTo` is a typed reference `{ type: 'assignment' | 'project' | 'exam' | 'material' | 'task', id }`. A related item always belongs to the same course as the session/notification. The Study Planner treats an item as **scheduled** when at least one session points at it.
-- IDs are readable and prefixed by entity: `course-cs301`, `asg-cs315-2`, `proj-cs340-1`, `exam-cs315-mid`, `ss-07`, `notif-03`, `mat-cs301-w10-slides`, `ms-cs340-1-3` (milestone), `task-cs301-1` (custom study task), `conv-2` (conversation), `msg-5` (chat message).
+- IDs are readable and prefixed by entity: `course-cs301`, `asg-cs315-2`, `proj-cs340-1`, `exam-cs315-mid`, `ss-06`, `notif-03`, `mat-cs301-w10-slides`, `ms-cs340-1-3` (milestone), `task-cs301-1` (custom study task), `conv-2` (conversation), `msg-5` (chat message).
 - `ChatContext` stores **IDs only** (`courseId`, optional `materialId`). The UI resolves them against the loaded courses/materials; a material that was deleted is simply ignored.
 
 ### Derived values (computed, never stored)

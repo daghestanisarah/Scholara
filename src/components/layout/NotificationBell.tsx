@@ -63,7 +63,7 @@ export function NotificationBell({ open, onOpenChange }: NotificationBellProps) 
       {unreadCount > 0 && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute top-2 right-2 size-2 rounded-full bg-danger ring-2 ring-surface"
+          className="pointer-events-none absolute top-2 right-2 size-2 rounded-full bg-primary-600 ring-2 ring-surface"
         />
       )}
 

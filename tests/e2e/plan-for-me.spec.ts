@@ -11,16 +11,16 @@ import { importSampleCalendar } from './support/calendar'
 import { expect, test, type Page } from './support/fixtures'
 
 const WIRESHARK = 'Wireshark Lab: TCP Handshake Analysis'
-/** Today (Wednesday) 17:00–17:30: the only time left before the lab's readiness deadline. */
-const WIRESHARK_LABEL = `Suggested: CS360 ${WIRESHARK}, ${weekdayDayMonth(weekday(2))} 17:00 to 17:30`
+/** Today (Wednesday) 17:00–18:00: the hour the lab still needs, before its readiness deadline. */
+const WIRESHARK_LABEL = `Suggested: CS360 ${WIRESHARK}, ${weekdayDayMonth(weekday(2))} 17:00 to 18:00`
 const WIRESHARK_REASON = `Due ${shortDay(weekday(3))}, 23:59; about 1 h left; aiming to finish a day early`
 
 const reviewPanel = (page: Page) => page.getByRole('complementary').filter({ has: page.getByRole('heading', { name: 'Suggested by Scholara' }) })
 const reviewItems = (page: Page) => reviewPanel(page).getByRole('article')
 const ghostBlocks = (page: Page) => page.getByRole('main').getByRole('button', { name: /^Suggested: / })
 const shortfallSummary = (page: Page) => reviewPanel(page).getByRole('region', { name: 'Not enough time' })
-/** The mock student's days are nearly full at their 3 h target, so this week fits 4 sessions (D-045). */
-const WEEK_COUNT = 4
+/** The light mock week against a 4 h target: this week fits 10 sessions, 2 items still short (D-045). */
+const WEEK_COUNT = 10
 
 /** Opens "Plan for me", checks the summary for the horizon and asks for suggestions. */
 async function suggest(page: Page, horizon: 'This week' | 'Next 2 weeks' | 'Until exams' = 'This week', summary?: string | RegExp) {
@@ -42,10 +42,10 @@ test.describe('review', () => {
     const dialog = page.getByRole('dialog', { name: 'Plan for me' })
     await expect(dialog.getByRole('button', { name: 'This week' })).toHaveAttribute('aria-pressed', 'true')
     await expect(dialog.getByTestId('plan-summary')).toHaveText('5 assignments, about 16.5 h')
-    await expect(dialog).toContainText('5 items need more time than fits (about 14 h).')
+    await expect(dialog).toContainText('2 items need more time than fits (about 5.5 h).')
     await expect(dialog).toContainText('CS301 and CS315 finals have no date yet: import your semester calendar to plan for them.')
     await dialog.getByRole('button', { name: 'Next 2 weeks' }).click()
-    await expect(dialog.getByTestId('plan-summary')).toHaveText('3 exams, 7 assignments, 2 projects, about 53 h')
+    await expect(dialog.getByTestId('plan-summary')).toHaveText('4 exams, 7 assignments, 2 projects, about 55.5 h')
     await dialog.getByRole('button', { name: 'This week' }).click()
     await dialog.getByRole('button', { name: 'Suggest sessions' }).click()
 
@@ -73,10 +73,12 @@ test.describe('review', () => {
     await suggest(page)
     const summary = shortfallSummary(page)
     await expect(summary).toHaveCount(1)
-    await expect(summary).toContainText('5 items need more time than fits (about 14 h). Scholara can use more of your free time.')
-    // Only fixes that help, with how much: the days are full at the target; every day is a study day
-    await expect(summary.getByRole('button', { name: 'Allow longer days (up to 4.5 h)' })).toBeVisible()
-    await expect(summary).toContainText('This covers about 5.5 h')
+    await expect(summary).toContainText('2 items need more time than fits (about 5.5 h). Scholara can use more of your free time.')
+    // Only fixes that help, with how much; every day is a study day
+    await expect(summary.getByRole('button', { name: 'Allow longer days (up to 6 h)' })).toBeVisible()
+    await expect(summary).toContainText('This covers about 3 h')
+    await expect(summary.getByRole('button', { name: 'Also use afternoons' })).toBeVisible()
+    await expect(summary).toContainText('This covers about 45 min')
     await expect(summary).not.toContainText(/Add a study day|Also study on/)
     await expect(summary.getByRole('link', { name: 'Change study preferences' })).toHaveAttribute('href', '/settings#settings-study')
     // Neutral: no amber anywhere until the details are opened
@@ -88,13 +90,12 @@ test.describe('review', () => {
     await expect(lines.first()).toBeHidden()
     await toggle.click()
     await expect(summary.getByRole('button', { name: 'Hide details' })).toHaveAttribute('aria-expanded', 'true')
-    await expect(lines).toHaveCount(5)
-    await expect(lines.first()).toHaveText(`CS360 ${WIRESHARK}: about 30 min short (due within 2 days)`)
-    await expect(lines.nth(2)).toHaveText('MATH250 Homework 7: Eigenvalues and Eigenvectors: about 5 h short')
-    // Amber only on the lines due within 2 days
-    await expect(lines.nth(0)).toHaveClass(/text-warning/)
-    await expect(lines.nth(1)).toHaveClass(/text-warning/)
-    await expect(lines.nth(2)).toHaveClass(/text-ink-muted/)
+    await expect(lines).toHaveCount(2)
+    await expect(lines.nth(0)).toHaveText('MATH250 Homework 7: Eigenvalues and Eigenvectors: about 2.5 h short')
+    await expect(lines.nth(1)).toHaveText('CS340 UML Class and Sequence Diagrams: about 3 h short')
+    // Amber only on lines due within 2 days (unit-tested urgency); neither is, so both stay muted
+    await expect(lines.nth(0)).toHaveClass(/text-ink-muted/)
+    await expect(lines.nth(1)).toHaveClass(/text-ink-muted/)
   })
 
   test('a fix plans again for this plan only: longer days, then afternoons', async ({ page }) => {
@@ -103,20 +104,20 @@ test.describe('review', () => {
     const summary = shortfallSummary(page)
     await expect(reviewPanel(page).getByText('Longer day', { exact: true })).toHaveCount(0)
 
-    await summary.getByRole('button', { name: 'Allow longer days (up to 4.5 h)' }).click()
+    await summary.getByRole('button', { name: 'Allow longer days (up to 6 h)' }).click()
     await expect(page.getByRole('heading', { name: 'Suggested by Scholara' })).toBeFocused()
-    await expect(reviewItems(page)).toHaveCount(11)
+    await expect(reviewItems(page)).toHaveCount(17)
     await expect(reviewPanel(page)).toContainText('This plan allows longer days. Not saved to Settings.')
-    await expect(summary).toContainText('4 items need more time than fits (about 8.5 h).')
-    await expect(reviewPanel(page).getByText('Longer day', { exact: true })).toHaveCount(10)
-    // Now the afternoons help too (the target was the limit before)
-    await expect(summary).toContainText('This covers about 2 h')
+    await expect(summary).toContainText('1 item needs more time than fits (about 2.5 h).')
+    await expect(reviewPanel(page).getByText('Longer day', { exact: true })).toHaveCount(11)
+    // With longer days, the afternoons cover the rest
+    await expect(summary).toContainText('This covers about 2.5 h')
     await summary.getByRole('button', { name: 'Also use afternoons' }).click()
-    await expect(reviewItems(page)).toHaveCount(13)
-    await expect(summary).toContainText('3 items need more time than fits (about 6.5 h).')
+    await expect(reviewItems(page)).toHaveCount(19)
     await expect(reviewPanel(page)).toContainText('This plan also uses afternoons, with longer days. Not saved to Settings.')
-    await expect(summary.getByRole('button', { name: /^Also use|^Allow longer/ })).toHaveCount(0)
-    await expect(ghostBlocks(page)).toHaveCount(13)
+    // Everything fits: the summary of what doesn't fit goes away
+    await expect(summary).toHaveCount(0)
+    await expect(ghostBlocks(page)).toHaveCount(19)
     await expect(page.getByRole('main')).not.toContainText('outside the visible hours')
 
     // Not saved: running Plan for me again starts from the preferences
@@ -169,13 +170,13 @@ test.describe('review', () => {
     await expect(toast(page, `Added ${WEEK_COUNT} sessions to your plan.`)).toBeVisible()
     await expect(reviewPanel(page)).toContainText('All suggestions reviewed')
     await expect(ghostBlocks(page)).toHaveCount(0)
-    // The week's 13 sessions + the 4 accepted
-    await expect(page.getByRole('main').getByRole('button', { name: /^CS\d+: |^MATH250: / })).toHaveCount(17)
+    // The week's 10 sessions + the 10 accepted
+    await expect(page.getByRole('main').getByRole('button', { name: /^CS\d+: |^MATH250: / })).toHaveCount(20)
 
     await toast(page, `Added ${WEEK_COUNT} sessions to your plan.`).getByRole('button', { name: 'Undo' }).click()
     await expect(toast(page, 'Change undone.')).toBeVisible()
     await expect(reviewItems(page)).toHaveCount(WEEK_COUNT)
-    await expect(page.getByRole('main').getByRole('button', { name: /^CS\d+: |^MATH250: / })).toHaveCount(13)
+    await expect(page.getByRole('main').getByRole('button', { name: /^CS\d+: |^MATH250: / })).toHaveCount(10)
   })
 
   test('running it again keeps accepted sessions and replaces the rest', async ({ page }) => {
@@ -277,13 +278,13 @@ test.describe('phone', () => {
   test('the day agenda shows the day’s suggestions with Accept', async ({ page }) => {
     await openPage(page, '/planner')
     await suggest(page)
-    const today = page.getByRole('heading', { level: 3, name: `${weekdayDayMonth(weekday(2))} · 2 sessions, 1 suggested` })
+    const today = page.getByRole('heading', { level: 3, name: `${weekdayDayMonth(weekday(2))} · 1 session, 2 suggested` })
     await expect(today).toBeVisible()
     const agendaItem = page.getByRole('article', { name: WIRESHARK_LABEL }).first()
     await expect(agendaItem).toContainText(WIRESHARK_REASON)
     await agendaItem.getByRole('button', { name: /^Accept: / }).click()
     await expect(toast(page, `Added “${WIRESHARK}” to your plan.`)).toBeVisible()
-    await expect(page.getByRole('heading', { level: 3, name: `${weekdayDayMonth(weekday(2))} · 3 sessions` })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 3, name: `${weekdayDayMonth(weekday(2))} · 2 sessions, 1 suggested` })).toBeVisible()
     await expect(page.getByRole('button', { name: new RegExp(`^CS360: ${WIRESHARK}\\.`) })).toBeVisible()
   })
 })
@@ -314,10 +315,10 @@ test.describe('ghost blocks are readable', () => {
       test('the course code is never cut short and the title follows it', async ({ page }) => {
         await openPage(page, '/planner')
         await suggest(page)
-        // Longer days + afternoons: 13 blocks, some of them short
-        await shortfallSummary(page).getByRole('button', { name: 'Allow longer days (up to 4.5 h)' }).click()
+        // Longer days + afternoons: 19 blocks, some of them short
+        await shortfallSummary(page).getByRole('button', { name: 'Allow longer days (up to 6 h)' }).click()
         await shortfallSummary(page).getByRole('button', { name: 'Also use afternoons' }).click()
-        await expect(ghostBlocks(page)).toHaveCount(13)
+        await expect(ghostBlocks(page)).toHaveCount(19)
         const blocks = await ghostBlocks(page).evaluateAll((buttons) =>
           buttons.map((button) => {
             const code = button.querySelector<HTMLElement>('.font-semibold')
@@ -346,6 +347,7 @@ test.describe('Overview: set up your semester', () => {
   const step = (page: Page, name: string) => card(page).getByRole('listitem').filter({ hasText: name })
 
   test('each step, done or not, and Plan for me from the checklist', async ({ page }) => {
+    test.slow() // a calendar import (reload), a plan and five page changes: about 30 s
     await openPage(page, '/')
     await expect(card(page)).toContainText('1 of 4 done')
     await expect(step(page, 'Semester calendar imported')).toContainText('(not done)')
@@ -381,7 +383,7 @@ test.describe('Overview: set up your semester', () => {
   test('saving the study preferences counts as checked; Hide removes the checklist', async ({ page }) => {
     await openPage(page, '/settings')
     const study = page.getByRole('region', { name: 'Study preferences' })
-    await study.getByRole('spinbutton', { name: 'Daily study target (hours)' }).fill('4')
+    await study.getByRole('spinbutton', { name: 'Daily study target (hours)' }).fill('5')
     await study.getByRole('button', { name: 'Save changes' }).click()
     await expect(toast(page, 'Saved your study preferences.')).toBeVisible()
     await navigateInApp(page, '/')

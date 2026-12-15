@@ -19,10 +19,23 @@ const later = session({ id: 'n2', start: at(2026, 12, 12, 9), end: at(2026, 12, 
 const yesterday = session({ id: 'y1', start: at(2026, 12, 8, 9), end: at(2026, 12, 8, 10), status: 'missed' })
 
 describe('study plan', () => {
-  it('shows today and tops up with the next sessions', () => {
+  it('shows only today while a session is left to do', () => {
     const plan = selectStudyPlan([later, tomorrow, today2, today1, yesterday], now)
     expect(plan.today.map((s) => s.id)).toEqual(['t1', 't2'])
-    expect(plan.comingUp.map((s) => s.id)).toEqual(['n1'])
+    expect(plan.comingUp).toEqual([])
+    // One done, one open: still nothing coming up
+    expect(selectStudyPlan([later, tomorrow, today2, { ...today1, status: 'completed' }], now).comingUp).toEqual([])
+  })
+  it('shows what is coming up on a free day', () => {
+    const plan = selectStudyPlan([later, tomorrow, yesterday], now)
+    expect(plan.today).toEqual([])
+    expect(plan.comingUp.map((s) => s.id)).toEqual(['n1', 'n2'])
+  })
+  it('tops up once all of today is done (at least one next session)', () => {
+    const done = [today1, today2].map((s) => ({ ...s, status: 'completed' as const }))
+    expect(selectStudyPlan([later, tomorrow, ...done], now).comingUp.map((s) => s.id)).toEqual(['n1'])
+    const extra = [3, 4].map((h) => session({ id: `d${h}`, start: at(2026, 12, 9, 15 + h), end: at(2026, 12, 9, 16 + h), status: 'completed' }))
+    expect(selectStudyPlan([later, tomorrow, ...done, ...extra], now).comingUp.map((s) => s.id)).toEqual(['n1'])
   })
   it('needs no top-up when today is full', () => {
     const extra = [3, 4, 5].map((h) => session({ id: `x${h}`, start: at(2026, 12, 9, 15 + h), end: at(2026, 12, 9, 16 + h) }))

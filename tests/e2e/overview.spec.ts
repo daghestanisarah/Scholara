@@ -16,7 +16,7 @@ test('greeting, date and calm subtitle @smoke', async ({ page }) => {
   await openPage(page, '/')
   await expect(pageHeading(page)).toHaveText('Good morning, Lina')
   await expect(page.getByText(fullDate, { exact: true })).toBeVisible()
-  await expect(page.getByText('Two study sessions today, about 2.5 hours. One thing needs your attention.')).toBeVisible()
+  await expect(page.getByText('One study session today, about 1 hour. One thing needs your attention.')).toBeVisible()
   // Colour budget: nothing red on the Overview
   await expect(page.getByRole('main').locator('.text-danger')).toHaveCount(0)
 })
@@ -49,18 +49,24 @@ test('this week: one link per day to the planner, today marked', async ({ page }
     await expect(days.nth(i)).toHaveAttribute('href', '/planner')
   }
   await expect(days.nth(1)).toHaveAccessibleName(/1 hour missed\. Due: CS315 SQL Lab: Joins and Subqueries\.$/)
-  await expect(page.getByText('4 of 17 h studied')).toBeVisible()
+  await expect(page.getByText('4 of 12.5 h studied')).toBeVisible()
   await days.nth(2).focus()
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/\/planner$/)
 })
 
-test('today’s plan: tick a session, and the subtitle follows', async ({ page }) => {
+test('today’s plan: tick a session, the subtitle follows, then Coming up appears', async ({ page }) => {
   await openPage(page, '/')
-  await expect(page.getByText('0 of 2 done')).toBeVisible()
-  await page.getByRole('button', { name: 'Mark “Prototype: booking flow UI” as completed' }).click()
-  await expect(page.getByText('1 of 2 done')).toBeVisible()
-  await expect(page.getByText(/^1 of 2 study sessions done, about 1 hour to go\./)).toBeVisible()
+  const plan = page.getByRole('main').locator('div').filter({ has: page.getByRole('heading', { name: 'Today’s study plan' }) }).filter({ has: page.getByRole('list') }).last()
+  await expect(plan.getByText('0 of 1 done')).toBeVisible()
+  // A session is left today: only today, no "Coming up" (keeps the Overview short)
+  await expect(plan.getByText('Coming up', { exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Mark “Homework 7: eigenvalue problems 1–6” as completed' }).click()
+  await expect(plan.getByText('1 of 1 done')).toBeVisible()
+  await expect(page.getByText(/^You finished today’s study session\./)).toBeVisible()
+  // All of today done: the next session shows under "Coming up"
+  await expect(plan.getByText('Coming up', { exact: true })).toBeVisible()
+  await expect(plan).toContainText('Homework 7: diagonalization and Markov chain')
 })
 
 test('next exam and course pace', async ({ page }) => {

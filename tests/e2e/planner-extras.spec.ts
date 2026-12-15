@@ -85,14 +85,14 @@ test.describe('repeating sessions', () => {
 
   test('a single delete can be undone too', async ({ page }) => {
     await openPage(page, '/planner')
-    await block(page, 'CS340: Prototype: booking flow UI').click()
-    const details = page.getByRole('dialog', { name: 'Prototype: booking flow UI' })
+    await block(page, 'MATH250: Homework 7: eigenvalue problems 1–6').click()
+    const details = page.getByRole('dialog', { name: 'Homework 7: eigenvalue problems 1–6' })
     await details.getByRole('button', { name: 'Delete' }).click()
     await expect(details.getByText('You can undo this right after.', { exact: false })).toBeVisible()
     await details.getByRole('button', { name: 'Delete session' }).click()
-    await expect(toast(page, 'Deleted “Prototype: booking flow UI”.')).toBeVisible()
+    await expect(toast(page, 'Deleted “Homework 7: eigenvalue problems 1–6”.')).toBeVisible()
     await page.getByRole('button', { name: 'Undo' }).click()
-    await expect(block(page, 'CS340: Prototype: booking flow UI')).toBeVisible()
+    await expect(block(page, 'MATH250: Homework 7: eigenvalue problems 1–6')).toBeVisible()
   })
 })
 

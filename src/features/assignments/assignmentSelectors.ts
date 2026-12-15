@@ -5,6 +5,7 @@
  */
 import { matchesQuery } from '@/lib/search'
 import { formatDueIn } from '@/lib/dates'
+import { countdownTone } from '@/lib/academics'
 import { assessmentSearchText, type AssessmentCategory, type AssessmentListItem } from '@/lib/assessments'
 import type { ID, RelatedItem, StudySession } from '@/types'
 
@@ -46,6 +47,8 @@ function isDueSoon(item: AssessmentListItem): boolean {
 export interface AssessmentSummary {
   total: number
   dueSoon: number
+  /** Of the due-soon items, those due today or tomorrow (`countdownTone` warning): the tile is amber only then (D-032). */
+  dueTodayOrTomorrow: number
   overdue: number
   completed: number
 }
@@ -55,6 +58,7 @@ export function selectSummary(items: AssessmentListItem[]): AssessmentSummary {
   return {
     total: items.length,
     dueSoon: items.filter(isDueSoon).length,
+    dueTodayOrTomorrow: items.filter((item) => isDueSoon(item) && countdownTone(item.daysRemaining, false) === 'warning').length,
     overdue: items.filter((item) => item.status === 'overdue').length,
     completed: items.filter((item) => item.status === 'completed').length,
   }

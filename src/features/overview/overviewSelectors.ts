@@ -50,22 +50,24 @@ export function selectSetupSteps(input: {
 
 export interface StudyPlan {
   today: StudySession[]
-  /** Next sessions after today, used to fill the card to `minItems` when today is light. */
+  /** Next sessions after today, only when today has none or all of them are done. */
   comingUp: StudySession[]
 }
 
 /**
- * Today's sessions (all of them, up to `maxItems`). If there are fewer than
- * `minItems`, the next upcoming sessions are added as "coming up".
+ * Today's sessions (all of them, up to `maxItems`). "Coming up" (the next sessions after today) only
+ * when today has nothing left to do: up to `minItems` on a free day, at least one when all of today's
+ * sessions are completed. A day with open sessions shows just those (keeps the Overview short).
  */
 export function selectStudyPlan(sessions: StudySession[], now: Date, minItems = 3, maxItems = 4): StudyPlan {
   const sorted = [...sessions].sort((a, b) => a.start.localeCompare(b.start))
   const today = sorted.filter((session) => isSameDay(session.start, now)).slice(0, maxItems)
+  if (today.some((session) => session.status !== 'completed')) return { today, comingUp: [] }
   const tomorrowStart = startOfDay(now)
   tomorrowStart.setDate(tomorrowStart.getDate() + 1)
   const comingUp = sorted
     .filter((session) => new Date(session.start) >= tomorrowStart)
-    .slice(0, Math.max(0, minItems - today.length))
+    .slice(0, Math.max(1, minItems - today.length))
   return { today, comingUp }
 }
 

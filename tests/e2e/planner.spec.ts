@@ -32,14 +32,14 @@ test.describe('week view', () => {
     await openPage(page, '/planner')
     const main = page.getByRole('main')
     await expect(main.getByRole('heading', { level: 2 }).first()).toHaveText(/\d+ \w{3} – \d+ \w{3} \d{4}/)
-    await expect(main.getByRole('definition').filter({ hasText: /^\d+ h$/ }).first()).toHaveText('17 h')
-    await expect(main.getByRole('button', { name: /^CS\d+: |^MATH250: / })).toHaveCount(13)
+    await expect(main.getByRole('definition').filter({ hasText: /^[\d.]+ h$/ }).first()).toHaveText('12.5 h')
+    await expect(main.getByRole('button', { name: /^CS\d+: |^MATH250: / })).toHaveCount(10)
     await expect(page.getByRole('button', { name: 'Today' })).toHaveAttribute('aria-pressed', 'true')
 
     await page.getByRole('button', { name: 'Next week' }).click()
     await expect(page.getByRole('button', { name: 'Today' })).toHaveAttribute('aria-pressed', 'false')
     await page.getByRole('button', { name: 'Today' }).click()
-    await expect(block(page, 'CS340: Prototype: booking flow UI')).toBeVisible()
+    await expect(block(page, 'MATH250: Homework 7: eigenvalue problems 1–6')).toBeVisible()
   })
 
   test('classes are shown, and "Show classes" hides them', async ({ page }) => {
@@ -73,7 +73,7 @@ test.describe('create, complete and delete', () => {
     await expect(form).toBeHidden()
     await expect(toast(page, `Added “Graph practice” on ${shortDay(saturday)}, 07:00–09:00.`)).toBeVisible()
     await expect(block(page, 'CS301: Graph practice')).toBeVisible()
-    await expect(page.getByRole('main').getByRole('definition').filter({ hasText: /^\d+ h$/ }).first()).toHaveText('19 h')
+    await expect(page.getByRole('main').getByRole('definition').filter({ hasText: /^[\d.]+ h$/ }).first()).toHaveText('14.5 h')
   })
 
   test('a start in the past is refused', async ({ page }) => {
@@ -105,13 +105,13 @@ test.describe('create, complete and delete', () => {
 
   test('complete, then un-complete, then delete with confirmation', async ({ page }) => {
     await openPage(page, '/planner')
-    await block(page, 'CS340: Prototype: booking flow UI').click()
-    const details = page.getByRole('dialog', { name: 'Prototype: booking flow UI' })
+    await block(page, 'MATH250: Homework 7: eigenvalue problems 1–6').click()
+    const details = page.getByRole('dialog', { name: 'Homework 7: eigenvalue problems 1–6' })
     await details.getByRole('button', { name: 'Mark as completed' }).click()
-    await expect(toast(page, 'Marked “Prototype: booking flow UI” as completed.')).toBeVisible()
+    await expect(toast(page, 'Marked “Homework 7: eigenvalue problems 1–6” as completed.')).toBeVisible()
     await expect(details.getByRole('definition').filter({ hasText: 'Completed' })).toBeVisible()
     await details.getByRole('button', { name: 'Mark as not completed' }).click()
-    await expect(toast(page, '“Prototype: booking flow UI” is no longer marked completed.')).toBeVisible()
+    await expect(toast(page, '“Homework 7: eigenvalue problems 1–6” is no longer marked completed.')).toBeVisible()
 
     await details.getByRole('button', { name: 'Delete' }).click()
     await expect(details.getByText('Delete this study session?')).toBeVisible()
@@ -120,8 +120,8 @@ test.describe('create, complete and delete', () => {
     await details.getByRole('button', { name: 'Delete' }).click()
     await details.getByRole('button', { name: 'Delete session' }).click()
     await expect(details).toBeHidden()
-    await expect(toast(page, 'Deleted “Prototype: booking flow UI”.')).toBeVisible()
-    await expect(block(page, 'CS340: Prototype: booking flow UI')).toHaveCount(0)
+    await expect(toast(page, 'Deleted “Homework 7: eigenvalue problems 1–6”.')).toBeVisible()
+    await expect(block(page, 'MATH250: Homework 7: eigenvalue problems 1–6')).toHaveCount(0)
   })
 })
 
@@ -190,22 +190,22 @@ test.describe('drag and drop with Undo', () => {
 
   test('a drop onto a class says so', async ({ page }) => {
     await openPage(page, '/planner')
-    // Thursday's CS315 session (18:30) dragged to 09:30, during the CS315 lecture (09:00–10:30)
-    const name = 'CS315: Midterm prep: ER modeling and SQL'
+    // Today's MATH250 session (20:00) dragged to 10:00, during the CS301 lecture (10:00–11:30)
+    const name = 'MATH250: Homework 7: eigenvalue problems 1–6'
     const from = await pointIn(page, name)
-    await drag(page, from, { x: from.x, y: from.y - 9 * HOUR_PX })
+    await drag(page, from, { x: from.x, y: from.y - 10 * HOUR_PX })
     const dialog = page.getByRole('dialog', { name: 'This overlaps a class' })
-    await expect(dialog).toContainText('Class: CS315 Lecture, 09:00–10:30, Science Building 105')
+    await expect(dialog).toContainText('Class: CS301 Lecture, 10:00–11:30, Engineering Hall 210')
     await dialog.getByRole('button', { name: 'Schedule anyway' }).click()
-    await expect(block(page, name)).toHaveAccessibleName(/09:30–11:00/)
+    await expect(block(page, name)).toHaveAccessibleName(/10:00–11:00/)
   })
 
   test('a drop into the past is refused', async ({ page }) => {
     await openPage(page, '/planner')
-    const name = 'CS340: Prototype: booking flow UI' // today 18:00
+    const name = 'MATH250: Homework 7: eigenvalue problems 1–6' // today 20:00
     const from = await pointIn(page, name)
-    await drag(page, from, { x: from.x, y: from.y - 10 * HOUR_PX }) // 08:00 today, before now (09:00)
-    await expect(block(page, name)).toHaveAccessibleName(/18:00–19:30/)
+    await drag(page, from, { x: from.x, y: from.y - 12 * HOUR_PX }) // 08:00 today, before now (09:00)
+    await expect(block(page, name)).toHaveAccessibleName(/20:00–21:00/)
     await expect(page.getByRole('dialog')).toHaveCount(0)
   })
 })
@@ -229,13 +229,18 @@ test.describe('phone agenda', () => {
     await openPage(page, '/planner')
     const days = page.getByRole('group', { name: 'Day' })
     await expect(days.getByRole('button', { name: /, today, / })).toHaveAttribute('aria-pressed', 'true')
-    await expect(page.getByRole('heading', { level: 3, name: `${weekdayDayMonth(weekday(2))} · 2 sessions` })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 3, name: `${weekdayDayMonth(weekday(2))} · 1 session` })).toBeVisible()
     await expect(page.getByRole('listitem').filter({ hasText: '10:00–11:30 · CS301 Lecture · Engineering Hall 210' })).toBeVisible()
 
+    // Thursday is free in the mock week
     await days.getByRole('button', { name: new RegExp(`^${weekdayDayMonth(weekday(3))}`) }).click()
-    await expect(page.getByRole('heading', { level: 3, name: `${weekdayDayMonth(weekday(3))} · 1 session` })).toBeVisible()
-    await page.getByRole('button', { name: /^CS315: Midterm prep: ER modeling and SQL\./ }).click()
-    await expect(page.getByRole('dialog', { name: 'Midterm prep: ER modeling and SQL' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 3, name: `${weekdayDayMonth(weekday(3))} · nothing planned` })).toBeVisible()
+    await expect(page.getByText('A free Thursday')).toBeVisible()
+
+    await days.getByRole('button', { name: new RegExp(`^${weekdayDayMonth(weekday(4))}`) }).click()
+    await expect(page.getByRole('heading', { level: 3, name: `${weekdayDayMonth(weekday(4))} · 2 sessions` })).toBeVisible()
+    await page.getByRole('button', { name: /^CS315: Normalization exercise\./ }).click()
+    await expect(page.getByRole('dialog', { name: 'Normalization exercise' })).toBeVisible()
   })
 
   test('a new session starts on the chosen day', async ({ page }) => {

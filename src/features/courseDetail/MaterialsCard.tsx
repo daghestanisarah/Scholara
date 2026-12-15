@@ -54,7 +54,8 @@ export function MaterialsCard({ courseId, materials, className }: MaterialsCardP
           description="Lecture slides, notes and other resources will appear here once they are added."
         />
       ) : (
-        <ul className="-my-3 divide-y divide-line">
+        // A container: the meta line drops the file size when the card is narrow
+        <ul className="@container -my-3 divide-y divide-line">
           {materials.map((material) => {
             const Icon = TYPE_ICON[material.type]
             return (
@@ -76,8 +77,11 @@ export function MaterialsCard({ courseId, materials, className }: MaterialsCardP
                     {material.kind === 'file' ? (
                       <>
                         <span className="uppercase">{material.fileType}</span>
-                        <span aria-hidden="true">·</span>
-                        <span className="tabular-nums">{formatFileSize(material.fileSizeKb)}</span>
+                        {/* The size only where the card is wide enough (not at 1024–1279px or on phones) */}
+                        <span className="hidden items-center gap-x-2 @sm:inline-flex">
+                          <span aria-hidden="true">·</span>
+                          <span className="tabular-nums">{formatFileSize(material.fileSizeKb)}</span>
+                        </span>
                       </>
                     ) : (
                       <span>{material.kind === 'link' ? 'Link' : 'Personal note'}</span>

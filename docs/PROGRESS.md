@@ -9,16 +9,14 @@ Update this file after completing each major task. Newest entries at the top of 
 ## Next up
 
 - [ ] Repeating-session follow-ups (suggestions, not started): "Doesn't repeat" for a whole series (today: delete the following sessions); a series' details could list its occurrences; Plan for me could suggest a weekly series instead of single sessions
-- [ ] Flaky e2e (seen once in the 2027-03-17 run, then 10/10 passes): `deep-links.spec.ts` › Semester calendar `?event=nope` can miss the URL before the page clears the unknown id with `replace`; `navigateInApp` could accept the cleaned URL for that case
 - [ ] Touch follow-ups (suggestions): dragging a To Schedule item by touch (today it has Schedule); a short vibration when a block is picked up, where the device supports it
 - [ ] **Plan for me: quizzes** are not planned yet (D-044): quiz exams and quiz-type assignments are ignored by the generator
 - [ ] **Plan for me: per-course coverage for exam periods:** a vague midterm/final period uses the default coverage for every course; only exact exams have the "Covers" override (D-044)
 - [ ] Plan for me follow-ups (suggestions, not started):
-  - The mock student already plans 1.5–3 h a day against a 3 h target, so This week fits only 4 suggestions by default and shows "5 items need more time than fits (about 14 h)". That is the rules working (D-045), but a lighter mock week, or a 4 h target in the mock preferences, would make a nicer demo.
   - On the narrowest ghost blocks (a 7-letter code like MATH250 at 1188px) the corner `Sparkles` gives way to the code; the dashed outline still marks them.
   - Switching the horizon in the dialog plans again with each fix: about 250 ms in the browser with the mock data. Memoising the per-day free slots would make it faster if real data is bigger.
 - [ ] The study estimate is a demo until the backend exists (`POST /ai/material-analyze`, contract in `services/aiService.ts`, D-042): lengths are real where the browser can read them, difficulty comes from the type, course level and title words. Estimates and edits are in memory only, like other mock writes
-- [ ] Study estimate follow-ups (suggestions, not started): at 1024px and on phones, 2–3 of 12 material rows are one line taller than before (the estimate needs the room even with "Added" hidden); hiding the file size on narrow lists would remove that. In the Course Details materials card, which is narrow at 1188px and on phones, the three CS301 rows are 16px taller
+- [ ] Material row follow-ups (suggestions, not started): with the file size hidden on narrow lists (2026-12-15), 1024px rows are all one height again, but on phones the meta line still takes 3 lines (format, category, estimate, "From Moodle", planner badge), so rows are 113–157px. In the Course Details card at 1188px two CS301 rows stay taller because a title and the "Summary ready" badge wrap; the badge could move to the title line
 - [ ] The calendar extraction for PDF, Word and photos is a demo (sample calendar) until the backend exists (`POST /ai/calendar-extract`, contract in `services/aiService.ts`); the saved calendar is in memory only, like other mock writes
 - [ ] **Real authentication (backend):** replace `services/authService.ts` and `hooks/useAuth.ts` (httpOnly session cookie + `GET /me`, steps in ARCHITECTURE → "Replacing the mock auth"). Until then, a reload after signing up keeps the session but brings back the demo profile (and its sign-in email), like other in-memory mock writes
 - [ ] **Logo in dark mode:** the logo PNG has a white background and shows as a white box in the dark sidebar. Get a transparent/dark-background variant from the designer (the logo and its container were deliberately not changed)
@@ -35,10 +33,44 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] Search follow-ups (suggestions): show which message matched in a conversation result; a backend search endpoint could replace `useSearchIndex` once there is a real API
 - [ ] Replace the default favicon once an icon-only logo file exists
 - [ ] Notification follow-ups (suggestions): real-time arrival (needs a backend), "mark as unread", notifications for student-added items
-- [ ] Overview height: 1.65 screens at 1440×900 (target was ~1.3). The rest is mostly Today's plan's "Coming up" rows, kept unchanged as requested; showing them only when today has no sessions would bring it to about 1.4
-- [ ] Colour-budget follow-ups (D-032, suggestions, not changed): the Assignments "Due soon" tile counts items due within **3** days but is amber (the budget's amber means today/tomorrow); either count today/tomorrow only or keep the tile neutral. The bell's unread dot is red although unread isn't overdue; navy would fit the budget. Deadline-reminder tiles could follow the countdown once notifications carry a due date
+- [ ] Colour-budget follow-up (D-032, suggestion): deadline-reminder tiles could follow the countdown once notifications carry a due date
+- [ ] Overview height: 1.97 screens at 1440×900 while the "Set up your semester" checklist shows (D-046; it goes away once done or hidden). "Coming up" now only shows when today is free or done (2026-12-15)
 
 ## Done
+
+### 2026-12-15: Polish before the backend: flaky test, colour budget, Overview, material rows, lighter demo week
+
+- **Flaky test fixed:** `navigateInApp(page, path, expectPath)` waits for the URL the page ends on. The Semester calendar `?event=nope` test now waits for `/calendar` (the page removes the unknown id with `replace`) and the toast. `deep-links.spec.ts` with `--repeat-each=20`: 360/360 passed.
+- **Colour budget (D-032, no rule change):**
+  - The Assignments **"Due soon"** tile still counts 3 days ("Within 3 days") but is amber only while something is due today or tomorrow (`dueTodayOrTomorrow`, the `countdownTone` rule); otherwise neutral. With the mock data one item is due tomorrow, so it stays amber.
+  - The **bell's unread dot** is navy `primary-600` (periwinkle in dark), not red; the accessible label is unchanged.
+- **Overview, Today's plan:** "Coming up" only when today has no sessions (up to 3) or all of today's are completed (at least 1). Page height (with the semester checklist showing):
+
+  | Window | Before | After |
+  |---|---|---|
+  | 1440×900 | 1840px (2.04 screens) | 1775px (1.97) |
+  | 1188×593 | 1840px (3.10) | 1775px (2.99) |
+  | 375×812 | 2623px (3.23) | 2395px (2.95) |
+
+  Part of the difference is the lighter demo day (1 session today instead of 2). Most of the remaining height is the "Set up your semester" checklist (D-046), which goes away once done or hidden.
+- **Material rows:** a file's size hides where the list is narrow (container queries like "Added": Study Materials below 48rem, the Course Details card below 24rem); a link's site name always shows; the details keep the size.
+
+  | Rows | Before | After |
+  |---|---|---|
+  | Study Materials 1440 / 1188 | 11×93, 1×92 | unchanged |
+  | Study Materials 1024 | 9×93, 1×92, **2×117** | 11×93, 1×92 |
+  | Study Materials 375 | 113–157 (3-line meta) | unchanged: the meta still wraps to 3 lines without the size (Next up) |
+  | Course Details CS301, 1440 | 83, 87, 86 | unchanged |
+  | Course Details 1188 | 99, 143, 122 | unchanged (title and "Summary ready" wrap, Next up) |
+  | Course Details 1024 | 139, 179, 178 | 119, 159, 158 |
+  | Course Details 375 | 99, 123, 122 | 99, 123, 102 |
+- **Lighter demo week:** neither change alone got "Plan for me → This week" to 1–2 shortfalls (4 h target only: 7 suggestions, 4 short; removing sessions only: at best 8 and 3), so both: `dailyStudyHours` 4 and three planned sessions removed (ss-05 Wed, ss-07 Thu, ss-12 Sun; Thursday is now free). This week: **10 suggestions, 2 items short (about 5.5 h)**, neither due within 2 days; "Allow longer days (up to 6 h)" → 17 suggestions, 1 short; "Also use afternoons" → 19, everything fits. The week has 10 sessions, 12.5 h.
+- **Tests:**
+  - **Unit 335** (+4: the "Due soon" summary rule; "Coming up" for a busy, free and finished day; the mock plan re-pinned for every horizon and the This week fix chain).
+  - **E2E 149:** the planner, Overview, Plan for me and planner-extras specs follow the new mock week (today's session is now MATH250 Homework 7 at 20:00; the class-drop test uses the CS301 lecture; the phone agenda shows "A free Thursday"). The Overview plan test checks that "Coming up" appears once today is done. The checklist test is `test.slow()` (it took 29.5 s of 30).
+  - The amber "due within 2 days" shortfall line is no longer reached by the mock data in e2e; its urgency stays covered by the unit tests.
+  - `npm test` green (unit 8 s, e2e 7.6 min); `test:smoke` 18 passed; `TEST_NOW=2027-03-17T09:00:00+03:00 npm test` green (335 + 149); lint clean; build without warnings.
+  - Dev server: Overview, Assignments, Study Materials, Course Details and the planner in light and dark at 1440×900, 1188×593 and 375×812, no console errors.
 
 ### 2026-12-15: Planning phase 4: repeating sessions, touch drag, Move, deep links and search (D-048 to D-052)
 

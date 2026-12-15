@@ -32,9 +32,9 @@ export function AssignmentSummary({ summary }: { summary: AssessmentSummary }) {
       value: summary.dueSoon,
       hint: `Within ${DUE_SOON_WITHIN_DAYS} days`,
       icon: Clock,
-      // Status colours only when there is something to act on (D-032); at 0 the card is neutral
-      tile: summary.dueSoon > 0 ? 'bg-warning-soft text-warning' : NEUTRAL_TILE,
-      valueClass: summary.dueSoon > 0 ? 'text-warning' : undefined,
+      // Counts 3 days, but amber means "today or tomorrow" (countdownTone, D-032): neutral otherwise
+      tile: summary.dueTodayOrTomorrow > 0 ? 'bg-warning-soft text-warning' : NEUTRAL_TILE,
+      valueClass: summary.dueTodayOrTomorrow > 0 ? 'text-warning' : undefined,
     },
     {
       label: 'Overdue',

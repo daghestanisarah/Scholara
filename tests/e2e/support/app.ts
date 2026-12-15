@@ -61,8 +61,10 @@ export async function openPage(page: Page, path: string): Promise<void> {
  * In-app navigation (keeps the in-memory mock data, unlike `page.goto`): clicks the sidebar link when
  * there is one, otherwise pushes a router-style history entry (with React Router's `idx`, so the
  * Settings unsaved-changes blocker treats it as one of its own entries).
+ * `expectPath`: the URL to wait for when the page cleans its own URL right away (e.g. an unknown
+ * `?event=` id removed with `replace`); waiting for `path` itself could miss it.
  */
-export async function navigateInApp(page: Page, path: string): Promise<void> {
+export async function navigateInApp(page: Page, path: string, expectPath = path): Promise<void> {
   const link = page.getByRole('navigation', { name: 'Main' }).locator(`a[href="${path}"]`)
   if ((await link.count()) > 0 && (await link.first().isVisible())) {
     await link.first().click()
@@ -73,7 +75,7 @@ export async function navigateInApp(page: Page, path: string): Promise<void> {
       dispatchEvent(new PopStateEvent('popstate', { state: history.state }))
     }, path)
   }
-  await expect(page).toHaveURL((url) => `${url.pathname}${url.search}${url.hash}` === path)
+  await expect(page).toHaveURL((url) => `${url.pathname}${url.search}${url.hash}` === expectPath)
   await waitForPage(page)
 }
 

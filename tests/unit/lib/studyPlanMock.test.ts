@@ -27,48 +27,45 @@ const MINUTE = 60_000
 describe('plan for the mock data', () => {
   it('sums up each horizon', () => {
     expect(mockPlan('week').summary.text).toBe('5 assignments, about 16.5 h')
-    expect(mockPlan('two_weeks').summary.text).toBe('3 exams, 7 assignments, 2 projects, about 53 h')
-    expect(mockPlan('until_exams').summary.text).toBe('5 exams, 7 assignments, 3 projects, about 88.5 h')
+    expect(mockPlan('two_weeks').summary.text).toBe('4 exams, 7 assignments, 2 projects, about 55.5 h')
+    expect(mockPlan('until_exams').summary.text).toBe('5 exams, 7 assignments, 3 projects, about 90.5 h')
     expect(mockPlan('until_exams').summary.undatedText).toBe(
       'CS301 and CS315 finals have no date yet: import your semester calendar to plan for them.',
     )
     expect(mockPlan('until_exams').shortfalls.map((s) => [s.targetKey, s.urgent])).toEqual([
-      ['assignment:asg-cs360-1', true],
-      ['assignment:asg-cs301-2', true],
       ['assignment:asg-math250-2', false],
       ['assignment:asg-cs340-2', false],
-      ['assignment:asg-cs315-3', false],
       ['exam:exam-cs315-mid', false],
-      ['assignment:asg-cs360-2', false],
       ['assignment:asg-cs301-3', false],
-      ['project:proj-cs315-1', false],
     ])
   })
 
-  it('this week: one summary, longer days first, then afternoons (D-045)', () => {
-    // The mock student already plans 1.5–3 h a day against a 3 h target, so the days are nearly full
+  it('this week: a good set of suggestions, at most two shortfalls, each fix measured (D-045)', () => {
+    // The light mock week (no Thursday session, one on Wednesday and Sunday) against a 4 h target
     const plan = mockPlan('week')
-    expect(plan.suggestions).toHaveLength(4)
+    expect(plan.suggestions).toHaveLength(10)
     expect(plan.suggestions.some((s) => s.longerDay)).toBe(false)
-    expect(plan.summary.shortfallText).toBe('5 items need more time than fits (about 14 h).')
+    expect(plan.summary.shortfallText).toBe('2 items need more time than fits (about 5.5 h).')
     expect(plan.shortfalls.map((s) => s.text)).toEqual([
-      'CS360 Wireshark Lab: TCP Handshake Analysis: about 30 min short',
-      'CS301 Lab 6: Implementing a Min-Heap: about 1.5 h short',
-      'MATH250 Homework 7: Eigenvalues and Eigenvectors: about 5 h short',
-      'CS340 UML Class and Sequence Diagrams: about 4.5 h short',
-      'CS315 Normalization Exercise (1NF to BCNF): about 2.5 h short',
+      'MATH250 Homework 7: Eigenvalues and Eigenvectors: about 2.5 h short',
+      'CS340 UML Class and Sequence Diagrams: about 3 h short',
     ])
-    // Every day is a study day: never "Also study on …"; afternoons don't help while the target is full
-    expect(plan.fixes.map((fix) => [fix.label, fix.text])).toEqual([['Allow longer days (up to 4.5 h)', 'This covers about 5.5 h']])
+    // Every day is a study day: never "Also study on …"
+    expect(plan.fixes.map((fix) => [fix.label, fix.text])).toEqual([
+      ['Allow longer days (up to 6 h)', 'This covers about 3 h'],
+      ['Also use afternoons', 'This covers about 45 min'],
+    ])
 
     const longer = mockPlan('week', plan.fixes[0].options)
-    expect(longer.summary.shortfallText).toBe('4 items need more time than fits (about 8.5 h).')
-    expect(longer.suggestions.filter((s) => s.longerDay)).toHaveLength(10)
-    expect(longer.fixes.map((fix) => [fix.label, fix.text])).toEqual([['Also use afternoons', 'This covers about 2 h']])
+    expect(longer.summary.shortfallText).toBe('1 item needs more time than fits (about 2.5 h).')
+    expect(longer.suggestions).toHaveLength(17)
+    expect(longer.suggestions.filter((s) => s.longerDay)).toHaveLength(11)
+    expect(longer.fixes.map((fix) => [fix.label, fix.text])).toEqual([['Also use afternoons', 'This covers about 2.5 h']])
 
     const afternoons = mockPlan('week', longer.fixes[0].options)
     expect(afternoons.options).toEqual({ longerDays: true, extraTimes: ['afternoon'] })
-    expect(afternoons.summary.shortfallText).toBe('3 items need more time than fits (about 6.5 h).')
+    expect(afternoons.shortfalls).toEqual([])
+    expect(afternoons.summary.shortfallText).toBeNull()
     expect(afternoons.fixes).toEqual([])
   })
 

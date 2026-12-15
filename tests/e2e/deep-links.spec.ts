@@ -161,8 +161,10 @@ test.describe('Semester calendar ?event=', () => {
     await page.keyboard.press('Escape')
     await expect(page).toHaveURL(/\/calendar$/)
 
-    await navigateInApp(page, '/calendar?event=nope')
+    // The page removes the unknown id at once (replace): wait for the final state, not the pushed URL
+    await navigateInApp(page, '/calendar?event=nope', '/calendar')
     await expect(toast(page, 'That date is no longer in your calendar.')).toBeVisible()
+    await expect(page).toHaveURL(/\/calendar$/)
   })
 })
 
