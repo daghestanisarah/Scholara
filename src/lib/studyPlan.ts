@@ -6,7 +6,10 @@
  * - Demand: what each target still needs. A target is an exam window (an exact exam, else the
  *   calendar's period with its earliest date, D-037) or an open assignment or project.
  * - Supply: the student's study days and preferred times, minus classes and existing sessions
- *   (15 min gap around each), up to the daily target (stretched by up to 50% only when needed).
+ *   (15 min gap around each), up to the daily target. Longer days (up to +50%) only when the
+ *   student allows them for this plan (`PlanOptions`).
+ * - Fixes: when something doesn't fit, the plan runs again with each extra time, study day or
+ *   longer days, and offers the ones that would help, with how much they cover.
  * - Placement: earliest deadline first; each target's sessions are spread evenly over its days;
  *   an exam's "Final review" is its last session.
  */
@@ -20,7 +23,9 @@ import type {
   ExamCoverage,
   ExamType,
   ID,
+  PlanFix,
   PlanHorizon,
+  PlanOptions,
   PlanShortfall,
   PlanSummary,
   PlanTarget,
@@ -32,12 +37,13 @@ import type {
   StudySessionType,
   StudyTimeOfDay,
   SuggestedSession,
+  Weekday,
 } from '@/types'
 import { isOpenTask } from './academics'
-import { dayMonth, earliestDate, examWindow, isVague, parseDateOnly, teachingWeekNumber, toDateOnly } from './academicCalendar'
+import { dayMonth, earliestDate, examWindow, isVague, teachingWeekNumber, toDateOnly } from './academicCalendar'
 import { addDays, atMinutes, calendarDaysBetween, formatShortDate, formatTime, startOfDay, startOfWeek } from './dates'
 import { effectiveEstimate, formatEstimate, sessionSplit } from './materialEstimate'
-import { STUDY_TIME_RANGES, WEEKDAYS } from './studyTimes'
+import { STUDY_TIME_PLURAL, STUDY_TIME_RANGES, STUDY_TIMES, WEEKDAY_LABEL, WEEKDAYS } from './studyTimes'
 import { classesOnDay } from './timetable'
 
 // ── Rules (D-044) ─────────────────────────────────────────────────────
@@ -50,7 +56,7 @@ export type StudyState = keyof typeof REVIEW_FACTOR
 export const MIN_SUGGESTION_MINUTES = 30
 /** Free time kept before and after every class and session. */
 export const GAP_MINUTES = 15
-/** A day may go this far past the daily target, only when the time is needed ("Longer day"). */
+/** With "Allow longer days", a day may go this far past the daily target ("Longer day"). */
 export const STRETCH_FACTOR = 1.5
 /** A shortfall is amber only when the deadline is this close (days). */
 export const URGENT_DAYS = 2
@@ -246,6 +252,8 @@ export interface StudyPlanInput {
   projects: Project[]
   materials: CourseMaterial[]
   sessions: StudySession[]
+  /** For this plan only (the fixes the student chose). */
+  options?: PlanOptions
 }
 
 interface Chunk {
@@ -291,9 +299,68 @@ function splitChunks(minutes: number, maxSessionMinutes: number): number[] {
   return Array.from({ length: split.count }, () => Math.max(MIN_SUGGESTION_MINUTES, split.sessionMinutes))
 }
 
-/** Suggests study sessions for the horizon (D-043). Same input → same plan. */
+/** Suggests study sessions for the horizon (D-043), with the fixes that would help when time is short. Same input → same plan. */
 export function planStudy(input: StudyPlanInput): StudyPlan {
+  const plan = planOnce(input)
+  const fixes = planFixes(input, plan)
+  return fixes.length === 0 ? plan : { ...plan, fixes }
+}
+
+/** At most this many fixes are offered (one per kind). */
+const MAX_FIXES = 2
+
+function shortMinutes(plan: StudyPlan): number {
+  return plan.shortfalls.reduce((sum, shortfall) => sum + shortfall.minutes, 0)
+}
+
+/**
+ * What would cover some of the time short (D-045): each preferred time not used yet, each day that
+ * isn't a study day, and longer days, each measured by planning again with it. The best of each kind,
+ * the one covering most first, at most two. Never "Also study on …" when every day is a study day.
+ */
+export function planFixes(input: StudyPlanInput, plan: StudyPlan = planOnce(input)): PlanFix[] {
+  const short = shortMinutes(plan)
+  if (short === 0) return []
+  const options = input.options ?? {}
+  const { preferences } = input
+  const times = new Set([...preferences.preferredStudyTimes, ...(options.extraTimes ?? [])])
+  const days = new Set([...preferences.studyDays, ...(options.extraDays ?? [])])
+  const candidates: Omit<PlanFix, 'minutes' | 'text'>[] = [
+    ...STUDY_TIMES.filter((time) => !times.has(time)).map((time) => ({
+      kind: 'times' as const,
+      label: `Also use ${STUDY_TIME_PLURAL[time]}`,
+      options: { ...options, extraTimes: [...(options.extraTimes ?? []), time] },
+    })),
+    ...WEEKDAYS.filter((day) => !days.has(day)).map((day) => ({
+      kind: 'days' as const,
+      label: `Also study on ${WEEKDAY_LABEL[day].long}s`,
+      options: { ...options, extraDays: [...(options.extraDays ?? []), day] },
+    })),
+    ...(options.longerDays
+      ? []
+      : [
+          {
+            kind: 'longer_days' as const,
+            label: `Allow longer days (up to ${formatEstimate(preferences.dailyStudyHours * 60 * STRETCH_FACTOR).short.slice(1)})`,
+            options: { ...options, longerDays: true },
+          },
+        ]),
+  ]
+  const best = new Map<PlanFix['kind'], PlanFix>()
+  for (const candidate of candidates) {
+    const minutes = short - shortMinutes(planOnce({ ...input, options: candidate.options }))
+    if (minutes < STEP) continue
+    const current = best.get(candidate.kind)
+    if (!current || minutes > current.minutes) best.set(candidate.kind, { ...candidate, minutes, text: `This covers ${aboutText(minutes)}` })
+  }
+  return [...best.values()].sort((a, b) => b.minutes - a.minutes).slice(0, MAX_FIXES)
+}
+
+function planOnce(input: StudyPlanInput): StudyPlan {
   const { now, preferences, weekOne, courses, events, sessions } = input
+  const options = input.options ?? {}
+  const studyTimes = [...new Set([...preferences.preferredStudyTimes, ...(options.extraTimes ?? [])])]
+  const studyDays: Weekday[] = [...new Set([...preferences.studyDays, ...(options.extraDays ?? [])])]
   const courseCode = new Map(courses.map((course) => [course.id, course.code]))
   const code = (courseId: ID) => courseCode.get(courseId) ?? 'Course'
   const active = sessions.filter((session) => session.status !== 'missed')
@@ -491,27 +558,31 @@ export function planStudy(input: StudyPlanInput): StudyPlan {
   )
 
   // ── Placement ──
-  const dayLoad = (day: Date) =>
-    [...active.filter((s) => toDateOnly(new Date(s.start)) === toDateOnly(day)), ...placed.filter((p) => toDateOnly(p.start) === toDateOnly(day))].reduce(
-      (sum, s) => sum + minutesOf(s),
-      0,
-    )
+  // Minutes already on each day (saved sessions + this run's suggestions), kept as running totals
+  const load = new Map<string, number>()
+  const addLoad = (start: Date, minutes: number) => load.set(toDateOnly(start), (load.get(toDateOnly(start)) ?? 0) + minutes)
+  for (const session of active) addLoad(new Date(session.start), minutesOf(session))
+  const dayLoad = (day: Date) => load.get(toDateOnly(day)) ?? 0
 
   interface Neighbour extends Span {
     courseId: ID
     itemKey?: string
   }
+  const activeItems: Neighbour[] = active.map((s) => ({
+    start: new Date(s.start),
+    end: new Date(s.end),
+    courseId: s.courseId,
+    itemKey: s.relatedTo && refKey(s.relatedTo),
+  }))
   const dayItems = (day: Date): Neighbour[] => {
     const dayStart = startOfDay(day)
     const dayEnd = addDays(dayStart, 1)
-    const saved = active
-      .filter((s) => new Date(s.start) < dayEnd && new Date(s.end) > dayStart)
-      .map((s) => ({ start: new Date(s.start), end: new Date(s.end), courseId: s.courseId, itemKey: s.relatedTo && refKey(s.relatedTo) }))
+    const saved = activeItems.filter((s) => s.start < dayEnd && s.end > dayStart)
     const suggested = placed.filter((p) => p.start < dayEnd && p.end > dayStart)
     return [...saved, ...suggested]
   }
 
-  // Same material twice a day only when needed; past the daily target (up to +50%) only after that
+  // Same material twice a day only when needed; past the daily target (up to +50%) only with longer days allowed
   const passes = [
     { repeat: false, cap: 1 },
     { repeat: true, cap: 1 },
@@ -521,13 +592,23 @@ export function planStudy(input: StudyPlanInput): StudyPlan {
     { repeat: true, cap: STRETCH_FACTOR },
   ]
 
+  const classCache = new Map<string, Span[]>()
+  const classesOn = (day: Date): Span[] => {
+    const key = toDateOnly(day)
+    const cached = classCache.get(key)
+    if (cached) return cached
+    const classes = classesOnDay(courses, events, day)
+    classCache.set(key, classes)
+    return classes
+  }
+
   /** Tries `chunk` on `day`; returns where it fits, preferring a course change from its neighbours. */
   const fitOnDay = (chunk: Chunk, courseId: ID, day: Date, until: Date, pass: { repeat: boolean; cap: number }, latest: boolean): Span | null => {
     if (dayLoad(day) + chunk.minutes > dailyTarget * pass.cap) return null
     const items = dayItems(day)
     if (!pass.repeat && items.some((item) => item.itemKey === chunk.itemKey)) return null
-    const busy = [...classesOnDay(courses, events, day), ...items]
-    const slots = freeSlots(day, preferences.preferredStudyTimes, busy, { from: now, until })
+    const busy = [...classesOn(day), ...items]
+    const slots = freeSlots(day, studyTimes, busy, { from: now, until })
     const candidates: Span[] = []
     for (const slot of slots) {
       if (minutesOf(slot) < chunk.minutes) continue
@@ -562,6 +643,7 @@ export function planStudy(input: StudyPlanInput): StudyPlan {
         const span = fitOnDay(chunk, draft.target.courseId, day, until, pass, latest)
         if (span) {
           placed.push({ ...chunk, ...span, courseId: draft.target.courseId, targetKey: draft.target.key })
+          addLoad(span.start, chunk.minutes)
           return true
         }
       }
@@ -569,21 +651,32 @@ export function planStudy(input: StudyPlanInput): StudyPlan {
     return false
   }
 
-  /** Places `chunk`, as two shorter sessions if the whole doesn't fit; returns the pieces that didn't fit. */
+  /**
+   * Places `chunk`; if the whole doesn't fit, the largest piece that does (15-minute steps, both parts
+   * at least 30 min), then the rest the same way, so a day's last free half hour or hour is used.
+   * Returns what didn't fit.
+   */
   const placeSplitting = (chunk: Chunk, draft: TargetDraft, days: Date[], ideal: number, until: Date, latest: boolean, stretch: boolean): Chunk[] => {
     if (tryPlace(chunk, draft, days, ideal, until, latest, stretch)) return []
-    if (chunk.minutes < 2 * MIN_SUGGESTION_MINUTES) return [chunk]
-    const first = Math.ceil(chunk.minutes / 2 / STEP) * STEP
-    return [
-      ...placeSplitting({ ...chunk, minutes: first }, draft, days, ideal, until, latest, stretch),
-      ...placeSplitting({ ...chunk, minutes: chunk.minutes - first }, draft, days, ideal, until, latest, stretch),
-    ]
+    // No piece is bigger than the most room left on any of the days
+    const cap = dailyTarget * (stretch ? STRETCH_FACTOR : 1)
+    const room = Math.max(0, ...days.map((day) => cap - dayLoad(day)))
+    const largest = Math.min(chunk.minutes - MIN_SUGGESTION_MINUTES, Math.floor(room / STEP) * STEP)
+    for (let size = largest; size >= MIN_SUGGESTION_MINUTES; size -= STEP) {
+      if (tryPlace({ ...chunk, minutes: size }, draft, days, ideal, until, latest, stretch)) {
+        return placeSplitting({ ...chunk, minutes: chunk.minutes - size }, draft, days, ideal, until, latest, stretch)
+      }
+    }
+    return [chunk]
   }
 
-  /** Within the daily target first (splitting if needed); a longer day only for what is left. Returns the minutes that didn't fit. */
+  /**
+   * Within the daily target first (splitting if needed); a longer day only for what is left, and only
+   * when the student allowed longer days. Returns the minutes that didn't fit.
+   */
   const place = (chunk: Chunk, draft: TargetDraft, days: Date[], ideal: number, until: Date, latest: boolean): number =>
     placeSplitting(chunk, draft, days, ideal, until, latest, false)
-      .flatMap((piece) => placeSplitting(piece, draft, days, ideal, until, latest, true))
+      .flatMap((piece) => (options.longerDays ? placeSplitting(piece, draft, days, ideal, until, latest, true) : [piece]))
       .reduce((sum, piece) => sum + piece.minutes, 0)
 
   const short = new Map<string, number>()
@@ -591,13 +684,13 @@ export function planStudy(input: StudyPlanInput): StudyPlan {
     const { work, review } = draft.chunks()
     let missing = 0
     // The final review first, on the latest day that has room…
-    const reviewDays = studyDaysUntil(now, draft.readyBy, preferences.studyDays)
+    const reviewDays = studyDaysUntil(now, draft.readyBy, studyDays)
     for (const chunk of review) missing += place(chunk, draft, reviewDays, reviewDays.length - 1, draft.readyBy, true)
     // …then the rest spread evenly before it
     const firstReview = placed
       .filter((p) => p.targetKey === draft.target.key && p.isFinalReview)
       .reduce<Date>((earliest, p) => (p.start < earliest ? p.start : earliest), draft.readyBy)
-    const days = studyDaysUntil(now, firstReview, preferences.studyDays)
+    const days = studyDaysUntil(now, firstReview, studyDays)
     const ideals = spreadIndexes(work.length, days.length)
     work.forEach((chunk, index) => {
       missing += place(chunk, draft, days, ideals[index] ?? 0, firstReview, false)
@@ -610,7 +703,7 @@ export function planStudy(input: StudyPlanInput): StudyPlan {
   const inHorizon = (date: Date) => end === null || date < end
 
   const longer = new Set(
-    [...new Set(placed.map((p) => toDateOnly(p.start)))].filter((key) => dayLoad(parseDateOnly(key)) > dailyTarget),
+    [...new Set(placed.map((p) => toDateOnly(p.start)))].filter((key) => (load.get(key) ?? 0) > dailyTarget),
   )
   const order = new Map(drafts.map((draft, index) => [draft.target.key, index]))
   const byTime = [...placed].sort(
@@ -651,7 +744,7 @@ export function planStudy(input: StudyPlanInput): StudyPlan {
         targetKey: draft.target.key,
         courseId: draft.target.courseId,
         minutes,
-        text: `${draft.target.label}: ${aboutText(minutes)} short. Add a study day or raise your daily target.`,
+        text: `${draft.target.label}: ${aboutText(minutes)} short`,
         urgent: calendarDaysBetween(now, draft.deadline) <= URGENT_DAYS,
       }
     })
@@ -666,6 +759,8 @@ export function planStudy(input: StudyPlanInput): StudyPlan {
     suggestions,
     shortfalls,
     summary: planSummary(targets, suggestions, shortfalls, undated, events.length > 0),
+    options,
+    fixes: [],
   }
 }
 
@@ -675,7 +770,7 @@ function countText(count: number, singular: string): string | null {
   return count > 0 ? `${count} ${count === 1 ? singular : `${singular}s`}` : null
 }
 
-/** "3 exams, 4 assignments, 1 project, about 26 h" and the note about finals with no date. */
+/** "3 exams, 4 assignments, 1 project, about 26 h", the note about finals with no date, and the line about the time short. */
 export function planSummary(
   targets: PlanTarget[],
   suggestions: SuggestedSession[],
@@ -697,5 +792,10 @@ export function planSummary(
       : undatedFinals.length === 1
         ? `The ${undatedFinals[0]} final has no date yet: ${action}.`
         : `${undatedFinals.slice(0, -1).join(', ')} and ${undatedFinals.at(-1)} finals have no date yet: ${action.replace(/ it$/, ' them').replace('the exam', 'the exams')}.`
-  return { exams, assignments, projects, minutes, text, undatedText }
+  const short = shortfalls.reduce((sum, shortfall) => sum + shortfall.minutes, 0)
+  const shortfallText =
+    shortfalls.length === 0
+      ? null
+      : `${shortfalls.length === 1 ? '1 item needs' : `${shortfalls.length} items need`} more time than fits (${aboutText(short)}).`
+  return { exams, assignments, projects, minutes, text, undatedText, shortfallText }
 }

@@ -4,7 +4,7 @@ Update this file after completing each major task. Newest entries at the top of 
 
 ## Current status
 
-**Phase:** Planning work phases 1 (the semester calendar, D-037 to D-039), 2 (study estimates for course materials, D-041, D-042) and 3 ("Plan for me", the study-plan generator, D-043 to D-046) of 4 are **done**. All tests live in `tests/` (Vitest + Playwright, D-040); `npm test` runs them. Phase 4 is next, once the project owner specifies it.
+**Phase:** Planning work phases 1 (the semester calendar, D-037 to D-039), 2 (study estimates for course materials, D-041, D-042) and 3 ("Plan for me", the study-plan generator, D-043 to D-047) of 4 are **done**. All tests live in `tests/` (Vitest + Playwright, D-040); `npm test` runs them. Phase 4 is next, once the project owner specifies it.
 
 ## Next up
 
@@ -12,7 +12,10 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] **Planning phase 4** (to be specified): recurring sessions, drag and drop on touch screens, study sessions in search (moved here from the planner and search follow-ups below)
 - [ ] **Plan for me: quizzes** are not planned yet (D-044): quiz exams and quiz-type assignments are ignored by the generator
 - [ ] **Plan for me: per-course coverage for exam periods:** a vague midterm/final period uses the default coverage for every course; only exact exams have the "Covers" override (D-044)
-- [ ] Plan for me follow-ups (suggestions, not started): sessions go into the earliest free slot of the chosen day, so with "Morning" on they often start at 06:00; a "start no earlier than" preference would fix that. The mock week is already busy, so this week shows 4 shortfalls by default (the rules working as specified, see the Done entry)
+- [ ] Plan for me follow-ups (suggestions, not started):
+  - The mock student already plans 1.5–3 h a day against a 3 h target, so This week fits only 4 suggestions by default and shows "5 items need more time than fits (about 14 h)". That is the rules working (D-045), but a lighter mock week, or a 4 h target in the mock preferences, would make a nicer demo.
+  - On the narrowest ghost blocks (a 7-letter code like MATH250 at 1188px) the corner `Sparkles` gives way to the code; the dashed outline still marks them.
+  - Switching the horizon in the dialog plans again with each fix: about 250 ms in the browser with the mock data. Memoising the per-day free slots would make it faster if real data is bigger.
 - [ ] The study estimate is a demo until the backend exists (`POST /ai/material-analyze`, contract in `services/aiService.ts`, D-042): lengths are real where the browser can read them, difficulty comes from the type, course level and title words. Estimates and edits are in memory only, like other mock writes
 - [ ] Study estimate follow-ups (suggestions, not started): at 1024px and on phones, 2–3 of 12 material rows are one line taller than before (the estimate needs the room even with "Added" hidden); hiding the file size on narrow lists would remove that. In the Course Details materials card, which is narrow at 1188px and on phones, the three CS301 rows are 16px taller
 - [ ] The calendar extraction for PDF, Word and photos is a demo (sample calendar) until the backend exists (`POST /ai/calendar-extract`, contract in `services/aiService.ts`); the saved calendar is in memory only, like other mock writes
@@ -36,6 +39,57 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] Colour-budget follow-ups (D-032, suggestions, not changed): the Assignments "Due soon" tile counts items due within **3** days but is amber (the budget's amber means today/tomorrow); either count today/tomorrow only or keep the tile neutral. The bell's unread dot is red although unread isn't overdue; navy would fit the budget. Deadline-reminder tiles could follow the countdown once notifications carry a due date
 
 ## Done
+
+### 2026-12-14: Plan for me: calmer shortfalls, sensible study hours, readable suggestions (D-043, D-045 amended; D-047)
+
+A browser review of "Plan for me" (mock data, This week, 1188×593) found three problems with the calm design. Fixed as approved:
+
+- **One shortfall summary with fixes that help (D-045, amended):**
+  - The review panel opens with one neutral block: "5 items need more time than fits (about 14 h). Scholara can use more of your free time."
+  - It offers only the fixes that would help, each with how much it covers ("Allow longer days (up to 4.5 h) · This covers about 5.5 h", then "Also use afternoons · This covers about 2 h"), and "Change study preferences" last.
+  - The items are behind "Show details", one line each. Amber appears only on the lines due within 2 days.
+  - The generator measures every fix by planning again (`planFixes`, `StudyPlan.fixes`, `PlanOptions`). "Also study on …" is never offered when every day is a study day. A fix applies to this plan only, and nothing is saved to Settings.
+- **Longer days are opt-in (project owner's decision):**
+  - The default plan stays within the daily target.
+  - "Allow longer days" plans again with up to +50%, and only then does the "Longer day" badge appear.
+  - Placement now uses a day's last free half hour or hour: the largest piece that fits, then the rest, instead of two halves.
+- **Sensible study hours (D-047):** the study times are morning 08–12, afternoon 12–17, evening 17–21 and night 21–22 (were 06–12 and 21–24). They fit the planner's default 07:00–22:00 view, and the Settings hints follow. The "outside the visible hours" notice is neutral (`bg-canvas`, `Info`); the overlap notices stay amber.
+- **Readable ghost blocks:** laid out like study blocks, course code first, then the title and time, with the dashed outline and a small `Sparkles` in the corner. "Suggested" stays in the accessible name and the tooltip. Checked at 1188, 1265 and 1440px and in the phone agenda.
+
+**Before → after**, mock data, This week:
+
+| | Before | After (default) | + longer days | + afternoons |
+|---|---|---|---|---|
+| Shortfall cards | 4 (1 amber) on This week, 6 (1 amber) until exams | **1 summary block**, 5 detail lines (2 amber) | 4 lines (1 amber) | 3 lines (0 amber) |
+| Hours short | about 8.5 h | about 14 h | about 8.5 h | about 6.5 h |
+| Suggestions | 13, 12 of them "Longer day" | 4, none "Longer day" | 11 (10 "Longer day") | 13 |
+| Outside the visible hours | 5 (30 until exams), amber notice | **0** | 0 | 0 |
+| Advice | "Add a study day or raise your daily target" on every card (all days were study days) | the fixes that help, with amounts | | |
+
+- The default plan shows more hours short than before, because it no longer stretches days on its own. One click on "Allow longer days" brings back the old amount.
+- The second detail line, "CS301 Lab 6: about 1.5 h short", is new: before, the automatic stretch covered it.
+
+**Also:**
+- The generator is about 4× faster: running day totals, each day's classes cached per run, and no piece bigger than the room left.
+- With its fixes, a plan takes about 250 ms in the browser.
+
+**Files:**
+- **New:** `features/planner/ShortfallSummary.tsx`.
+- **Changed:**
+  - `lib/studyPlan.ts`, `lib/studyTimes.ts`, `types/studyPlan.ts`;
+  - in `features/planner/`: `usePlanReview.ts`, `PlanReviewPanel.tsx`, `PlanForMeModal.tsx`, `SuggestionBlock.tsx`, `WeekCalendar.tsx` (the notice tone), `suggestionText.ts`;
+  - `pages/StudyPlannerPage.tsx`.
+- **Tests:** `tests/unit/lib/studyPlan.test.ts`, `tests/unit/lib/studyPlanMock.test.ts`, `tests/e2e/plan-for-me.spec.ts`.
+- **Docs:** DECISIONS (D-043 and D-045 amended, D-047 new), ARCHITECTURE, DESIGN_SYSTEM.
+
+- **Tests:**
+  - `npm run lint` clean.
+  - `npm run build` passes with no size warning (largest chunk 369 kB; StudyPlannerPage 80 kB).
+  - **Unit 299** (+9): the new study times inside the default view; opt-in longer days; the fixes measured by planning again (best per kind, at most two, ties in the order of the day); no "Also study on …" when every day is a study day; the best extra study day; the one-line items and the summary sentence; nothing outside 08:00–22:00; the mock chain for This week (default → longer days → afternoons) pinned; the mock invariants now check the daily target without the stretch.
+  - **E2E 134** (+5, in `plan-for-me.spec.ts`): one summary block with Show details (amber only on the two urgent lines); "Allow longer days" then "Also use afternoons" plan again and reduce the time short (14 → 8.5 → 6.5 h), not saved to Settings; the outside-the-visible-hours notice is neutral and doesn't appear with the mock data; ghost blocks show the course code first, never cut, at 1188, 1265 and 1440px. The existing tests now expect 4 suggestions this week.
+  - `npm test` green: unit ~8 s, e2e 7.6 min. `test:smoke` 17 tests in 1.4 min.
+  - With the clock at 17 Mar 2027 (`TEST_NOW`): unit 299/299, and the plan-for-me and planner e2e specs 38/38.
+  - Checked in the dev server at 1188×593 (light), 1265×800 (dark) and 375×812: no console errors.
 
 ### 2026-12-14: Planning phase 3: "Plan for me", the study-plan generator (D-043 to D-046)
 - **Generator** (`lib/studyPlan.ts`, pure, deterministic, `now` passed in; rules in D-044 and D-045):

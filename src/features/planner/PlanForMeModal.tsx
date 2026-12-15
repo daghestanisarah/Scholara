@@ -49,8 +49,8 @@ export function PlanForMeModal({ open, onClose, preview, reviewing, onSuggest }:
           <p className="mt-0.5 font-medium text-ink" data-testid="plan-summary">
             {plan?.summary.text ?? 'Loading…'}
           </p>
-          {plan && plan.shortfalls.length > 0 && (
-            <p className="mt-1 text-sm text-ink-muted">Some deadlines won’t fit in full; the suggestions say how much is missing.</p>
+          {plan?.summary.shortfallText && (
+            <p className="mt-1 text-sm text-ink-muted">{plan.summary.shortfallText} The suggestions show how Scholara can make room.</p>
           )}
         </div>
         {plan?.summary.undatedText && (

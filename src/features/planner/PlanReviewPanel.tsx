@@ -1,4 +1,4 @@
-import { Check, Info, Sparkles, TriangleAlert, X } from 'lucide-react'
+import { Check, Sparkles, X } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -8,8 +8,9 @@ import { COURSE_ACCENT } from '@/lib/courseAccent'
 import type { CourseLookup } from '@/lib/courses'
 import { cn } from '@/lib/cn'
 import { formatEstimate } from '@/lib/materialEstimate'
-import type { StudyPlan, SuggestedSession } from '@/types'
-import { HORIZON_LABEL, suggestionLabel, suggestionTime, targetDateText } from './suggestionText'
+import type { PlanFix, StudyPlan, SuggestedSession } from '@/types'
+import { ShortfallSummary } from './ShortfallSummary'
+import { HORIZON_LABEL, optionsText, suggestionLabel, suggestionTime, targetDateText } from './suggestionText'
 
 export const PLAN_REVIEW_HEADING_ID = 'plan-review'
 
@@ -21,6 +22,8 @@ interface PlanReviewPanelProps {
   onAccept: (suggestion: SuggestedSession) => void
   onSkip: (suggestion: SuggestedSession) => void
   onAcceptAll: () => void
+  /** Plans again with a fix ("Also use afternoons"), for this plan only. */
+  onFix: (fix: PlanFix) => void
   /** Drops the remaining suggestions and ends the review. */
   onClose: () => void
 }
@@ -28,11 +31,12 @@ interface PlanReviewPanelProps {
 const minutesOf = (s: SuggestedSession) => (new Date(s.end).getTime() - new Date(s.start).getTime()) / 60_000
 
 /**
- * The suggestions to review (D-043), beside the calendar: shortfalls first, then one group per exam,
- * assignment or project with each session's reason and Accept / Skip. Neutral colours; amber only for
- * a shortfall whose deadline is within 2 days.
+ * The suggestions to review (D-043), beside the calendar: one summary of what doesn't fit (with fixes,
+ * D-045), then one group per exam, assignment or project with each session's reason and Accept / Skip.
+ * Neutral colours; amber only on the detail line of an item due within 2 days.
  */
-export function PlanReviewPanel({ plan, pending, courses, onAccept, onSkip, onAcceptAll, onClose }: PlanReviewPanelProps) {
+export function PlanReviewPanel({ plan, pending, courses, onAccept, onSkip, onAcceptAll, onFix, onClose }: PlanReviewPanelProps) {
+  const options = optionsText(plan.options)
   const groups = plan.targets
     .map((target) => ({ target, items: pending.filter((s) => s.targetKey === target.key) }))
     .filter((group) => group.items.length > 0)
@@ -49,6 +53,7 @@ export function PlanReviewPanel({ plan, pending, courses, onAccept, onSkip, onAc
           {HORIZON_LABEL[plan.horizon]}
           {pending.length > 0 && ` · ${pluralize(pending.length, 'session')} · ${formatEstimate(totalMinutes).short.slice(1)}`}
         </p>
+        {options && <p className="mt-1 text-xs text-ink-muted">{options}</p>}
         {pending.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-2">
             <Button size="sm" icon={Check} onClick={onAcceptAll}>
@@ -61,26 +66,7 @@ export function PlanReviewPanel({ plan, pending, courses, onAccept, onSkip, onAc
         )}
       </div>
 
-      {plan.shortfalls.length > 0 && (
-        <ul className="space-y-2 border-b border-line p-4" aria-label="Not enough time">
-          {plan.shortfalls.map((shortfall) => (
-            <li
-              key={shortfall.targetKey}
-              className={cn(
-                'flex items-start gap-2 rounded-control px-3 py-2 text-sm',
-                shortfall.urgent ? 'bg-warning-soft text-warning' : 'bg-canvas text-ink-muted',
-              )}
-            >
-              {shortfall.urgent ? (
-                <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-              ) : (
-                <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-              )}
-              <span>{shortfall.text}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ShortfallSummary plan={plan} onFix={onFix} />
 
       {pending.length === 0 ? (
         <div className="p-4">

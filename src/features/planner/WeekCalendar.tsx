@@ -1,5 +1,5 @@
 import type { MouseEvent, PointerEvent as ReactPointerEvent, ReactNode, RefObject } from 'react'
-import { ChevronLeft, ChevronRight, ListTodo, TriangleAlert } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Info, ListTodo, TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Select } from '@/components/ui/Select'
@@ -167,7 +167,7 @@ export function WeekCalendar({
             </Notice>
           )}
           {(hiddenCount > 0 || hiddenSuggestionCount > 0) && (
-            <Notice>
+            <Notice tone="info">
               {[hiddenCount > 0 && pluralize(hiddenCount, 'session'), hiddenSuggestionCount > 0 && pluralize(hiddenSuggestionCount, 'suggestion')]
                 .filter(Boolean)
                 .join(' and ')}{' '}
@@ -411,10 +411,18 @@ function DropPreview({ day, startMinutes, minutes, valid, range, courseLine }: D
   )
 }
 
-function Notice({ children }: { children: ReactNode }) {
+/** Amber for overlaps (a conflict to fix); neutral for information, like sessions outside the visible hours. */
+function Notice({ children, tone = 'warning' }: { children: ReactNode; tone?: 'warning' | 'info' }) {
+  const Icon = tone === 'warning' ? TriangleAlert : Info
   return (
-    <p role="status" className="flex items-start gap-2 rounded-control bg-warning-soft px-3 py-2 text-sm text-warning">
-      <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+    <p
+      role="status"
+      className={cn(
+        'flex items-start gap-2 rounded-control px-3 py-2 text-sm',
+        tone === 'warning' ? 'bg-warning-soft text-warning' : 'bg-canvas text-ink-muted',
+      )}
+    >
+      <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
       <span>{children}</span>
     </p>
   )

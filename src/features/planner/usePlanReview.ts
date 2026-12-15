@@ -4,7 +4,7 @@ import { pluralize } from '@/lib/academics'
 import { planStudy } from '@/lib/studyPlan'
 import { updateSemesterSetup } from '@/services/studentService'
 import type { NewStudySessionInput } from '@/services/studySessionService'
-import type { ID, PlanHorizon, Student, StudyPlan, StudySession, SuggestedSession } from '@/types'
+import type { ID, PlanFix, PlanHorizon, PlanOptions, Student, StudyPlan, StudySession, SuggestedSession } from '@/types'
 import { toSessionInput } from './suggestionText'
 import type { PlannerData } from './usePlannerData'
 
@@ -30,7 +30,8 @@ const byStart = (a: SuggestedSession, b: SuggestedSession) => a.start.localeComp
  * "Plan for me" review (D-043): the suggestions live only here (page state) until the student accepts
  * them. Accepting saves a normal planned session (marked as Scholara's, with its reason) and offers
  * Undo. Running again keeps accepted sessions (they are saved, so the plan counts them) and replaces
- * the suggestions not accepted yet.
+ * the suggestions not accepted yet. A fix ("Also use afternoons", D-045) runs the plan again with it,
+ * for this plan only: nothing is saved to Settings.
  */
 export function usePlanReview({ data, student, now, weekOne, createSession, deleteSession, notify }: PlanReviewOptions) {
   /** The last run; null = not reviewing. */
@@ -39,7 +40,7 @@ export function usePlanReview({ data, student, now, weekOne, createSession, dele
 
   /** The plan for `horizon` from the current data (the modal's summary, and the run itself). */
   const preview = useCallback(
-    (horizon: PlanHorizon): StudyPlan | null => {
+    (horizon: PlanHorizon, options?: PlanOptions): StudyPlan | null => {
       if (!data || !student || !weekOne) return null
       return planStudy({
         now,
@@ -53,13 +54,14 @@ export function usePlanReview({ data, student, now, weekOne, createSession, dele
         projects: data.projects,
         materials: data.materials,
         sessions: data.sessions,
+        options,
       })
     },
     [data, student, now, weekOne],
   )
 
-  const run = (horizon: PlanHorizon): StudyPlan | null => {
-    const next = preview(horizon)
+  const run = (horizon: PlanHorizon, options?: PlanOptions): StudyPlan | null => {
+    const next = preview(horizon, options)
     if (!next) return null
     setPlan(next)
     setPending(next.suggestions)
@@ -118,6 +120,9 @@ export function usePlanReview({ data, student, now, weekOne, createSession, dele
     })
   }
 
+  /** Plans again with `fix` (the suggestions not accepted yet are replaced). */
+  const applyFix = (fix: PlanFix): StudyPlan | null => (plan ? run(plan.horizon, fix.options) : null)
+
   const skip = (suggestion: SuggestedSession) => setPending((current) => current.filter((item) => item.id !== suggestion.id))
 
   /** Ends the review: the suggestions not accepted are dropped (accepted sessions stay). */
@@ -126,5 +131,5 @@ export function usePlanReview({ data, student, now, weekOne, createSession, dele
     setPending([])
   }
 
-  return { plan, pending, preview, run, accept, acceptAll, skip, close }
+  return { plan, pending, preview, run, accept, acceptAll, applyFix, skip, close }
 }

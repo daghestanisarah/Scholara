@@ -8,6 +8,7 @@ import {
   freeSlots,
   horizonEnd,
   materialNeed,
+  planFixes,
   planStudy,
   readyBy,
   spreadIndexes,
@@ -16,6 +17,8 @@ import {
   type StudyPlanInput,
 } from '@/lib/studyPlan'
 import type { AcademicEvent, CourseMaterial, StudyPreferences, StudySession, SuggestedSession } from '@/types'
+import { DEFAULT_HOUR_RANGE } from '@/features/planner/plannerTime'
+import { STUDY_TIME_RANGES, STUDY_TIMES, studyTimeHours } from '@/lib/studyTimes'
 import { assignment, at, course, exam, project, session } from '../factories'
 
 /** Monday 7 December 2026, 08:00 (the tests pass `now`, so the frozen clock doesn't matter). */
@@ -155,7 +158,16 @@ describe('supply', () => {
 
   it('stays inside the preferred times and merges touching ranges', () => {
     expect(text(freeSlots(monday, ['afternoon', 'evening'], []))).toEqual(['12:00–21:00'])
-    expect(text(freeSlots(monday, ['morning', 'night'], []))).toEqual(['06:00–12:00', '21:00–00:00'])
+    expect(text(freeSlots(monday, ['morning', 'night'], []))).toEqual(['08:00–12:00', '21:00–22:00'])
+  })
+
+  it("uses 08–12, 12–17, 17–21 and 21–22, all inside the planner's default 07:00–22:00 view (D-047)", () => {
+    expect(STUDY_TIMES.map(studyTimeHours)).toEqual(['08:00–12:00', '12:00–17:00', '17:00–21:00', '21:00–22:00'])
+    const hour = (time: string) => Number(time.slice(0, 2))
+    for (const time of STUDY_TIMES) {
+      expect(hour(STUDY_TIME_RANGES[time].start)).toBeGreaterThanOrEqual(DEFAULT_HOUR_RANGE.startHour)
+      expect(hour(STUDY_TIME_RANGES[time].end)).toBeLessThanOrEqual(DEFAULT_HOUR_RANGE.endHour)
+    }
   })
 
   it('starts after now and ends by the deadline, on 15-minute steps', () => {
@@ -221,17 +233,24 @@ describe('placement', () => {
     expect(plan.suggestions.some((s) => s.longerDay)).toBe(false)
   })
 
-  it('stretches a day by up to 50% only when needed, and flags it', () => {
+  it('keeps to the daily target unless longer days are allowed, then stretches by up to 50% and flags it', () => {
     const tight = { ...PREFS, dailyStudyHours: 1 }
-    // 3 h, ready by Tue 8 Dec 23:00 → Mon and Tue: 1.5 h a day, more than the 1 h target
-    const plan = planStudy(input({ preferences: tight, assignments: [assignment({ dueDate: at(2026, 12, 9, 23), estimatedHours: 3 })] }))
-    expect(total(plan.suggestions)).toBe(180)
-    expect(new Set(plan.suggestions.map(dayOf))).toEqual(new Set([7, 8]))
-    expect(plan.suggestions.every((s) => s.longerDay)).toBe(true)
-    expect(plan.shortfalls).toEqual([])
+    // 3 h, ready by Tue 8 Dec 23:00 → Mon and Tue: 1 h a day by default, 1.5 h with longer days
+    const data = input({ preferences: tight, assignments: [assignment({ dueDate: at(2026, 12, 9, 23), estimatedHours: 3 })] })
+    const plan = planStudy(data)
+    expect(total(plan.suggestions)).toBe(120)
+    expect(plan.suggestions.some((s) => s.longerDay)).toBe(false)
+    expect(plan.shortfalls.map((s) => s.minutes)).toEqual([60])
+
+    const longer = planStudy({ ...data, options: { longerDays: true } })
+    expect(total(longer.suggestions)).toBe(180)
+    expect(new Set(longer.suggestions.map(dayOf))).toEqual(new Set([7, 8]))
+    expect(longer.suggestions.every((s) => s.longerDay)).toBe(true)
+    expect(longer.shortfalls).toEqual([])
+    expect(longer.options).toEqual({ longerDays: true })
 
     // With 6 days the target is kept: shorter sessions instead of a longer day
-    const roomy = planStudy(input({ preferences: tight, assignments: [assignment({ dueDate: at(2026, 12, 13, 23), estimatedHours: 3 })] }))
+    const roomy = planStudy({ ...data, options: { longerDays: true }, assignments: [assignment({ dueDate: at(2026, 12, 13, 23), estimatedHours: 3 })] })
     expect(total(roomy.suggestions)).toBe(180)
     expect(roomy.suggestions.some((s) => s.longerDay)).toBe(false)
   })
@@ -254,7 +273,7 @@ describe('placement', () => {
       session({ id: 'x', courseId: 'c1', start: at(2026, 12, 7, 9), end: at(2026, 12, 7, 10) }),
       session({ id: 'y', courseId: 'c2', start: at(2026, 12, 7, 11), end: at(2026, 12, 7, 12) }),
     ]
-    // Morning only, ready by Mon 23:59: 10:15–10:45 is too short, so 06:00–08:45 or 12:15 onwards… morning ends at 12:00
+    // Morning + afternoon, ready by Tue 8 Dec 23:59: 10:15–10:45 is too short, so 08:00–08:45 or 12:15 onwards
     const plan = planStudy(
       input({
         courses: [course(), other],
@@ -321,7 +340,8 @@ describe('placement', () => {
     const soon = planStudy(input({ preferences: tight, assignments: [assignment({ title: 'Report', dueDate: at(2026, 12, 9, 12), estimatedHours: 6 })] }))
     expect(soon.shortfalls).toHaveLength(1)
     expect(soon.shortfalls[0].urgent).toBe(true)
-    expect(soon.shortfalls[0].text).toMatch(/^CS301 Report: about [\d.]+ h short\. Add a study day or raise your daily target\.$/)
+    expect(soon.shortfalls[0].text).toMatch(/^CS301 Report: about [\d.]+ h short$/)
+    expect(soon.summary.shortfallText).toMatch(/^1 item needs more time than fits \(about [\d.]+ h\)\.$/)
     expect(total(soon.suggestions) + soon.shortfalls[0].minutes).toBe(360)
 
     const later = planStudy(
@@ -395,5 +415,103 @@ describe('placement', () => {
     })
     const single = planStudy(input({ exams: [exam({ id: 'f', type: 'final', date: at(2027, 1, 10, 9) })], courses }))
     expect(single.summary.undatedText).toBe('The CS315 final has no date yet: import your semester calendar to plan for it.')
+  })
+})
+
+describe('fixes when time is short (D-045)', () => {
+  // 6 h due Wed 9 Dec 23:00 (ready by Tue): Mon + Tue evenings at 1 h a day = 2 h, 4 h short
+  const short = (overrides: Partial<StudyPlanInput> = {}) =>
+    input({
+      preferences: { ...PREFS, dailyStudyHours: 1 },
+      assignments: [assignment({ title: 'Report', dueDate: at(2026, 12, 9, 23), estimatedHours: 6 })],
+      ...overrides,
+    })
+
+  it('offers nothing when everything fits', () => {
+    const plan = planStudy(input({ assignments: [assignment({ dueDate: at(2026, 12, 13, 23), estimatedHours: 2 })] }))
+    expect(plan.shortfalls).toEqual([])
+    expect(plan.fixes).toEqual([])
+    expect(plan.summary.shortfallText).toBeNull()
+  })
+
+  it('measures each fix by planning again, the one covering most first, at most two', () => {
+    const data = short({ preferences: { ...PREFS, dailyStudyHours: 4, preferredStudyTimes: ['night'] } })
+    // Night (21–22) only, Mon + Tue: 21:00–22:00 on Monday, then the 30 min left of that session on
+    // Tuesday (the next one doesn't fit after the 15 min gap) = 1.5 h, 4.5 h short
+    const plan = planStudy(data)
+    expect(plan.shortfalls.map((s) => s.minutes)).toEqual([270])
+    expect(plan.fixes.length).toBeLessThanOrEqual(2)
+    // Every day is a study day and the 4 h target isn't reached, so only extra times help
+    expect(plan.fixes.map((fix) => fix.kind)).toEqual(['times'])
+    const [fix] = plan.fixes
+    // Mornings and afternoons both cover all of it; a tie keeps the order of the day
+    expect(fix).toMatchObject({ label: 'Also use mornings', minutes: 270, text: 'This covers about 4.5 h', options: { extraTimes: ['morning'] } })
+    const again = planStudy({ ...data, options: fix.options })
+    expect(again.shortfalls).toEqual([])
+    expect(again.options).toEqual({ extraTimes: ['morning'] })
+    expect(planFixes(data)).toEqual(plan.fixes)
+  })
+
+  it('offers longer days with the stretched target, and only until they are allowed', () => {
+    const data = short({ preferences: { ...PREFS, dailyStudyHours: 3, preferredStudyTimes: ['evening'] }, assignments: [
+      assignment({ title: 'Report', dueDate: at(2026, 12, 8, 23), estimatedHours: 6 }),
+    ] })
+    // Ready by Mon 23:00 → Monday only: 2 × 1.5 h in the evening (17–21, 15 min apart) = the 3 h target;
+    // a longer day adds the last 30 min of the evening
+    const plan = planStudy(data)
+    expect(plan.shortfalls.map((s) => s.minutes)).toEqual([180])
+    const longer = plan.fixes.find((fix) => fix.kind === 'longer_days')
+    expect(longer).toMatchObject({ label: 'Allow longer days (up to 4.5 h)', minutes: 30, text: 'This covers about 30 min' })
+    const after = planStudy({ ...data, options: { longerDays: true } })
+    expect(after.fixes.some((fix) => fix.kind === 'longer_days')).toBe(false)
+    expect(after.suggestions.every((s) => s.longerDay)).toBe(true)
+  })
+
+  it('never suggests a study day when every day is already one', () => {
+    const plan = planStudy(short())
+    expect(plan.shortfalls).not.toEqual([])
+    expect(plan.fixes.some((fix) => fix.kind === 'days')).toBe(false)
+  })
+
+  it('suggests the study day that helps most when some days are not study days', () => {
+    // Study days Mon + Fri only; due Thu 10 Dec 23:00 → only Monday counts
+    const plan = planStudy(short({
+      preferences: { ...PREFS, dailyStudyHours: 2, studyDays: ['monday', 'friday'] },
+      assignments: [assignment({ title: 'Report', dueDate: at(2026, 12, 10, 23), estimatedHours: 4 })],
+    }))
+    const day = plan.fixes.find((fix) => fix.kind === 'days')
+    // Tuesday and Wednesday each add 2 h; ties keep the weekday order
+    expect(day).toMatchObject({ label: 'Also study on Tuesdays', minutes: 120, options: { extraDays: ['tuesday'] } })
+  })
+
+  it('counts the items and the time short, and lists each item on one line', () => {
+    const plan = planStudy(short({
+      assignments: [
+        assignment({ id: 'a', title: 'Report', dueDate: at(2026, 12, 9, 23), estimatedHours: 6 }),
+        assignment({ id: 'b', title: 'Essay', dueDate: at(2026, 12, 9, 23), estimatedHours: 2 }),
+      ],
+    }))
+    expect(plan.shortfalls.map((s) => s.text)).toEqual([
+      expect.stringMatching(/^CS301 (Essay|Report): about [\d.]+ (h|min) short$/),
+      expect.stringMatching(/^CS301 (Essay|Report): about [\d.]+ (h|min) short$/),
+    ])
+    const minutesShort = plan.shortfalls.reduce((sum, s) => sum + s.minutes, 0)
+    expect(minutesShort).toBe(6 * 60)
+    expect(plan.summary.shortfallText).toBe('2 items need more time than fits (about 6 h).')
+  })
+
+  it('never suggests outside the hours of the study times', () => {
+    const plan = planStudy(input({
+      preferences: { ...PREFS, preferredStudyTimes: STUDY_TIMES, dailyStudyHours: 8 },
+      assignments: [assignment({ dueDate: at(2026, 12, 13, 23), estimatedHours: 20 })],
+      options: { longerDays: true },
+    }))
+    expect(plan.suggestions.length).toBeGreaterThan(0)
+    for (const s of plan.suggestions) {
+      const start = new Date(s.start)
+      const end = new Date(s.end)
+      expect(start.getHours()).toBeGreaterThanOrEqual(8)
+      expect(end.getHours() * 60 + end.getMinutes()).toBeLessThanOrEqual(22 * 60)
+    }
   })
 })

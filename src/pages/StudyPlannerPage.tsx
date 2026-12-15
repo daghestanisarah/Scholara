@@ -65,7 +65,7 @@ import { addDays, formatDuration, formatShortDate, formatTime, isSameDay, startO
 import { NAV } from '@/routes/navigation'
 import { PLANNER_PLAN_PARAM } from '@/routes/paths'
 import type { NewStudySessionInput } from '@/services/studySessionService'
-import type { ID, PlanHorizon, StudySession, SuggestedSession } from '@/types'
+import type { ID, PlanFix, PlanHorizon, StudySession, SuggestedSession } from '@/types'
 import { buildCourseLookup } from '@/lib/courses'
 import { statusWhenNotCompleted } from '@/lib/sessions'
 import { classConflicts, classesBetween, classText, sessionsOverlappingClasses, type ClassSpan } from '@/lib/timetable'
@@ -193,6 +193,12 @@ export default function StudyPlannerPage() {
       setWeekStart(startOfWeek(first.start))
     }
     // Move focus to the review list once it is shown (phones: without jumping past the agenda)
+    requestAnimationFrame(() => document.getElementById(PLAN_REVIEW_HEADING_ID)?.focus({ preventScroll: isPhoneLayout() }))
+  }
+
+  /** A fix plans again (same horizon, same week shown); focus goes back to the top of the review list. */
+  const applyFix = (fix: PlanFix) => {
+    review.applyFix(fix)
     requestAnimationFrame(() => document.getElementById(PLAN_REVIEW_HEADING_ID)?.focus({ preventScroll: isPhoneLayout() }))
   }
 
@@ -514,6 +520,7 @@ export default function StudyPlannerPage() {
               onAccept={(suggestion) => void review.accept(suggestion)}
               onSkip={review.skip}
               onAcceptAll={() => void review.acceptAll()}
+              onFix={applyFix}
               onClose={review.close}
             />
           )}

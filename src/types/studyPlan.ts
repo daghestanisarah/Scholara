@@ -1,4 +1,5 @@
-import type { ID, ISODateString, RelatedItem } from './common'
+import type { ID, ISODateString, RelatedItem, Weekday } from './common'
+import type { StudyTimeOfDay } from './student'
 import type { StudySessionType } from './studySession'
 
 /**
@@ -42,7 +43,7 @@ export interface SuggestedSession {
   relatedTo?: RelatedItem
   /** "Final exams start ~4 Jan (dates TBA); covers all weeks; about 3 h left" */
   reason: string
-  /** The day goes past the student's daily target (up to +50%) because it was needed. */
+  /** The day goes past the student's daily target (up to +50%): only after "Allow longer days". */
   longerDay: boolean
   isFinalReview: boolean
 }
@@ -52,7 +53,7 @@ export interface PlanShortfall {
   targetKey: string
   courseId: ID
   minutes: number
-  /** "CS315 midterm: about 2 h short. Add a study day or raise your daily target." */
+  /** "CS315 midterm: about 2 h short" (one line in "Show details"). */
   text: string
   /** The deadline is within 2 days (the only case shown in amber). */
   urgent: boolean
@@ -68,6 +69,33 @@ export interface PlanSummary {
   text: string
   /** "CS301 and CS315 finals have no date yet: import your semester calendar to plan for them." */
   undatedText: string | null
+  /** "4 items need more time than fits (about 13 h)." (null when everything fits). */
+  shortfallText: string | null
+}
+
+/**
+ * Changes for one plan only (never saved to Settings, D-045): more preferred times or study days,
+ * or days up to 50% past the daily target.
+ */
+export interface PlanOptions {
+  extraTimes?: StudyTimeOfDay[]
+  extraDays?: Weekday[]
+  longerDays?: boolean
+}
+
+export type PlanFixKind = 'times' | 'days' | 'longer_days'
+
+/** An action that would cover some of the time short, measured by planning again with it. */
+export interface PlanFix {
+  kind: PlanFixKind
+  /** "Also use afternoons", "Also study on Fridays", "Allow longer days (up to 4.5 h)" */
+  label: string
+  /** Minutes of the shortfall it covers. */
+  minutes: number
+  /** "This covers about 9 h" */
+  text: string
+  /** The plan's options with this change (run the plan again with them). */
+  options: PlanOptions
 }
 
 export interface StudyPlan {
@@ -78,4 +106,8 @@ export interface StudyPlan {
   /** Earliest deadline first. */
   shortfalls: PlanShortfall[]
   summary: PlanSummary
+  /** The options this plan was made with. */
+  options: PlanOptions
+  /** Up to two actions that would help, the one covering most first (empty when nothing is short). */
+  fixes: PlanFix[]
 }
