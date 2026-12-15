@@ -125,7 +125,7 @@ Update this file after completing each major task. Newest entries at the top of 
   - **New search group "Study sessions"**, after Assignments & exams: the next 4 weeks and the past 2, one row per series with "· Repeats".
 - **Inter is self-hosted (D-052):** the latin and latin-ext variable woff2 files with `OFL.txt` are in `public/fonts/`. The Google Fonts links are gone, and the e2e fixture now blocks every outside request.
 - **Moved:** `ToggleChip` from `features/settings` to `components/ui` (the planner uses it too).
-- **Tests** (`npm test`: 367 unit + 149 e2e, all green under the CSP):
+- **Tests:**
   - **Unit:** series expansion, the texts, overlaps, this/following/all edits and deletes, the detached rule (edit "All" after moving one; delete "following" after editing one), scope notes, series ids, Plan for me with a series, deep-link parsing, and search entries and order.
   - **E2E:** `planner-extras.spec.ts`:
     - create a series → edit "This and following" → delete "All" with Undo (@smoke);
@@ -179,7 +179,7 @@ A browser review of "Plan for me" (mock data, This week, 1188×593) found three 
 - **Tests:** `tests/unit/lib/studyPlan.test.ts`, `tests/unit/lib/studyPlanMock.test.ts`, `tests/e2e/plan-for-me.spec.ts`.
 - **Docs:** DECISIONS (D-043 and D-045 amended, D-047 new), ARCHITECTURE, DESIGN_SYSTEM.
 
-- **Tests** (`npm test`: 367 unit + 149 e2e, all green under the CSP):
+- **Tests:**
   - `npm run lint` clean.
   - `npm run build` passes with no size warning (largest chunk 369 kB; StudyPlannerPage 80 kB).
   - **Unit 299** (+9): the new study times inside the default view; opt-in longer days; the fixes measured by planning again (best per kind, at most two, ties in the order of the day); no "Also study on …" when every day is a study day; the best extra study day; the one-line items and the summary sentence; nothing outside 08:00–22:00; the mock chain for This week (default → longer days → afternoons) pinned; the mock invariants now check the daily target without the stretch.
@@ -212,7 +212,7 @@ A browser review of "Plan for me" (mock data, This week, 1188×593) found three 
   - **Next 2 weeks:** "3 exams, 7 assignments, 2 projects, about 53 h", plus 2 more shortfalls (CS315 midterm 2.5 h, CS301 Problem Set 5 4 h).
   - **Until exams:** "5 exams, 7 assignments, 3 projects, about 88.5 h". CS301 and CS315 finals have no date until the semester calendar is imported. With the sample calendar their vague "Final exams" period is planned for its start ("Final exams start ~1 Jan (dates TBA); covers all weeks").
   - The shortfalls come from the mock week already holding 2–3 h of sessions most days.
-- **Tests** (`npm test`: 367 unit + 149 e2e, all green under the CSP):
+- **Tests:**
   - `npm run lint` clean.
   - `npm run build` passes with no size warning (largest chunk 369 kB; StudyPlannerPage 77 kB).
   - **Unit 290** (+34, in `studyPlan.test.ts` and `studyPlanMock.test.ts`): coverage defaults and overrides, review factors, the final review, task defaults and project milestones, readiness, free slots (classes, sessions, the 15 min gap, holidays), the daily target and the "Longer day" stretch, spreading, no same material twice a day, course alternation, deterministic ids, shortfalls and urgency, the final counting time studied before the midterm; the pinned mock summaries per horizon and the plan invariants.
@@ -237,7 +237,7 @@ A browser review of "Plan for me" (mock data, This week, 1188×593) found three 
   - **Course Details card:** unchanged at 1440. The estimate sits on the second line; at 1188 and 375 the narrow card wraps it (+16px on 3 rows).
 - Checked in light and dark at 1440×900, 1188×593 and 375×812 (screenshots: list, details, inline edit, Course Details, planner, Add to Study Planner).
 - **Found and fixed while testing:** re-estimating a Moodle material (no file in the demo) at first fell back to the file size and changed its time. It now keeps the length and structure found before.
-- **Tests** (`npm test`: 367 unit + 149 e2e, all green under the CSP):
+- **Tests:**
   - `npm run lint` clean.
   - `npm run build` passes with no size warning (largest chunk 365 kB).
   - **Unit 256** (+51): estimate formula, tables, levels, keywords, bands, the pinned mock distribution, override precedence, the planner default rule, split and time texts, workload; document lengths on 9 fixture files; the demo `analyzeMaterial` (PDF/.pptx/.docx, fallback, kept Moodle length, notes, links, abort); the estimate form; planner items.
