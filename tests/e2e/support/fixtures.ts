@@ -41,12 +41,10 @@ export const test = base.extend<Options & Fixtures>({
   },
 
   page: async ({ page, now, theme, signedIn, baseURL }, provide) => {
+    // Nothing leaves the machine (Inter is self-hosted, D-052)
     await page.context().route(
       (url) => !url.href.startsWith(baseURL ?? 'http://localhost'),
-      (route) =>
-        route.request().url().startsWith('https://fonts.googleapis.com/')
-          ? route.fulfill({ status: 200, contentType: 'text/css', body: '' })
-          : route.abort(),
+      (route) => route.abort(),
     )
     await page.clock.setFixedTime(now)
     await page.addInitScript(

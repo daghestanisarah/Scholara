@@ -17,7 +17,7 @@ import {
   type PreferencesValues,
 } from './settingsForm'
 import { SettingsSection } from './SettingsSection'
-import { ToggleChip } from './ToggleChip'
+import { ToggleChip } from '@/components/ui/ToggleChip'
 
 interface StudyPreferencesSectionProps {
   preferences: StudyPreferences

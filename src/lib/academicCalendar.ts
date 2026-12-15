@@ -140,6 +140,15 @@ export function eventEnd(event: Pick<AcademicEvent, 'start' | 'end'>): DateOnlyS
   return event.end && event.end > event.start ? event.end : event.start
 }
 
+/** The last day of classes and of the semester, from the semester calendar (null when it doesn't have them). */
+export function classesWindow(events: Pick<AcademicEvent, 'category' | 'start' | 'end'>[]): { classesEnd: Date | null; semesterEnd: Date | null } {
+  const last = (category: AcademicEvent['category']) => {
+    const event = events.find((item) => item.category === category)
+    return event ? parseDateOnly(eventEnd(event)) : null
+  }
+  return { classesEnd: last('classes_end'), semesterEnd: last('semester_end') }
+}
+
 /** A period's earliest possible date: planning must finish before it (D-037). */
 export function earliestDate(event: Pick<AcademicEvent, 'start'>): Date {
   return parseDateOnly(event.start)

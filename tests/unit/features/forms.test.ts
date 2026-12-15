@@ -1,7 +1,7 @@
 /** Form validation: planner sessions, Settings, sign-in/up and web addresses. */
 import { describe, expect, it } from 'vitest'
 import { validateResetEmail, validateSignIn, validateSignUp, type SignUpValues } from '@/features/auth/authForm'
-import { newSessionValues, validateSessionForm, valuesToTimes, type SessionFormValues } from '@/features/planner/sessionForm'
+import { newSessionValues, sessionToValues, startRepeating, validateSessionForm, valuesToRule, valuesToTimes, withDate, type SessionFormValues } from '@/features/planner/sessionForm'
 import {
   normalizeSiteUrl, samePreferences, sameProfile, toPreferences, validateConnectMoodle, validatePreferences, validateProfile,
   type PreferencesValues, type ProfileValues,
@@ -26,10 +26,46 @@ describe('normalizeUrl / EMAIL_PATTERN', () => {
   })
 })
 
+describe('study session form: repeating (D-048)', () => {
+  const now = new Date(2026, 11, 9, 9, 0)
+  const base: SessionFormValues = {
+    courseId: 'c1', itemKey: '', title: 'Heaps', date: '2026-12-14', startTime: '18:00', duration: '90', notes: '',
+    repeat: 'none', weekdays: [], until: '', skipNoClassDays: true,
+  }
+
+  it('turning it on picks the session’s weekday and the default end; a new date moves a single day along', () => {
+    const on = startRepeating(base, '1', () => '2027-02-01')
+    expect(on).toMatchObject({ repeat: '1', weekdays: ['monday'], until: '2027-02-01' })
+    expect(valuesToRule(on)).toEqual({ interval: 1, weekdays: ['monday'], until: '2027-02-01', skipNoClassDays: true })
+    expect(withDate(on, '2026-12-15').weekdays).toEqual(['tuesday'])
+    expect(withDate({ ...on, weekdays: ['monday', 'thursday'] }, '2026-12-15').weekdays).toEqual(['monday', 'thursday'])
+    expect(valuesToRule(base)).toBeNull()
+  })
+
+  it('needs a day and an end within one semester', () => {
+    const on = { ...base, repeat: '2' as const }
+    expect(validateSessionForm(on, now, undefined, '2027-04-11')).toMatchObject({ weekdays: 'Choose at least one day.', until: 'Choose the last day.' })
+    expect(validateSessionForm({ ...on, weekdays: ['monday'], until: '2026-12-01' }, now).until).toBe('Choose a day on or after the date.')
+    expect(validateSessionForm({ ...on, weekdays: ['monday'], until: '2027-05-01' }, now, undefined, '2027-04-11').until).toBe(
+      'Choose a day by Sun 11 Apr (one semester at most).',
+    )
+    expect(validateSessionForm({ ...on, weekdays: ['monday'], until: '2027-02-01' }, now, undefined, '2027-04-11')).toEqual({})
+  })
+
+  it('reads a repeating session’s rule back', () => {
+    const occurrence = session({
+      start: at(2026, 12, 14, 18), end: at(2026, 12, 14, 19, 30),
+      repeat: { seriesId: 'x', slot: '2026-12-14', rule: { interval: 2, weekdays: ['monday', 'thursday'], until: '2027-02-01', skipNoClassDays: false } },
+    })
+    expect(sessionToValues(occurrence)).toMatchObject({ repeat: '2', weekdays: ['monday', 'thursday'], until: '2027-02-01', skipNoClassDays: false })
+  })
+})
+
 describe('study session form', () => {
   const now = new Date(2026, 11, 9, 9, 0)
+  const noRepeat = { repeat: 'none', weekdays: [], until: '', skipNoClassDays: true } as const
   const valid: SessionFormValues = {
-    courseId: 'c1', itemKey: '', title: 'Graph algorithms', date: '2026-12-09', startTime: '10:00', duration: '60', notes: '',
+    courseId: 'c1', itemKey: '', title: 'Graph algorithms', date: '2026-12-09', startTime: '10:00', duration: '60', notes: '', ...noRepeat, weekdays: [],
   }
 
   it('accepts a valid future session and converts it to times', () => {
@@ -37,7 +73,7 @@ describe('study session form', () => {
     expect(valuesToTimes(valid)).toEqual({ start: new Date(2026, 11, 9, 10), end: new Date(2026, 11, 9, 11) })
   })
   it('requires every field', () => {
-    expect(validateSessionForm({ courseId: '', itemKey: '', title: ' ', date: '', startTime: '', duration: '', notes: '' }, now)).toEqual({
+    expect(validateSessionForm({ courseId: '', itemKey: '', title: ' ', date: '', startTime: '', duration: '', notes: '', ...noRepeat, weekdays: [] }, now)).toEqual({
       courseId: 'Choose a course.',
       title: 'Enter what you’ll study.',
       date: 'Choose a date.',

@@ -1,12 +1,17 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { Repeat, TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { Select } from '@/components/ui/Select'
+import { Switch } from '@/components/ui/Switch'
 import { Textarea } from '@/components/ui/Textarea'
+import { ToggleChip } from '@/components/ui/ToggleChip'
+import { defaultUntil, expandSeries, maxUntil, seriesConflictLines, seriesConflicts, seriesSummaryText, seriesText } from '@/lib/sessionSeries'
+import { WEEKDAY_LABEL, WEEKDAYS } from '@/lib/studyTimes'
 import type { ClassSpan } from '@/lib/timetable'
 import type { NewStudySessionInput } from '@/services/studySessionService'
-import type { Course, StudySession } from '@/types'
+import type { AcademicEvent, Course, RepeatRule, StudySession, Weekday } from '@/types'
 import type { CourseLookup } from '@/lib/courses'
 import { DURATION_OPTIONS } from '@/lib/sessions'
 import { compareItems, PLANNER_ITEM_TYPE_LABEL, refKey, type PlannerItem } from './plannerSelectors'
@@ -15,9 +20,12 @@ import { findConflicts } from './plannerTime'
 import {
   SESSION_NOTES_MAX_LENGTH,
   SESSION_TITLE_MAX_LENGTH,
+  startRepeating,
   validateSessionForm,
+  valuesToRule,
   valuesToSessionInput,
   valuesToTimes,
+  withDate,
   type SessionFormErrors,
   type SessionFormValues,
 } from './sessionForm'
@@ -35,9 +43,14 @@ interface SessionFormModalProps {
   sessions: StudySession[]
   /** The classes a time would overlap (D-039; checked even while classes are hidden). */
   classConflictsFor: (span: { start: Date; end: Date }) => ClassSpan[]
+  /** The semester calendar's dates: holidays to skip and the default end of a repeating session (D-048). */
+  events: AcademicEvent[]
   now: Date
-  /** Saves. Should throw if saving fails, so the form can show an error. */
-  onSubmit: (input: NewStudySessionInput) => Promise<void>
+  /**
+   * Saves. `rule` is set when the session repeats (D-048). Should throw if saving fails, so the form
+   * can show an error.
+   */
+  onSubmit: (input: NewStudySessionInput, rule: RepeatRule | null) => Promise<void>
 }
 
 /**
@@ -55,10 +68,13 @@ export function SessionFormModal({
   items,
   sessions,
   classConflictsFor,
+  events,
   now,
   onSubmit,
 }: SessionFormModalProps) {
   const formId = useId()
+  const startTimeId = useId()
+  const weekdaysId = useId()
   const formRef = useRef<HTMLFormElement>(null)
   const [values, setValues] = useState<SessionFormValues>(initialValues)
   /** The topic was typed by the student, so picking a material won't overwrite it. */
@@ -68,14 +84,44 @@ export function SessionFormModal({
   const [saveError, setSaveError] = useState<string | null>(null)
   const [focusRequest, setFocusRequest] = useState(0)
 
-  const errors: SessionFormErrors = showErrors ? validateSessionForm(values, now, session) : {}
   const times = valuesToTimes(values)
-  const conflicts = times ? findConflicts({ id: session?.id, start: times.start, end: times.end }, sessions) : []
-  const classConflicts = times ? classConflictsFor(times) : []
+  const repeating = values.repeat !== 'none'
+  const limit = maxUntil(times?.start ?? now, events)
+  const errors: SessionFormErrors = showErrors ? validateSessionForm(values, now, session, limit) : {}
+  const rule = valuesToRule(values)
+  // A repeating session: every occurrence is checked against classes and other sessions (D-048)
+  const series = repeating && rule && times ? expandSeries(times, rule, events) : null
+  const ownSeries = session?.repeat?.seriesId
+  const seriesLines = series
+    ? seriesConflictLines(
+        seriesConflicts(series.occurrences, {
+          sessions,
+          courses,
+          events,
+          ignore: (other) => other.id === session?.id || (ownSeries !== undefined && other.repeat?.seriesId === ownSeries),
+        }),
+      )
+    : []
+  const conflicts = times && !repeating ? findConflicts({ id: session?.id, start: times.start, end: times.end }, sessions) : []
+  const classConflicts = times && !repeating ? classConflictsFor(times) : []
 
   useEffect(() => {
-    if (focusRequest > 0) formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
-  }, [focusRequest])
+    if (focusRequest === 0) return
+    const invalid = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')
+    if (invalid) invalid.focus()
+    // The weekday chips are buttons: the first one takes focus when no day is chosen
+    else if (document.getElementById(`${weekdaysId}-error`)) document.getElementById(weekdaysId)?.focus()
+  }, [focusRequest, weekdaysId])
+
+  const chooseRepeat = (repeat: SessionFormValues['repeat']) =>
+    setValues((current) =>
+      repeat === 'none' ? { ...current, repeat } : startRepeating({ ...current }, repeat, (first) => defaultUntil(first, events)),
+    )
+  const toggleDay = (day: Weekday) =>
+    setValues((current) => ({
+      ...current,
+      weekdays: current.weekdays.includes(day) ? current.weekdays.filter((item) => item !== day) : [...current.weekdays, day],
+    }))
 
   const set = <K extends keyof SessionFormValues>(key: K, value: SessionFormValues[K]) =>
     setValues((current) => ({ ...current, [key]: value }))
@@ -107,21 +153,34 @@ export function SessionFormModal({
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setShowErrors(true)
-    if (Object.keys(validateSessionForm(values, now, session)).length > 0) {
+    if (Object.keys(validateSessionForm(values, now, session, limit)).length > 0) {
       setFocusRequest((count) => count + 1)
       return
     }
     setSaving(true)
     setSaveError(null)
     try {
-      await onSubmit(valuesToSessionInput(values, items, session))
+      await onSubmit(valuesToSessionInput(values, items, session), repeating ? valuesToRule(values) : null)
     } catch {
       setSaveError('This session could not be saved. Please try again.')
+    } finally {
+      // On success the page closes the form, or keeps it open (e.g. the series scope dialog was cancelled)
       setSaving(false)
     }
   }
 
-  const submitLabel = conflicts.length > 0 || classConflicts.length > 0 ? 'Save anyway' : session ? 'Save changes' : 'Add session'
+  const overlapping = conflicts.length > 0 || classConflicts.length > 0 || seriesLines.length > 0
+  const submitLabel = overlapping
+    ? session
+      ? 'Save anyway'
+      : repeating
+        ? 'Create anyway'
+        : 'Save anyway'
+    : session
+      ? 'Save changes'
+      : repeating
+        ? 'Add sessions'
+        : 'Add session'
 
   return (
     <Modal
@@ -210,11 +269,15 @@ export function SessionFormModal({
             label="Date"
             type="date"
             value={values.date}
-            onChange={(event) => set('date', event.target.value)}
+            onChange={(event) => {
+              const date = event.target.value
+              setValues((current) => withDate(current, date))
+            }}
             error={errors.date}
             required
           />
           <Input
+            id={startTimeId}
             label="Start time"
             type="time"
             step={300}
@@ -237,6 +300,91 @@ export function SessionFormModal({
             ))}
           </Select>
         </div>
+
+        <div className="space-y-4 rounded-control border border-line p-3">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Select label="Repeat" value={values.repeat} onChange={(event) => chooseRepeat(event.target.value as SessionFormValues['repeat'])}>
+              {/* A series stops by deleting the following sessions */}
+              {!session?.repeat && <option value="none">Doesn’t repeat</option>}
+              <option value="1">Every week</option>
+              <option value="2">Every 2 weeks</option>
+            </Select>
+            {repeating && (
+              <Input
+                label="Until"
+                type="date"
+                min={values.date || undefined}
+                max={limit}
+                value={values.until}
+                onChange={(event) => set('until', event.target.value)}
+                error={errors.until}
+                required
+              />
+            )}
+          </div>
+          {repeating && (
+            <>
+              <fieldset aria-describedby={errors.weekdays ? `${weekdaysId}-error` : undefined}>
+                <legend className="mb-1.5 text-sm font-medium text-ink">Repeat on</legend>
+                <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
+                  {WEEKDAYS.map((day, index) => (
+                    <ToggleChip
+                      key={day}
+                      id={index === 0 ? weekdaysId : undefined}
+                      pressed={values.weekdays.includes(day)}
+                      onToggle={() => toggleDay(day)}
+                      label={WEEKDAY_LABEL[day].short}
+                      ariaLabel={WEEKDAY_LABEL[day].long}
+                      invalid={Boolean(errors.weekdays)}
+                    />
+                  ))}
+                </div>
+                {errors.weekdays && (
+                  <p id={`${weekdaysId}-error`} className="mt-1.5 text-sm text-danger">
+                    {errors.weekdays}
+                  </p>
+                )}
+              </fieldset>
+              <Switch
+                className="py-0"
+                label="Skip holidays and breaks"
+                description={events.length > 0 ? 'From your semester calendar.' : 'Import your semester calendar so Scholara knows them.'}
+                checked={values.skipNoClassDays}
+                onChange={(checked) => set('skipNoClassDays', checked)}
+              />
+              <p className="flex items-start gap-2 text-sm text-ink-muted" aria-live="polite">
+                <Repeat aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                <span>
+                  {rule ? `${seriesText(rule)}: ` : ''}
+                  {series ? seriesSummaryText(series.occurrences, series.skipped) : 'Choose the days and the last day.'}
+                  {session?.repeat && ' To stop repeating, delete the following sessions.'}
+                </span>
+              </p>
+            </>
+          )}
+        </div>
+
+        {seriesLines.length > 0 && (
+          <div role="alert" className="rounded-control bg-warning-soft px-3 py-2 text-sm text-warning">
+            {seriesLines.map((line) => (
+              <p key={line} className="flex items-start gap-2 font-medium">
+                <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                {line}
+              </p>
+            ))}
+            <p className="mt-1 pl-6">
+              Every session will be kept.{' '}
+              <button
+                type="button"
+                onClick={() => document.getElementById(startTimeId)?.focus()}
+                className="font-medium underline underline-offset-2 hover:no-underline"
+              >
+                Change time
+              </button>{' '}
+              or choose “{session ? 'Save anyway' : 'Create anyway'}”.
+            </p>
+          </div>
+        )}
 
         <OverlapWarning lead="This time overlaps" sessions={conflicts} classes={classConflicts} courses={courseLookup} live>
           {conflicts.length > 0 ? 'Both sessions will be kept.' : 'The class stays in your timetable.'} Pick another time, or

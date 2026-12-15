@@ -37,7 +37,8 @@ test('accents and case are ignored; no results says so', async ({ page }) => {
   const search = page.getByRole('combobox', { name: 'Search' })
   await search.click()
   await search.fill('HÉAPS')
-  await expect(page.getByRole('option', { name: /Heaps and Priority Queues/ })).toBeVisible()
+  // Also a study session now (D-051), so look in one group
+  await expect(page.getByRole('group', { name: /^Materials / }).getByRole('option', { name: /Heaps and Priority Queues/ })).toBeVisible()
   await search.fill('zzzz-nothing')
   await expect(page.getByRole('banner')).toContainText(/No results/i)
 })

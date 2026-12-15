@@ -13,6 +13,92 @@ Template:
 
 ---
 
+## D-052: Inter is self-hosted (2026-12-15)
+**Decision:** The Inter variable font (weights 400–700, latin and latin-ext subsets, from fonts.gstatic.com) is served from `public/fonts/`, with its licence (`OFL.txt`, SIL Open Font License 1.1). Two `@font-face` rules in `src/index.css` use `font-display: swap` and Google's `unicode-range`s; `index.html` preloads the latin file. The Google Fonts links are gone, and the e2e fixture now blocks every request that leaves the app (it used to answer the Google CSS with an empty stylesheet).
+**Why:** The app no longer calls a third party on every page load (privacy, offline demos), and the tests no longer need a stub. One variable file per subset (48 KB and 85 KB) covers every weight the app uses.
+**Alternatives considered:**
+- `@fontsource-variable/inter` (rejected: a new dependency for two files).
+- The system font stack only (rejected: changes the look).
+
+## D-051: Planner deep links, and study sessions in search (2026-12-15)
+**Decision:**
+- **`/planner?week=YYYY-MM-DD`** (`PLANNER_WEEK_PARAM`, `plannerWeekPath(date)`) opens the week containing that day (its Monday). The param stays until another week is shown, then it is removed (`replace`). A value that isn't a real date (`parseWeekParam` → `'invalid'`) shows this week with the warning toast "That link's week isn't a valid date, so this week is shown."
+- **`/planner?session=<id>`** (`PLANNER_SESSION_PARAM`, `sessionPath(id)`) opens that session's week and its details (on phones, its day is selected). Closing the details removes the param (`replace`). An unknown id shows this week and the toast "That study session couldn't be found."
+- **Search group "Study sessions"**, between Assignments & exams and Important dates:
+  - It searches sessions from the past 2 weeks and the next 4 (`SESSION_SEARCH_PAST_DAYS`, `SESSION_SEARCH_AHEAD_DAYS`), by title, course and the item the session studies.
+  - Upcoming sessions come first (soonest first), then past ones (most recent first).
+  - The meta line reads "CS301 · Thu 17 Dec, 19:00–20:30 · Planned".
+  - A repeating session is one row, its next occurrence, with "· Repeats".
+  - No "See all" (the planner has no search box).
+
+**Why:**
+- Search needed somewhere to open a session.
+- The window keeps the group about current plans: old sessions would bury the useful ones.
+- One row per series avoids ten identical results.
+
+**Alternatives considered:**
+- Reading `?week` only once (rejected: a search result for another week opened while on the planner must move the view).
+- Keeping `?week` in sync on every week change (rejected: it would add a history entry or a URL change on every arrow click; it is a link format, not view state).
+
+## D-050: Move, a form for moving one session (2026-12-15)
+**Decision:** Session details have **Move** at every size:
+- a Day select (today and the next 13 days) and a Start time select (15-minute steps; the length stays);
+- "Choose a time later than now." for a start in the past.
+
+It hands the new time to the same path as a drag, so it gets the same overlap dialog, the same toast and the same Undo. For an occurrence of a series, only that one moves, and it is marked as changed by the student (D-048).
+**Why:**
+- Phones have no week grid to drag on.
+- Keyboard and screen-reader users had to open the whole Edit form just to move a session.
+
+**Alternatives considered:** native date and time inputs (rejected: the selects keep the choice inside the rules, with no invalid values to explain).
+
+## D-049: Touch drag on the week grid (from `md`) (2026-12-15)
+**Decision:** `useCalendarDrag` accepts touch, still on Pointer Events with no library:
+- A **long press of 400 ms** (`LONG_PRESS_MS`) on a block picks it up, then the finger moves it or, from the bottom edge, resizes it. Snapping, the overlap dialog, the toast and Undo are the same as with the mouse.
+- A finger that moves more than 8 px before then is a swipe: the press is dropped and the page scrolls.
+- A tap still opens the details.
+- Scrolling is blocked only while a block is picked up. A non-passive `touchmove` listener on the document, added when the page mounts, calls `preventDefault` only then. It must exist before the finger lands, or the browser may already have committed to scrolling.
+- The long-press context menu is suppressed during a press, and blocks are `pointer-coarse:select-none`.
+- On coarse pointers, blocks at least 40 px tall show a visible resize grip (`pointer-coarse:` variants, 16 px tall area); shorter blocks resize in Edit.
+- "To Schedule" items aren't dragged by touch: they have Schedule.
+
+**Why:**
+- On tablets, the grid was read-only.
+- A long press is the usual touch pattern for picking things up.
+- Blocking scrolling only after the hold keeps swipes working, which an always-on `touch-action: none` would break.
+
+**Alternatives considered:**
+- A drag library (rejected: the existing hook already does the maths).
+- Drag immediately on touch (rejected: the grid couldn't be scrolled).
+
+## D-048: Repeating study sessions are saved as occurrences (2026-12-15)
+**Decision:** A repeating session is a set of ordinary `StudySession`s that share `repeat: { seriesId, rule, slot }`:
+- The rule is `interval` (every week or every 2 weeks), `weekdays`, `until` and `skipNoClassDays`.
+- The slot is the day the rule gave that occurrence.
+
+`lib/sessionSeries.ts` holds the logic, and every function there is pure:
+- **Expanding the rule (`expandSeries`).**
+  - The interval counts from the first week.
+  - Holidays and breaks are skipped by default, and the form says how many were skipped and why.
+  - "Until" defaults to the calendar's classes end (else semester end, else 8 weeks) and goes up to one semester at most (semester end, else 16 weeks).
+- **The texts:** `seriesText` ("Every Monday until 1 Feb"), `seriesSummaryText`, `seriesConflictLines` ("2 of 10 sessions overlap a class: Mon 4 Jan, Mon 11 Jan"). Overlaps never block; the button becomes "Create anyway".
+- **This / This and following / All, as one batch.** Edits and deletes are computed as one `SessionBatch` (`put`, `remove`, `add`). `applyStudySessionBatch` in the service applies it at once and returns the opposite batch, which is the **Undo**. Every planner delete now offers Undo (single ones too).
+- **The scope dialog.** Editing an occurrence asks for the scope with `SeriesScopeModal`; deleting asks inside the details' delete confirmation with `SeriesScopeChoice`. The default is "This session", which isn't offered when the rule changed.
+- **"This and following"** starts a new series from that day, and the earlier ones end the day before.
+- **"All"** remakes the upcoming planned occurrences from the series' first day. Completed and past occurrences keep their time and get the new details. A delete keeps completed occurrences ("1 completed session stays as your record.").
+- **Changed by the student (`detached: true`).** An occurrence moved, resized or edited with "This session" (drag, Move, form) is marked as changed by the student. Series edits leave it alone: it keeps its own day, time and details, and its slot isn't refilled. It still belongs to the series (icon, rule, and "All" deletes include it unless completed). The dialog says so: "1 session you changed yourself keeps its own time."
+- **Stopping a series:** "Doesn't repeat" isn't offered when editing an occurrence; the student deletes the following sessions instead.
+- **Plan for me** counts occurrences like any session, with no changes.
+
+**Why:**
+- Each occurrence can be completed, missed, moved or linked on its own.
+- Everything that reads sessions (summary, Overview, search, the generator) works unchanged.
+- One batch API covers series edits, deletes and every Undo.
+
+**Alternatives considered:**
+- A stored rule expanded on read, with exceptions (rejected: every reader would have to expand it, and per-occurrence status would need an exception table).
+- Overwriting occurrences the student changed on series edits (rejected by the project owner).
+
 ## D-047: Study times run 08:00–22:00, inside the planner's default view (2026-12-14)
 **Decision:** The preferred study times (`STUDY_TIME_RANGES` in `lib/studyTimes.ts`) are now **morning 08–12, afternoon 12–17, evening 17–21, night 21–22**. They were 06–12 and 21–24. The Settings hints read from the same values. The generator still depends on the preferences only, never on the hours the planner happens to show.
 **Why:**

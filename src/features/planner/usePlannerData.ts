@@ -6,11 +6,14 @@ import { getCourses } from '@/services/courseService'
 import { getExams } from '@/services/examService'
 import { getProjects } from '@/services/projectService'
 import {
+  applyStudySessionBatch,
   createStudySession,
   deleteStudySession,
   getStudySessions,
   updateStudySession,
   type NewStudySessionInput,
+  type StudySessionBatch,
+  type StudySessionBatchResult,
   type StudySessionChanges,
 } from '@/services/studySessionService'
 import {
@@ -113,6 +116,22 @@ export function usePlannerData() {
     [setSessions],
   )
 
+  /**
+   * Saves several changes at once (a repeating session's edit or delete, any delete with Undo, and
+   * every Undo of those, D-048). The result's `undo` batch brings everything back.
+   */
+  const applyBatch = useCallback(
+    async (batch: StudySessionBatch): Promise<StudySessionBatchResult> => {
+      const result = await applyStudySessionBatch(batch)
+      const gone = new Set([...result.removed.map((session) => session.id), ...result.put.map((session) => session.id)])
+      setSessions((sessions) =>
+        [...sessions.filter((session) => !gone.has(session.id)), ...result.put, ...result.added].sort((a, b) => a.start.localeCompare(b.start)),
+      )
+      return result
+    },
+    [setSessions],
+  )
+
   const addTask = useCallback(async (input: NewStudyTaskInput): Promise<StudyTask> => {
     const saved = await createStudyTask(input)
     setData((current) => current && { ...current, tasks: [...current.tasks, saved] })
@@ -151,15 +170,15 @@ export function usePlannerData() {
     )
   }, [])
 
-  return { data, error, createSession, updateSession, deleteSession, addTask, editTask, deleteTask, removeMaterialFromPlan }
+  return { data, error, createSession, updateSession, deleteSession, applyBatch, addTask, editTask, deleteTask, removeMaterialFromPlan }
 }
 
 /** Same rule as the service: a key present with `undefined` removes an optional field. */
 function applyChanges(session: StudySession, changes: StudySessionChanges): StudySession {
   const next: StudySession = { ...session }
   for (const [key, value] of Object.entries(changes)) {
-    if (value === undefined) {
-      if (key === 'relatedTo' || key === 'notes') delete next[key]
+    if (value === undefined || (key === 'detached' && !value)) {
+      if (key === 'relatedTo' || key === 'notes' || key === 'detached') delete next[key]
     } else {
       Object.assign(next, { [key]: value })
     }

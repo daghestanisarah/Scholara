@@ -2,10 +2,10 @@
 import { describe, expect, it } from 'vitest'
 import { sampleCalendarEvents } from '@/data/mock/academicCalendar'
 import { buildSearchIndex, countResults, searchGroups, type SearchData } from '@/features/search/searchEntries'
-import type { AcademicEvent } from '@/types'
+import type { AcademicEvent, RepeatRule, StudySession } from '@/types'
 import { NOW } from '../../now'
-import { addDays, monthName, shortDay, weekday } from '../../dates'
-import { assignment, at, course, exam } from '../factories'
+import { addDays, dateOnly, monthName, shortDay, startOfDay, weekday } from '../../dates'
+import { assignment, at, course, exam, session } from '../factories'
 
 // Saturday 10:00 of the frozen week. The sample calendar takes its exam months from the mock exams,
 // which are relative to NOW, so `now` must follow NOW too (not a fixed date)
@@ -16,7 +16,7 @@ const finalsMonth = monthName(addDays(NOW, 24))
 const events: AcademicEvent[] = sampleCalendarEvents(now).map((event, index) => ({ ...event, id: `cal-${index + 1}`, source: 'calendar_upload' }))
 const byCategory = (category: AcademicEvent['category']) => events.find((event) => event.category === category)!
 
-const empty: SearchData = { courses: [], assignments: [], projects: [], exams: [], materials: [], conversations: [], events: [] }
+const empty: SearchData = { courses: [], assignments: [], projects: [], exams: [], materials: [], conversations: [], events: [], sessions: [] }
 const titles = (index: ReturnType<typeof buildSearchIndex>, query: string, group: string) =>
   searchGroups(index, query)
     .find((g) => g.id === group)
@@ -86,5 +86,65 @@ describe('Important dates', () => {
   })
   it('has no dates group without a calendar', () => {
     expect(searchGroups(buildSearchIndex(empty, now), 'holiday').some((g) => g.id === 'dates')).toBe(false)
+  })
+})
+
+describe('Study sessions (D-051)', () => {
+  /** `days` from `now`'s day at `hours`, as an ISO string. */
+  const day = (days: number, hours: number, minutes = 0) => {
+    const date = startOfDay(addDays(now, days))
+    date.setHours(hours, minutes)
+    return date.toISOString()
+  }
+  const timed = (days: number, hours: number, length = 90) => ({
+    start: day(days, hours),
+    end: new Date(new Date(day(days, hours)).getTime() + length * 60_000).toISOString(),
+  })
+  const rule: RepeatRule = { interval: 1, weekdays: ['monday'], until: dateOnly(addDays(now, 60)), skipNoClassDays: true }
+  const weekly = (id: string, days: number, status: StudySession['status'] = 'planned'): StudySession =>
+    session({ id, title: 'Weekly review', status, ...timed(days, 18), repeat: { seriesId: 'series-1', rule, slot: dateOnly(addDays(now, days)) } })
+
+  const data: SearchData = {
+    ...empty,
+    courses: [course({ id: 'c1', code: 'CS301', title: 'Algorithms' }), course({ id: 'c2', code: 'CS315', title: 'Databases', color: 'emerald' })],
+    assignments: [assignment({ id: 'a1', courseId: 'c2', title: 'Normalization lab', dueDate: at(2026, 12, 20, 23, 59) })],
+    sessions: [
+      session({ id: 'past-near', title: 'Graph practice', ...timed(-1, 10) }),
+      session({ id: 'past-far', title: 'Graph basics', status: 'completed', ...timed(-10, 10) }),
+      session({ id: 'too-old', title: 'Graph intro', ...timed(-20, 10) }),
+      session({ id: 'soon', title: 'Graph proofs', ...timed(2, 19) }),
+      session({ id: 'later', title: 'Graph exercises', ...timed(9, 19) }),
+      session({ id: 'too-far', title: 'Graph revision', ...timed(40, 19) }),
+      session({ id: 'lab', courseId: 'c2', title: 'Lab prep', relatedTo: { type: 'assignment', id: 'a1' }, ...timed(3, 15) }),
+      weekly('w-past', -5, 'completed'),
+      weekly('w-next', 2),
+      weekly('w-after', 9),
+    ],
+  }
+  const index = buildSearchIndex(data, now)
+
+  it('lists upcoming sessions first (soonest), then past ones (most recent), within the window', () => {
+    expect(titles(index, 'graph', 'sessions')).toEqual(['Graph proofs', 'Graph exercises', 'Graph practice', 'Graph basics'])
+  })
+  it('finds a session by its course and by the item it studies', () => {
+    expect(titles(index, 'databases', 'sessions')).toEqual(['Lab prep'])
+    expect(titles(index, 'normalization', 'sessions')).toEqual(['Lab prep'])
+  })
+  it('shows a series once, as its next occurrence, marked Repeats', () => {
+    const rows = index.sessions.filter((entry) => entry.title === 'Weekly review')
+    expect(rows).toHaveLength(1)
+    expect(rows[0].to).toBe('/planner?session=w-next')
+    expect(rows[0].meta.map((part) => part.text).at(-1)).toBe('Repeats')
+  })
+  it('shows the course, day and time, and status', () => {
+    const proofs = index.sessions.find((entry) => entry.title === 'Graph proofs')!
+    expect(proofs.meta.map((part) => part.text)).toEqual(['CS301', `${shortDay(addDays(now, 2))}, 19:00–20:30`, 'Planned'])
+    expect(index.sessions.find((entry) => entry.title === 'Graph basics')!.meta[2].text).toBe('Completed')
+  })
+  it('comes after Assignments & exams and before Important dates', () => {
+    const ids = searchGroups(buildSearchIndex({ ...data, events }, now), 'lab').map((g) => g.id)
+    expect(ids.indexOf('sessions')).toBe(ids.indexOf('assessments') + 1)
+    const withDates = searchGroups(buildSearchIndex({ ...data, events, sessions: [session({ title: 'Holiday plan', ...timed(1, 10) })] }, now), 'holiday').map((g) => g.id)
+    expect(withDates.indexOf('sessions')).toBeLessThan(withDates.indexOf('dates'))
   })
 })

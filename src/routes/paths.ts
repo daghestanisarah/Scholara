@@ -82,6 +82,23 @@ export const PLANNER_PLAN_PARAM = 'plan'
 /** The Study Planner with "Plan for me" open: `/planner?plan=1`. */
 export const PLAN_FOR_ME_PATH = `${ROUTES.PLANNER}?${PLANNER_PLAN_PARAM}=1`
 
+/** Search parameter the Study Planner opens a week from (any day: it shows that day's Monday-week, D-051). */
+export const PLANNER_WEEK_PARAM = 'week'
+
+/** Search parameter the Study Planner opens a study session's details from, on its week (D-051). */
+export const PLANNER_SESSION_PARAM = 'session'
+
+/** The Study Planner on the week of `date`, e.g. `/planner?week=2026-12-14`. */
+export function plannerWeekPath(date: Date): string {
+  const day = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-')
+  return `${ROUTES.PLANNER}?${PLANNER_WEEK_PARAM}=${day}`
+}
+
+/** The Study Planner with one study session's details open, e.g. `/planner?session=ss-3`. */
+export function sessionPath(sessionId: string): string {
+  return `${ROUTES.PLANNER}?${PLANNER_SESSION_PARAM}=${encodeURIComponent(sessionId)}`
+}
+
 /** Search parameter Assignments opens a status tab from, e.g. the Overview's "+1 more overdue". */
 export const ASSIGNMENTS_TAB_PARAM = 'tab'
 

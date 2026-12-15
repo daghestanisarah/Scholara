@@ -1,10 +1,14 @@
 import type { PointerEvent as ReactPointerEvent } from 'react'
-import { CircleAlert, CircleCheck, TriangleAlert } from 'lucide-react'
+import { CircleAlert, CircleCheck, Repeat, TriangleAlert } from 'lucide-react'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
 import { cn } from '@/lib/cn'
 import { formatDuration, formatShortDate, formatTime } from '@/lib/dates'
+import { repeatsText } from '@/lib/sessionSeries'
 import type { Course, StudySession } from '@/types'
 import type { BlockPosition, Lane } from './plannerTime'
+
+/** Touch screens show the resize grip on blocks at least this tall (D-049). */
+const TOUCH_GRIP_MIN_HEIGHT_PX = 40
 
 const STATUS_TEXT: Record<StudySession['status'], string> = {
   planned: 'Planned',
@@ -30,7 +34,7 @@ interface CalendarBlockProps {
 
 /**
  * One study session on the calendar. Click (or Enter) opens its details; drag to move,
- * drag the bottom edge to resize. The amount of text adapts to the block's height;
+ * drag the bottom edge to resize (touch: long-press first, D-049). The amount of text adapts to the block's height;
  * the full description is always in the accessible name.
  */
 export function CalendarBlock({
@@ -53,6 +57,7 @@ export function CalendarBlock({
     `${code}: ${session.title}`,
     `${formatShortDate(session.start)}, ${timeText} (${formatDuration(minutes)})`,
     STATUS_TEXT[session.status],
+    session.repeat && repeatsText(session.repeat.rule),
     overlap,
   ]
     .filter(Boolean)
@@ -83,7 +88,7 @@ export function CalendarBlock({
         }}
         onPointerDown={draggable ? (event) => onMoveStart(event, session) : undefined}
         className={cn(
-          'group flex h-full w-full overflow-hidden border text-left text-xs leading-4 transition-shadow hover:shadow-raised',
+          'group flex h-full w-full overflow-hidden border text-left text-xs leading-4 transition-shadow hover:shadow-raised pointer-coarse:select-none',
           !position.clippedTop && 'rounded-t-control',
           !position.clippedBottom && 'rounded-b-control',
           draggable ? 'cursor-grab' : 'cursor-pointer',
@@ -99,7 +104,7 @@ export function CalendarBlock({
         <span className={cn('min-w-0 flex-1 px-1', size === 'small' ? 'py-0' : 'py-0.5')}>
           {size === 'small' ? (
             <span className="flex items-center gap-1 truncate">
-              <StatusIcon status={session.status} overlaps={Boolean(overlap)} />
+              <StatusIcon status={session.status} overlaps={Boolean(overlap)} repeats={Boolean(session.repeat)} />
               <span className="shrink-0 font-semibold text-ink">{code}</span>
               <span className={cn('truncate', completed ? 'text-ink-muted' : 'text-ink')}>{session.title}</span>
             </span>
@@ -111,7 +116,7 @@ export function CalendarBlock({
                 <span className="shrink-0 font-semibold text-ink">{code}</span>
                 {size === 'medium' && <span className="truncate text-ink-muted tabular-nums">· {timeText}</span>}
                 <span className="ml-auto flex min-w-0 items-center gap-0.5 overflow-hidden">
-                  <StatusIcon status={session.status} overlaps={Boolean(overlap)} />
+                  <StatusIcon status={session.status} overlaps={Boolean(overlap)} repeats={Boolean(session.repeat)} />
                 </span>
               </span>
               <span
@@ -139,23 +144,31 @@ export function CalendarBlock({
       </button>
 
       {draggable && !position.clippedBottom && (
-        // Mouse/pen only; the keyboard alternative is the Duration field in the edit form
+        // The keyboard alternative is the Duration field in the edit form. Touch screens show the grip
+        // (long-press it, then drag) on blocks tall enough to aim at (D-049); shorter ones resize in Edit.
         <div
           aria-hidden="true"
           onPointerDown={(event) => onResizeStart(event, session)}
           onClick={(event) => event.stopPropagation()} // a click without dragging must not open "Add session"
-          className="group/resize absolute inset-x-1 bottom-0 flex h-2 cursor-ns-resize items-end justify-center pb-0.5"
+          className={cn(
+            'group/resize absolute inset-x-1 bottom-0 flex h-2 cursor-ns-resize items-end justify-center pb-0.5',
+            position.height >= TOUCH_GRIP_MIN_HEIGHT_PX ? 'pointer-coarse:h-4 pointer-coarse:pb-1' : 'pointer-coarse:hidden',
+          )}
         >
-          <span className="h-0.5 w-6 rounded-full transition-colors group-hover/resize:bg-ink-muted" />
+          <span
+            data-resize-grip
+            className="h-0.5 w-6 rounded-full transition-colors group-hover/resize:bg-ink-muted pointer-coarse:h-1 pointer-coarse:bg-ink-muted"
+          />
         </div>
       )}
     </div>
   )
 }
 
-function StatusIcon({ status, overlaps }: { status: StudySession['status']; overlaps: boolean }) {
+function StatusIcon({ status, overlaps, repeats }: { status: StudySession['status']; overlaps: boolean; repeats: boolean }) {
   return (
     <>
+      {repeats && <Repeat aria-hidden="true" className="size-3 shrink-0 text-ink-muted" />}
       {overlaps && <TriangleAlert aria-hidden="true" className="size-3 shrink-0 text-warning" />}
       {status === 'completed' && <CircleCheck aria-hidden="true" className="size-3 shrink-0 text-success" />}
       {status === 'missed' && <CircleAlert aria-hidden="true" className="size-3 shrink-0 text-warning" />}

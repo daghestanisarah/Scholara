@@ -4,7 +4,9 @@
  */
 import { formatDuration, toDateInputValue } from '@/lib/dates'
 import type { NewStudySessionInput } from '@/services/studySessionService'
-import type { ID, RelatedItem, StudySession, StudySessionType } from '@/types'
+import { formatShortDate } from '@/lib/dates'
+import { sortWeekdays, weekdayOf } from '@/lib/sessionSeries'
+import type { ID, RelatedItem, RepeatRule, StudySession, StudySessionType, Weekday } from '@/types'
 import { defaultSessionMinutes, refKey, type PlannerItem } from './plannerSelectors'
 import {
   atMinutes,
@@ -27,7 +29,17 @@ export interface SessionFormValues {
   /** Minutes, as a string (select value). */
   duration: string
   notes: string
+  /** "none", or the repeat interval in weeks ("1" every week, "2" every 2 weeks), D-048. */
+  repeat: 'none' | '1' | '2'
+  /** The days it repeats on (empty until repeating is turned on). */
+  weekdays: Weekday[]
+  /** "YYYY-MM-DD", the last day (inclusive). */
+  until: string
+  skipNoClassDays: boolean
 }
+
+/** The repeat fields of a session that doesn't repeat. */
+const NO_REPEAT = { repeat: 'none', weekdays: [], until: '', skipNoClassDays: true } as const
 
 export type SessionFormErrors = Partial<Record<keyof SessionFormValues, string>>
 
@@ -53,6 +65,8 @@ export function newSessionValues(prefill: { day?: Date; startMinutes?: number; i
     startTime: startMinutes !== undefined ? toTimeInputValue(startMinutes) : '',
     duration: String(defaultSessionMinutes(item)),
     notes: '',
+    ...NO_REPEAT,
+    weekdays: [],
   }
 }
 
@@ -66,7 +80,46 @@ export function sessionToValues(session: StudySession): SessionFormValues {
     startTime: toTimeInputValue(minutesOfDay(session.start)),
     duration: String(durationMinutes(session)),
     notes: session.notes ?? '',
+    ...(session.repeat
+      ? {
+          repeat: String(session.repeat.rule.interval) as '1' | '2',
+          weekdays: [...session.repeat.rule.weekdays],
+          until: session.repeat.rule.until,
+          skipNoClassDays: session.repeat.rule.skipNoClassDays,
+        }
+      : { ...NO_REPEAT, weekdays: [] }),
   }
+}
+
+/** The repeat rule the values describe, or null when the session doesn't repeat (or the values aren't valid yet). */
+export function valuesToRule(values: SessionFormValues): RepeatRule | null {
+  if (values.repeat === 'none' || values.weekdays.length === 0 || !parseDateInput(values.until)) return null
+  return { interval: values.repeat === '2' ? 2 : 1, weekdays: sortWeekdays(values.weekdays), until: values.until, skipNoClassDays: values.skipNoClassDays }
+}
+
+/** Whether two rules repeat the same way. */
+export function sameRule(a: RepeatRule | null | undefined, b: RepeatRule | null | undefined): boolean {
+  if (!a || !b) return a === b
+  return a.interval === b.interval && a.until === b.until && a.skipNoClassDays === b.skipNoClassDays && sortWeekdays(a.weekdays).join() === sortWeekdays(b.weekdays).join()
+}
+
+/** Turning repeating on: the session's own weekday and the default end, unless already set. */
+export function startRepeating(values: SessionFormValues, interval: '1' | '2', defaultUntil: (first: Date) => string): SessionFormValues {
+  const day = parseDateInput(values.date) ?? new Date()
+  return {
+    ...values,
+    repeat: interval,
+    weekdays: values.weekdays.length > 0 ? values.weekdays : [weekdayOf(day)],
+    until: values.until || defaultUntil(day),
+  }
+}
+
+/** A new date moves a single repeat day along with it ("Every Monday" → "Every Tuesday"). */
+export function withDate(values: SessionFormValues, date: string): SessionFormValues {
+  const before = parseDateInput(values.date)
+  const after = parseDateInput(date)
+  const followsDay = before && after && values.weekdays.length === 1 && values.weekdays[0] === weekdayOf(before)
+  return { ...values, date, weekdays: followsDay ? [weekdayOf(after)] : values.weekdays }
 }
 
 /** "2026-12-03" → local midnight of that day, or null if it isn't a real date. */
@@ -104,6 +157,8 @@ export function validateSessionForm(
   values: SessionFormValues,
   now: Date,
   original?: StudySession,
+  /** The latest "Until" (one semester, D-048). */
+  maxUntil?: string,
 ): SessionFormErrors {
   const errors: SessionFormErrors = {}
   const title = values.title.trim()
@@ -142,6 +197,15 @@ export function validateSessionForm(
 
   if (values.notes.trim().length > SESSION_NOTES_MAX_LENGTH) {
     errors.notes = `Keep the notes under ${SESSION_NOTES_MAX_LENGTH} characters.`
+  }
+
+  if (values.repeat !== 'none') {
+    if (values.weekdays.length === 0) errors.weekdays = 'Choose at least one day.'
+    const until = parseDateInput(values.until)
+    if (!values.until) errors.until = 'Choose the last day.'
+    else if (!until) errors.until = 'Enter a valid date.'
+    else if (day && until < day) errors.until = 'Choose a day on or after the date.'
+    else if (maxUntil && values.until > maxUntil) errors.until = `Choose a day by ${formatShortDate(parseDateInput(maxUntil) ?? until)} (one semester at most).`
   }
   return errors
 }

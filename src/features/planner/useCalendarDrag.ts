@@ -4,8 +4,11 @@
  * - move an existing session to another day or time,
  * - resize a session by dragging its bottom edge.
  *
- * Mouse and pen only. On touch screens, a tap opens the form instead, so scrolling
- * still works. Every drag action also has a form-based (keyboard-friendly) alternative.
+ * Mouse and pen start dragging after a few pixels. Touch (D-049): a long press (~400 ms) picks a
+ * session up, then the finger moves or resizes it; a tap still opens it and a swipe still scrolls,
+ * because the page only stops scrolling once a session is picked up. "To Schedule" items aren't
+ * dragged by touch (they have Schedule). Every drag action also has a form-based (keyboard-friendly)
+ * alternative: Move and Edit in the session's details.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
 import type { StudySession } from '@/types'
@@ -64,6 +67,10 @@ interface CalendarDragOptions {
 
 /** The pointer must move this far before a press becomes a drag (smaller = a click). */
 const DRAG_THRESHOLD_PX = 4
+/** Touch: holding this long picks the session up (D-049)… */
+export const LONG_PRESS_MS = 400
+/** …unless the finger moved this far first (then it's a swipe, and the page scrolls). */
+const TOUCH_SLOP_PX = 8
 /** Auto-scroll the page when the pointer is this close to the top/bottom of the window. */
 const EDGE_PX = 56
 const SCROLL_STEP_PX = 14
@@ -75,12 +82,25 @@ export function useCalendarDrag(options: CalendarDragOptions) {
   })
   const [drag, setDrag] = useState<DragState | null>(null)
   const cancelRef = useRef<(() => void) | null>(null)
+  /** A session picked up by touch: the page mustn't scroll under the finger. */
+  const touchDraggingRef = useRef(false)
 
   // Stop listening if the page unmounts mid-drag
   useEffect(() => () => cancelRef.current?.(), [])
 
+  // Touch: block scrolling only while a session is picked up. The listener must exist (and not be
+  // passive) before the finger lands, or the browser may already have decided to scroll.
+  useEffect(() => {
+    const blockScroll = (event: TouchEvent) => {
+      if (touchDraggingRef.current && event.cancelable) event.preventDefault()
+    }
+    document.addEventListener('touchmove', blockScroll, { passive: false })
+    return () => document.removeEventListener('touchmove', blockScroll)
+  }, [])
+
   const begin = useCallback((event: ReactPointerEvent, source: DragSource) => {
-    if (event.button !== 0 || event.pointerType === 'touch') return
+    const touch = event.pointerType === 'touch'
+    if (event.button !== 0 || (touch && source.kind === 'item')) return
     if (event.pointerType === 'mouse') event.preventDefault() // no text selection while dragging
     cancelRef.current?.()
 
@@ -89,6 +109,7 @@ export function useCalendarDrag(options: CalendarDragOptions) {
     let active = false
     let target: DropTarget | null = null
     let frame = 0
+    let holdTimer = 0
 
     const update = () => {
       target = computeTarget(source, pointer, optionsRef.current)
@@ -104,29 +125,49 @@ export function useCalendarDrag(options: CalendarDragOptions) {
       frame = requestAnimationFrame(autoScroll)
     }
 
+    const activate = () => {
+      active = true
+      touchDraggingRef.current = touch
+      document.documentElement.classList.add('select-none', 'cursor-grabbing')
+      frame = requestAnimationFrame(autoScroll)
+      update()
+    }
+
     const stop = () => {
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
       window.removeEventListener('pointercancel', stop)
       window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('contextmenu', preventMenu)
+      window.clearTimeout(holdTimer)
       cancelAnimationFrame(frame)
+      touchDraggingRef.current = false
       document.documentElement.classList.remove('select-none', 'cursor-grabbing')
       cancelRef.current = null
       setDrag(null)
     }
 
     const onMove = (moveEvent: PointerEvent) => {
+      if (moveEvent.pointerId !== event.pointerId) return // another finger
       pointer = { x: moveEvent.clientX, y: moveEvent.clientY }
       if (!active) {
-        if (Math.hypot(pointer.x - origin.x, pointer.y - origin.y) < DRAG_THRESHOLD_PX) return
-        active = true
-        document.documentElement.classList.add('select-none', 'cursor-grabbing')
-        frame = requestAnimationFrame(autoScroll)
+        const distance = Math.hypot(pointer.x - origin.x, pointer.y - origin.y)
+        if (touch) {
+          if (distance > TOUCH_SLOP_PX) stop() // a swipe: let the page scroll
+          return
+        }
+        if (distance < DRAG_THRESHOLD_PX) return
+        activate()
+        return
       }
       update()
     }
 
-    const onUp = () => {
+    // A long press would open the browser's menu (or select text) instead of picking the session up
+    const preventMenu = (menuEvent: Event) => menuEvent.preventDefault()
+
+    const onUp = (upEvent: PointerEvent) => {
+      if (upEvent.pointerId !== event.pointerId) return
       const wasActive = active
       const finalTarget = target
       stop()
@@ -158,6 +199,10 @@ export function useCalendarDrag(options: CalendarDragOptions) {
     window.addEventListener('pointerup', onUp)
     window.addEventListener('pointercancel', stop)
     window.addEventListener('keydown', onKeyDown)
+    if (touch) {
+      window.addEventListener('contextmenu', preventMenu)
+      holdTimer = window.setTimeout(activate, LONG_PRESS_MS)
+    }
     cancelRef.current = stop
   }, [])
 

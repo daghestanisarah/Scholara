@@ -4,12 +4,13 @@ Update this file after completing each major task. Newest entries at the top of 
 
 ## Current status
 
-**Phase:** Planning work phases 1 (the semester calendar, D-037 to D-039), 2 (study estimates for course materials, D-041, D-042) and 3 ("Plan for me", the study-plan generator, D-043 to D-047) of 4 are **done**. All tests live in `tests/` (Vitest + Playwright, D-040); `npm test` runs them. Phase 4 is next, once the project owner specifies it.
+**Phase:** All 4 planning work phases are **done**: 1 (the semester calendar, D-037 to D-039), 2 (study estimates for course materials, D-041, D-042), 3 ("Plan for me", the study-plan generator, D-043 to D-047) and 4 (repeating sessions, touch drag, Move, planner deep links and study sessions in search, D-048 to D-051; Inter self-hosted, D-052). All tests live in `tests/` (Vitest + Playwright, D-040); `npm test` runs them.
 
 ## Next up
 
-- [ ] Self-host the Inter font (separate task, approved for later): the app would stop calling Google Fonts, and the tests' font stub could go
-- [ ] **Planning phase 4** (to be specified): recurring sessions, drag and drop on touch screens, study sessions in search (moved here from the planner and search follow-ups below)
+- [ ] Repeating-session follow-ups (suggestions, not started): "Doesn't repeat" for a whole series (today: delete the following sessions); a series' details could list its occurrences; Plan for me could suggest a weekly series instead of single sessions
+- [ ] Flaky e2e (seen once in the 2027-03-17 run, then 10/10 passes): `deep-links.spec.ts` › Semester calendar `?event=nope` can miss the URL before the page clears the unknown id with `replace`; `navigateInApp` could accept the cleaned URL for that case
+- [ ] Touch follow-ups (suggestions): dragging a To Schedule item by touch (today it has Schedule); a short vibration when a block is picked up, where the device supports it
 - [ ] **Plan for me: quizzes** are not planned yet (D-044): quiz exams and quiz-type assignments are ignored by the generator
 - [ ] **Plan for me: per-course coverage for exam periods:** a vague midterm/final period uses the default coverage for every course; only exact exams have the "Covers" override (D-044)
 - [ ] Plan for me follow-ups (suggestions, not started):
@@ -28,17 +29,48 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] Add further UI components as pages need them and document them
 - [ ] Session changes (create/move/resize/edit/complete/delete), custom study tasks, added assignments/projects, assignment status changes, **added materials, uploaded files, "Add to Study Planner"** and **AI Assistant conversations** are kept in memory only (reset on reload) until a backend exists
 - [ ] At 1024–1183px the To Schedule panel stays under the calendar (D-034); a side sheet was rejected because dragging from it would cover the drop target. Revisit only with a different drag design
-- [ ] Study Planner follow-ups: drag and drop on touch screens and recurring sessions are now planning phase 4
 - [ ] Study Materials follow-ups (suggestions, not started): summaries for uploads (needs the AI feature); Moodle sync for real files; sort options (name, course, size); upload several files at once
 - [ ] **Connect a real AI provider** (needs the backend; the key must stay on the server): replace `requestAssistantReply()`/`getAssistantStatus()` in `services/assistantService.ts` (steps in ARCHITECTURE → "Connecting a real AI provider"). The backend also needs the materials' real content (mock Moodle materials have no file) to answer about them.
 - [ ] AI Assistant follow-ups (suggestions, not started): an "Ask AI" button on Study Materials / Course Details that opens the assistant with that material selected (e.g. `?material=` in the URL); streaming replies; copy/regenerate a reply; search in the history
-- [ ] Search follow-ups (suggestions): study sessions in search is planning phase 4 (needs the planner to open a session from a link, incl. its week); show which message matched in a conversation result; a backend search endpoint could replace `useSearchIndex` once there is a real API
+- [ ] Search follow-ups (suggestions): show which message matched in a conversation result; a backend search endpoint could replace `useSearchIndex` once there is a real API
 - [ ] Replace the default favicon once an icon-only logo file exists
 - [ ] Notification follow-ups (suggestions): real-time arrival (needs a backend), "mark as unread", notifications for student-added items
 - [ ] Overview height: 1.65 screens at 1440×900 (target was ~1.3). The rest is mostly Today's plan's "Coming up" rows, kept unchanged as requested; showing them only when today has no sessions would bring it to about 1.4
 - [ ] Colour-budget follow-ups (D-032, suggestions, not changed): the Assignments "Due soon" tile counts items due within **3** days but is amber (the budget's amber means today/tomorrow); either count today/tomorrow only or keep the tile neutral. The bell's unread dot is red although unread isn't overdue; navy would fit the budget. Deadline-reminder tiles could follow the countdown once notifications carry a due date
 
 ## Done
+
+### 2026-12-15: Planning phase 4: repeating sessions, touch drag, Move, deep links and search (D-048 to D-052)
+
+- **Repeating sessions (D-048, `lib/sessionSeries.ts`):**
+  - **The form:** "Repeat" (Doesn't repeat / Every week / Every 2 weeks), the "Repeat on" days (default: the session's day), "Until" (default: classes end, else semester end, else 8 weeks; at most one semester) and "Skip holidays and breaks" (on; the summary says how many were skipped and why).
+  - **Overlaps** are one summary ("2 of 10 sessions overlap a class: Mon 4 Jan, Mon 11 Jan") with "Change time" and "Create anyway"; they never block.
+  - **Occurrences** are ordinary sessions sharing a series id, so each can be completed, missed, moved or deleted on its own, and Plan for me counts them with no changes.
+  - **Edit and delete** ask "This session / This and following / All in the series" (default "This session"). "All" keeps completed occurrences.
+  - **Sessions the student changed themselves** (moved, resized, Move, or edited with "This session") are marked `detached`. Series edits leave them alone, and the dialog says "1 session you changed yourself keeps its own time". They stay in the series, so "All" deletes include them unless they are completed.
+  - **Undo on every delete** (single ones too) and on series edits, through one batch API (`applyStudySessionBatch`).
+  - **Icons:** a `Repeat` icon on blocks and agenda cards, and "Every Monday until 18 Dec" in the details.
+- **Touch drag from `md` (D-049):**
+  - A long press (400 ms) picks a block up; drag to move it or, from the bottom edge, resize it. Snapping, the overlap dialog and Undo are the same as with the mouse.
+  - A tap opens the details, and a swipe still scrolls.
+  - Coarse pointers show the resize grip on blocks at least 40 px tall.
+- **Move (D-050):** in the details at every size: Day (today + 13) and Start time (15-minute steps), with the same overlap check and Undo. For a series, only that occurrence moves.
+- **Deep links and search (D-051):**
+  - `?week=YYYY-MM-DD` (normalised to Monday, kept until the week changes; an invalid one shows this week and a toast) and `?session=<id>` (its week and details; on phones, its day; an unknown id gets a toast). Built with `plannerWeekPath` and `sessionPath`.
+  - **New search group "Study sessions"**, after Assignments & exams: the next 4 weeks and the past 2, one row per series with "· Repeats".
+- **Inter is self-hosted (D-052):** the latin and latin-ext variable woff2 files with `OFL.txt` are in `public/fonts/`. The Google Fonts links are gone, and the e2e fixture now blocks every outside request.
+- **Moved:** `ToggleChip` from `features/settings` to `components/ui` (the planner uses it too).
+- **Tests:**
+  - **Unit:** series expansion, the texts, overlaps, this/following/all edits and deletes, the detached rule (edit "All" after moving one; delete "following" after editing one), scope notes, series ids, Plan for me with a series, deep-link parsing, and search entries and order.
+  - **E2E:** `planner-extras.spec.ts`:
+    - create a series → edit "This and following" → delete "All" with Undo (@smoke);
+    - touch at 768×1024 through CDP: long-press move and resize, tap, swipe;
+    - phone Move;
+    - search → the right week and details;
+    - an unknown `?session`, and `?week`;
+    - light and dark at 1188×593, 768×1024 and 375×812.
+  - **Updated:** one search test (the "HÉAPS" query now also matches a study session).
+
 
 ### 2026-12-14: Plan for me: calmer shortfalls, sensible study hours, readable suggestions (D-043, D-045 amended; D-047)
 

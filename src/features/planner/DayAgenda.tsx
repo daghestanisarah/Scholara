@@ -1,4 +1,5 @@
-import { CalendarDays, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, ListTodo, Plus, TriangleAlert } from 'lucide-react'
+import { CalendarDays, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, ListTodo, Plus, Repeat, TriangleAlert } from 'lucide-react'
+import { repeatsText } from '@/lib/sessionSeries'
 import { EVENT_LOOK_CLASS, eventLook } from '@/components/calendar/eventStyle'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -288,6 +289,7 @@ function AgendaSessionCard({ session, course, overlap, onOpen }: AgendaSessionCa
     `${code}: ${session.title}`,
     `${timeText} (${formatDuration(durationMinutes(session))})`,
     STATUS_TEXT[session.status],
+    session.repeat && repeatsText(session.repeat.rule),
     overlap,
   ]
     .filter(Boolean)
@@ -306,8 +308,9 @@ function AgendaSessionCard({ session, course, overlap, onOpen }: AgendaSessionCa
         className={cn('w-1 shrink-0 rounded-full', accent?.line ?? 'bg-line-strong', completed && 'opacity-50')}
       />
       <span aria-hidden="true" className="min-w-0 flex-1">
-        <span className="block text-xs text-ink-muted tabular-nums">
+        <span className="flex items-center gap-1 text-xs text-ink-muted tabular-nums">
           {timeText} · {formatDuration(durationMinutes(session))}
+          {session.repeat && <Repeat className="size-3.5 shrink-0" />}
         </span>
         <span className="mt-0.5 flex items-baseline gap-1.5">
           <span className="shrink-0 text-xs font-semibold text-ink">{code}</span>

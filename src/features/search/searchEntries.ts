@@ -10,18 +10,23 @@ import { ADDED_BY_YOU_LABEL, pluralize } from '@/lib/academics'
 import { ASSESSMENT_CATEGORY_ICON, assessmentSearchText, itemDateText, toAssessmentItems } from '@/lib/assessments'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
 import { courseSearchText } from '@/lib/courses'
-import { formatRelativeTime, formatShortDate } from '@/lib/dates'
+import { addDays, formatRelativeTime, formatShortDate, formatTime } from '@/lib/dates'
 import { itemPath } from '@/lib/itemPath'
 import { MATERIAL_TYPE_LABEL } from '@/lib/labels'
 import { linkHost, MATERIAL_FORMAT_ICON, materialFormat, materialSearchText, sortMaterials } from '@/lib/materials'
 import { isShortQuery, rankMatches, searchText, type Searchable } from '@/lib/search'
+import { sessionStatusBadge } from '@/lib/sessions'
 import { NAV, NAV_ITEMS, type NavItem } from '@/routes/navigation'
-import { calendarEventPath, conversationPath, ROUTES, searchPagePath, settingsPath, SETTINGS_ANCHOR } from '@/routes/paths'
+import { calendarEventPath, conversationPath, ROUTES, searchPagePath, sessionPath, settingsPath, SETTINGS_ANCHOR } from '@/routes/paths'
 import { SETTINGS_SECTIONS } from '@/routes/settingsSections'
-import type { AcademicEvent, Assignment, Conversation, Course, CourseMaterial, Exam, Project } from '@/types'
+import type { AcademicEvent, Assignment, Conversation, Course, CourseMaterial, Exam, Project, StudySession } from '@/types'
 
 /** Most results shown per group; more matches add a "See all N" row. */
 const RESULTS_PER_GROUP = 5
+/** Study sessions are found from this many days back… (D-051) */
+export const SESSION_SEARCH_PAST_DAYS = 14
+/** …to this many days ahead. */
+export const SESSION_SEARCH_AHEAD_DAYS = 28
 
 /** One part of a result's muted meta line; `danger` for "Overdue". */
 export interface MetaPart {
@@ -48,7 +53,7 @@ export type SearchOption =
   | { key: string; to: string; kind: 'more'; label: string }
 
 export interface SearchGroup {
-  id: 'courses' | 'assessments' | 'dates' | 'materials' | 'conversations' | 'pages' | 'jump'
+  id: 'courses' | 'assessments' | 'sessions' | 'dates' | 'materials' | 'conversations' | 'pages' | 'jump'
   label: string
   /** All matches (shown + hidden). */
   total: number
@@ -65,12 +70,15 @@ export interface SearchData {
   conversations: Conversation[]
   /** The semester calendar's dates (D-037); empty without a calendar. */
   events: AcademicEvent[]
+  /** Study sessions (D-051); only the past 2 weeks and the next 4 are searched. */
+  sessions: StudySession[]
 }
 
 /** Entries per data group, each already in its tie order (see `rankMatches`). */
 export interface SearchIndex {
   courses: SearchEntry[]
   assessments: SearchEntry[]
+  sessions: SearchEntry[]
   dates: SearchEntry[]
   materials: SearchEntry[]
   conversations: SearchEntry[]
@@ -207,7 +215,61 @@ export function buildSearchIndex(data: SearchData, now: Date): SearchIndex {
       }
     })
 
-  return { courses, assessments, dates, materials, conversations }
+  const sessions = sessionEntries(data, now, courseById)
+
+  return { courses, assessments, sessions, dates, materials, conversations }
+}
+
+/**
+ * Study sessions (D-051) from the past 2 weeks and the next 4: upcoming first (soonest), then the
+ * past (most recent). A repeating session is one row, its next occurrence (else its latest), marked
+ * "Repeats". Found by title, course and the item it studies; opens on the planner (`?session=`).
+ */
+function sessionEntries(data: SearchData, now: Date, courseById: Map<string, Course>): SearchEntry[] {
+  const from = addDays(now, -SESSION_SEARCH_PAST_DAYS)
+  const to = addDays(now, SESSION_SEARCH_AHEAD_DAYS)
+  const upcoming = (session: StudySession) => new Date(session.end) > now
+  const linkedTitle = new Map<string, string>([
+    ...data.assignments.map((item) => [`assignment:${item.id}`, item.title] as const),
+    ...data.projects.map((item) => [`project:${item.id}`, item.title] as const),
+    ...data.exams.map((item) => [`exam:${item.id}`, item.title] as const),
+    ...data.materials.map((item) => [`material:${item.id}`, item.title] as const),
+  ])
+
+  const order = (a: StudySession, b: StudySession) => {
+    if (upcoming(a) !== upcoming(b)) return upcoming(a) ? -1 : 1
+    return upcoming(a) ? a.start.localeCompare(b.start) : b.start.localeCompare(a.start)
+  }
+  const inWindow = data.sessions.filter((session) => new Date(session.start) >= from && new Date(session.start) <= to).sort(order)
+  const seenSeries = new Set<string>()
+  const rows = inWindow.filter((session) => {
+    const seriesId = session.repeat?.seriesId
+    if (!seriesId) return true
+    if (seenSeries.has(seriesId)) return false
+    seenSeries.add(seriesId)
+    return true
+  })
+
+  return rows.map((session): SearchEntry => {
+    const course = courseById.get(session.courseId)
+    const linked = session.relatedTo ? linkedTitle.get(`${session.relatedTo.type}:${session.relatedTo.id}`) : undefined
+    return {
+      key: `session:${session.id}`,
+      title: session.title,
+      text: searchText([session.title, course?.code, course?.title, linked]),
+      code: course?.code,
+      to: sessionPath(session.id),
+      icon: NAV.planner.icon,
+      tile: course ? COURSE_ACCENT[course.color].tile : NEUTRAL_TILE,
+      // "CS301 · Thu 17 Dec, 19:00–20:30 · Planned · Repeats"
+      meta: [
+        ...(course ? [{ text: course.code }] : []),
+        { text: `${formatShortDate(session.start)}, ${formatTime(session.start)}–${formatTime(session.end)}` },
+        { text: sessionStatusBadge(session, now).label },
+        ...(session.repeat ? [{ text: 'Repeats' }] : []),
+      ],
+    }
+  })
 }
 
 // ── Pages and settings (fixed) ────────────────────────────────────────
@@ -274,7 +336,7 @@ export const JUMP_TO_GROUP: SearchGroup = {
 // ── Grouped results ───────────────────────────────────────────────────
 
 /**
- * Results for a query, grouped in a fixed order (Courses, Assignments & exams, Important dates, Materials,
+ * Results for a query, grouped in a fixed order (Courses, Assignments & exams, Study sessions, Important dates, Materials,
  * Conversations, Pages & settings). Empty groups are left out. Without an index (still loading) only pages are searched.
  */
 export function searchGroups(index: SearchIndex | null, query: string): SearchGroup[] {
@@ -283,6 +345,7 @@ export function searchGroups(index: SearchIndex | null, query: string): SearchGr
       ? [
           { id: 'courses' as const, label: 'Courses', entries: index.courses, seeAllIn: SEE_ALL.courses },
           { id: 'assessments' as const, label: 'Assignments & exams', entries: index.assessments, seeAllIn: SEE_ALL.assessments },
+          { id: 'sessions' as const, label: 'Study sessions', entries: index.sessions },
           { id: 'dates' as const, label: 'Important dates', entries: index.dates },
           { id: 'materials' as const, label: 'Materials', entries: index.materials, seeAllIn: SEE_ALL.materials },
           { id: 'conversations' as const, label: 'Conversations', entries: index.conversations },

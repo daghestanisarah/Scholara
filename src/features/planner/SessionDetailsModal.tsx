@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { CalendarClock, CircleCheck, Pencil, RotateCcw, Sparkles, Trash2 } from 'lucide-react'
+import { CalendarClock, CircleCheck, MoveRight, Pencil, Repeat, RotateCcw, Sparkles, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
@@ -13,6 +13,9 @@ import type { StudySession } from '@/types'
 import { SESSION_TYPE_LABEL } from '@/lib/labels'
 import { sessionStatusBadge } from '@/lib/sessions'
 import type { CourseLookup } from '@/lib/courses'
+import { seriesText, type SeriesScope } from '@/lib/sessionSeries'
+import { MoveSessionForm } from './MoveSessionForm'
+import { SeriesScopeChoice } from './SeriesScopeChoice'
 import { PLANNER_ITEM_TYPE_LABEL, type PlannerItem } from './plannerSelectors'
 import { OverlapWarning } from './OverlapWarning'
 import { durationMinutes } from './plannerTime'
@@ -27,14 +30,18 @@ interface SessionDetailsModalProps {
   /** Classes the session overlaps (D-039). */
   classConflicts: ClassSpan[]
   now: Date
+  /** All sessions, for a series' "This and following / All" counts (D-048). */
+  sessions: StudySession[]
   onClose: () => void
   onEdit: (session: StudySession) => void
   onToggleCompleted: (session: StudySession) => Promise<void>
-  /** Should throw if deleting fails. */
-  onDelete: (session: StudySession) => Promise<void>
+  /** Should throw if deleting fails. `scope` is "this" for a session that doesn't repeat. */
+  onDelete: (session: StudySession, scope: SeriesScope) => Promise<void>
+  /** A new day and start time from "Move" (D-050); the page checks overlaps and offers Undo. */
+  onMove: (session: StudySession, start: Date, end: Date) => void
 }
 
-/** Details of one session with its actions: complete, edit (incl. date/time), delete (with confirmation). */
+/** Details of one session with its actions: complete, edit (incl. date/time), move, delete (with confirmation and Undo). */
 export function SessionDetailsModal({
   session,
   courses,
@@ -42,10 +49,12 @@ export function SessionDetailsModal({
   conflicts,
   classConflicts,
   now,
+  sessions,
   onClose,
   onEdit,
   onToggleCompleted,
   onDelete,
+  onMove,
 }: SessionDetailsModalProps) {
   return (
     <Modal open={Boolean(session)} onClose={onClose} title={session?.title ?? ''} description={session ? 'Study session' : undefined}>
@@ -59,9 +68,11 @@ export function SessionDetailsModal({
           conflicts={conflicts}
           classConflicts={classConflicts}
           now={now}
+          sessions={sessions}
           onEdit={onEdit}
           onToggleCompleted={onToggleCompleted}
           onDelete={onDelete}
+          onMove={onMove}
         />
       )}
     </Modal>
@@ -75,11 +86,16 @@ function DetailsBody({
   conflicts,
   classConflicts,
   now,
+  sessions,
   onEdit,
   onToggleCompleted,
   onDelete,
+  onMove,
 }: Omit<SessionDetailsModalProps, 'session' | 'onClose'> & { session: StudySession }) {
   const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const [moving, setMoving] = useState(false)
+  const [deleteScope, setDeleteScope] = useState<SeriesScope>('this')
+  const repeat = session.repeat
   const [busy, setBusy] = useState<'complete' | 'delete' | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -123,6 +139,17 @@ function DetailsBody({
           </span>
         </Detail>
         <Detail label="Type">{SESSION_TYPE_LABEL[session.type]}</Detail>
+        {repeat && (
+          <Detail label="Repeats">
+            <span className="flex items-start gap-2">
+              <Repeat aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-ink-muted" />
+              <span>
+                {seriesText(repeat.rule)}
+                {session.detached && <span className="block text-sm text-ink-muted">You changed this one yourself.</span>}
+              </span>
+            </span>
+          </Detail>
+        )}
         {linkedItem && (
           <Detail label="Studying">
             {PLANNER_ITEM_TYPE_LABEL[linkedItem.type]}: {linkedItem.title}
@@ -151,7 +178,7 @@ function DetailsBody({
       {missed && (
         <p className="flex items-start gap-2 rounded-control bg-canvas px-3 py-2 text-sm text-ink-muted">
           <CalendarClock aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          Missed this one? Reschedule it: drag it to a new time, or use Edit to pick another day.
+          Missed this one? Reschedule it: use Move or drag it to a new time, or use Edit to change more.
         </p>
       )}
 
@@ -161,13 +188,28 @@ function DetailsBody({
         </p>
       )}
 
-      {confirmingDelete ? (
+      {moving ? (
+        <MoveSessionForm
+          session={session}
+          now={now}
+          onMove={(start, end) => onMove(session, start, end)}
+          onCancel={() => setMoving(false)}
+        />
+      ) : confirmingDelete ? (
         <div role="alertdialog" aria-label="Confirm delete" className="rounded-control border border-danger-soft bg-danger-soft p-3">
-          <p className="text-sm font-medium text-danger">Delete this study session?</p>
-          <p className="mt-0.5 text-sm text-ink">
-            “{session.title}” will be removed from your plan
-            {completed ? ' and its hours will no longer count as completed' : ''}. This can’t be undone.
+          <p className="text-sm font-medium text-danger">
+            {repeat ? 'Delete this repeating session?' : 'Delete this study session?'}
           </p>
+          <p className="mt-0.5 text-sm text-ink">
+            {deleteScope === 'this' ? `“${session.title}” will be removed from your plan` : 'The sessions will be removed from your plan'}
+            {completed && deleteScope === 'this' ? ' and its hours will no longer count as completed' : ''}. You can undo
+            this right after.
+          </p>
+          {repeat && (
+            <div className="mt-3">
+              <SeriesScopeChoice session={session} sessions={sessions} action="delete" value={deleteScope} onChange={setDeleteScope} />
+            </div>
+          )}
           <div className="mt-3 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button variant="secondary" size="sm" onClick={() => setConfirmingDelete(false)} disabled={busy === 'delete'}>
               Keep session
@@ -177,9 +219,11 @@ function DetailsBody({
               size="sm"
               icon={Trash2}
               loading={busy === 'delete'}
-              onClick={() => run('delete', () => onDelete(session), 'The session could not be deleted. Please try again.')}
+              onClick={() =>
+                run('delete', () => onDelete(session, deleteScope), 'The session could not be deleted. Please try again.')
+              }
             >
-              Delete session
+              {deleteScope === 'this' ? 'Delete session' : 'Delete sessions'}
             </Button>
           </div>
         </div>
@@ -197,6 +241,9 @@ function DetailsBody({
           </Button>
           <Button variant="secondary" icon={Pencil} onClick={() => onEdit(session)}>
             {missed ? 'Reschedule' : 'Edit'}
+          </Button>
+          <Button variant="secondary" icon={MoveRight} onClick={() => setMoving(true)}>
+            Move
           </Button>
           <Button variant="ghost" icon={Trash2} onClick={() => setConfirmingDelete(true)} className="sm:ml-auto">
             Delete

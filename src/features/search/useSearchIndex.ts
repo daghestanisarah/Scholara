@@ -7,6 +7,7 @@ import { getConversations } from '@/services/conversationService'
 import { getCourses } from '@/services/courseService'
 import { getExams } from '@/services/examService'
 import { getProjects } from '@/services/projectService'
+import { getStudySessions } from '@/services/studySessionService'
 import { buildSearchIndex, type SearchData, type SearchIndex } from './searchEntries'
 
 /**
@@ -22,10 +23,19 @@ export function useSearchIndex(): { index: SearchIndex | null; failed: boolean; 
 
   const load = useCallback(() => {
     const request = ++latestRequest.current
-    Promise.all([getCourses(), getAssignments(), getProjects(), getExams(), getCourseMaterials(), getConversations(), getAcademicCalendar()])
-      .then(([courses, assignments, projects, exams, materials, conversations, calendar]) => {
+    Promise.all([
+      getCourses(),
+      getAssignments(),
+      getProjects(),
+      getExams(),
+      getCourseMaterials(),
+      getConversations(),
+      getAcademicCalendar(),
+      getStudySessions(),
+    ])
+      .then(([courses, assignments, projects, exams, materials, conversations, calendar, sessions]) => {
         if (request !== latestRequest.current) return
-        setData({ courses, assignments, projects, exams, materials, conversations, events: calendar?.events ?? [] })
+        setData({ courses, assignments, projects, exams, materials, conversations, events: calendar?.events ?? [], sessions })
         setFailed(false)
       })
       .catch(() => {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { useBlocker, useSearchParams } from 'react-router-dom'
 import { CircleAlert, Plus, Sparkles } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
@@ -29,6 +29,7 @@ import {
   type ItemFilters,
   type PlannerItem,
 } from '@/features/planner/plannerSelectors'
+import { parseWeekParam } from '@/features/planner/plannerLinks'
 import { PlannerSkeleton } from '@/features/planner/PlannerSkeleton'
 import { PlannerSummary } from '@/features/planner/PlannerSummary'
 import {
@@ -46,8 +47,9 @@ import {
   type HourRange,
 } from '@/features/planner/plannerTime'
 import { SessionDetailsModal } from '@/features/planner/SessionDetailsModal'
-import { newSessionValues, sessionToValues, type SessionFormValues } from '@/features/planner/sessionForm'
+import { newSessionValues, sameRule, sessionToValues, type SessionFormValues } from '@/features/planner/sessionForm'
 import { SessionFormModal } from '@/features/planner/SessionFormModal'
+import { SeriesScopeModal } from '@/features/planner/SeriesScopeModal'
 import { ToSchedulePanel } from '@/features/planner/ToSchedulePanel'
 import { useCalendarDrag, type DropResult } from '@/features/planner/useCalendarDrag'
 import { usePlanReview } from '@/features/planner/usePlanReview'
@@ -63,11 +65,20 @@ import { COURSE_ACCENT } from '@/lib/courseAccent'
 import { cn } from '@/lib/cn'
 import { addDays, formatDuration, formatShortDate, formatTime, isSameDay, startOfDay, startOfWeek } from '@/lib/dates'
 import { NAV } from '@/routes/navigation'
-import { PLANNER_PLAN_PARAM } from '@/routes/paths'
+import { PLANNER_PLAN_PARAM, PLANNER_SESSION_PARAM, PLANNER_WEEK_PARAM } from '@/routes/paths'
 import type { NewStudySessionInput } from '@/services/studySessionService'
-import type { ID, PlanFix, PlanHorizon, StudySession, SuggestedSession } from '@/types'
+import type { ID, PlanFix, PlanHorizon, RepeatRule, StudySession, SuggestedSession } from '@/types'
 import { buildCourseLookup } from '@/lib/courses'
 import { statusWhenNotCompleted } from '@/lib/sessions'
+import {
+  expandSeries,
+  nextSeriesId,
+  seriesDeleteBatch,
+  seriesDrafts,
+  seriesEditBatch,
+  seriesText,
+  type SeriesScope,
+} from '@/lib/sessionSeries'
 import { classConflicts, classesBetween, classText, sessionsOverlappingClasses, type ClassSpan } from '@/lib/timetable'
 
 const PANEL_HEADING_ID = 'to-schedule'
@@ -85,6 +96,16 @@ interface FormState {
   /** Set when editing an existing session. */
   session?: StudySession
   values: SessionFormValues
+}
+
+/** An edit of a repeating session's occurrence, waiting for "This session / This and following / All". */
+interface ScopeRequest {
+  input: NewStudySessionInput
+  rule: RepeatRule
+  /** False when the rule changed: a rule belongs to the series, so "This session" isn't offered. */
+  allowThis: boolean
+  /** Lets the form's save finish (the form stays open on Cancel). */
+  done: () => void
 }
 
 /** "Tue 1 Dec, 18:00–19:30" */
@@ -106,8 +127,18 @@ function defaultDay(weekStart: Date, now: Date): Date {
 /** Study Planner: a weekly calendar with drag-and-drop study sessions and a "To Schedule" panel. */
 export default function StudyPlannerPage() {
   const now = useNow()
-  const { data, error, createSession, updateSession, deleteSession, addTask, editTask, deleteTask, removeMaterialFromPlan } =
-    usePlannerData()
+  const {
+    data,
+    error,
+    createSession,
+    updateSession,
+    deleteSession,
+    applyBatch,
+    addTask,
+    editTask,
+    deleteTask,
+    removeMaterialFromPlan,
+  } = usePlannerData()
 
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()))
   const [range, setRange] = useState<HourRange>(DEFAULT_HOUR_RANGE)
@@ -116,6 +147,9 @@ export default function StudyPlannerPage() {
   /** Changes every time the form opens, so it starts from fresh values. */
   const [formKey, setFormKey] = useState(0)
   const [detailsId, setDetailsId] = useState<ID | null>(null)
+  const [scopeRequest, setScopeRequest] = useState<ScopeRequest | null>(null)
+  /** Changes every time the scope dialog opens, so it starts from its default choice. */
+  const [scopeKey, setScopeKey] = useState(0)
   /** The day picked in the phone agenda (ignored once another week is shown, see `agendaDay`). */
   const [pickedDay, setPickedDay] = useState<Date | null>(null)
   const [taskFormOpen, setTaskFormOpen] = useState(false)
@@ -166,6 +200,64 @@ export default function StudyPlannerPage() {
   // ── Plan for me (D-043) ─────────────────────────────────────────────
 
   const [searchParams, setSearchParams] = useSearchParams()
+
+  // ── Deep links (D-051) ──────────────────────────────────────────────
+
+  const clearParam = useCallback(
+    (name: string) => {
+      if (!searchParams.has(name)) return
+      const params = new URLSearchParams(searchParams)
+      params.delete(name)
+      setSearchParams(params, { replace: true })
+    },
+    [searchParams, setSearchParams],
+  )
+
+  // `?week=YYYY-MM-DD`: open on that day's week; the link stays until another week is shown
+  const weekParam = searchParams.get(PLANNER_WEEK_PARAM)
+  const linkedWeek = parseWeekParam(weekParam)
+  const [shownWeekParam, setShownWeekParam] = useState<string | null>(null)
+  if (weekParam !== null && weekParam !== shownWeekParam) {
+    setShownWeekParam(weekParam)
+    if (linkedWeek instanceof Date) {
+      setPickedDay(null)
+      setWeekStart(linkedWeek)
+    }
+  }
+  const weekLinkInvalid = linkedWeek === 'invalid'
+  useEffect(() => {
+    if (!weekLinkInvalid) return
+    showToast({ tone: 'warning', message: 'That link’s week isn’t a valid date, so this week is shown.', autoHide: true })
+    clearParam(PLANNER_WEEK_PARAM)
+  }, [weekLinkInvalid, clearParam, showToast])
+  const linkedWeekTime = linkedWeek instanceof Date ? linkedWeek.getTime() : null
+  useEffect(() => {
+    if (linkedWeekTime !== null && linkedWeekTime !== weekStart.getTime()) clearParam(PLANNER_WEEK_PARAM)
+  }, [linkedWeekTime, weekStart, clearParam])
+
+  // `?session=<id>` (search): open its week and its details (phones: its day)
+  const sessionParam = searchParams.get(PLANNER_SESSION_PARAM)
+  const linkedSession = sessionParam && data ? data.sessions.find((session) => session.id === sessionParam) : undefined
+  const [shownSessionParam, setShownSessionParam] = useState<string | null>(null)
+  if (linkedSession && linkedSession.id !== shownSessionParam) {
+    setShownSessionParam(linkedSession.id)
+    setWeekStart(startOfWeek(linkedSession.start))
+    setPickedDay(startOfDay(linkedSession.start))
+    setDetailsId(linkedSession.id)
+  }
+  const sessionLinkUnknown = Boolean(data && sessionParam && !linkedSession && sessionParam !== shownSessionParam)
+  useEffect(() => {
+    if (!sessionLinkUnknown) return
+    showToast({ tone: 'warning', message: 'That study session couldn’t be found.', autoHide: true })
+    clearParam(PLANNER_SESSION_PARAM)
+  }, [sessionLinkUnknown, clearParam, showToast])
+
+  /** Closing the details also drops `?session=`, so Back doesn't reopen them. */
+  const closeDetails = () => {
+    setDetailsId(null)
+    setShownSessionParam(null)
+    clearParam(PLANNER_SESSION_PARAM)
+  }
   const [planOpenState, setPlanOpenState] = useState(false)
   /** `?plan=1` (the Overview's setup checklist) opens "Plan for me". */
   const planOpen = planOpenState || searchParams.has(PLANNER_PLAN_PARAM)
@@ -265,11 +357,13 @@ export default function StudyPlannerPage() {
         })
       } else {
         const { session } = source
-        const previous = { start: session.start, end: session.end, status: session.status }
+        const previous = { start: session.start, end: session.end, status: session.status, detached: session.detached }
         await updateSession(session.id, {
           start: start.toISOString(),
           end: end.toISOString(),
           status: statusAfterReschedule(session, end, now),
+          // An occurrence moved on its own keeps its time when the series is edited (D-048)
+          ...(session.repeat && { detached: true }),
         })
         const minutes = Math.round((end.getTime() - start.getTime()) / 60_000)
         setFeedback({
@@ -313,15 +407,43 @@ export default function StudyPlannerPage() {
   }
 
   const openEdit = (session: StudySession) => {
-    setDetailsId(null)
+    closeDetails()
     setFormKey((key) => key + 1)
     setForm({ open: true, session, values: sessionToValues(session) })
   }
 
   const closeForm = () => setForm((current) => ({ ...current, open: false }))
 
-  const handleFormSubmit = async (input: NewStudySessionInput) => {
+  /** After a save: close the form and show the week the session is in. */
+  const finishForm = (start: string) => {
+    closeForm()
+    setWeekStart(startOfWeek(start))
+  }
+
+  const handleFormSubmit = async (input: NewStudySessionInput, rule: RepeatRule | null) => {
+    if (!data) return
     const original = form.session
+    // An occurrence of a series: ask which sessions the changes apply to (D-048)
+    if (original?.repeat && rule) {
+      return new Promise<void>((resolve) => {
+        setScopeKey((key) => key + 1)
+        setScopeRequest({ input, rule, allowThis: sameRule(original.repeat?.rule, rule), done: resolve })
+      })
+    }
+    // A new repeating session, or a single one that starts repeating: one batch, with Undo
+    if (rule) {
+      const { start, end, ...base } = input
+      const { occurrences } = expandSeries({ start: new Date(start), end: new Date(end) }, rule, events)
+      const add = seriesDrafts(base, nextSeriesId(data.sessions), rule, occurrences)
+      const result = await applyBatch({ put: [], remove: original ? [original.id] : [], add })
+      setFeedback({
+        tone: 'success',
+        message: `Added ${add.length === 1 ? '1 session' : `${add.length} sessions`} of “${input.title}” (${seriesText(rule)}).`,
+        undo: () => applyBatch(result.undo),
+      })
+      finishForm(start)
+      return
+    }
     if (original) {
       await updateSession(original.id, { ...input, status: statusAfterReschedule(original, new Date(input.end), now) })
       setFeedback({ tone: 'success', message: `Saved “${input.title}” for ${describeTime(input.start, input.end)}.` })
@@ -329,8 +451,46 @@ export default function StudyPlannerPage() {
       await createSession(input)
       setFeedback({ tone: 'success', message: `Added “${input.title}” on ${describeTime(input.start, input.end)}.` })
     }
-    closeForm()
-    setWeekStart(startOfWeek(input.start)) // show the week the session is in
+    finishForm(input.start)
+  }
+
+  const closeScope = () => {
+    scopeRequest?.done()
+    setScopeRequest(null)
+  }
+
+  const applyScope = async (scope: SeriesScope) => {
+    const original = form.session
+    if (!data || !original || !scopeRequest) return
+    const { input, rule } = scopeRequest
+    if (scope === 'this') {
+      // Edited on its own: series-wide edits leave it alone from now on
+      await updateSession(original.id, {
+        ...input,
+        status: statusAfterReschedule(original, new Date(input.end), now),
+        detached: true,
+      })
+      setFeedback({ tone: 'success', message: `Saved “${input.title}” for ${describeTime(input.start, input.end)}.` })
+    } else {
+      const batch = seriesEditBatch(
+        data.sessions,
+        original,
+        scope,
+        { ...input, start: new Date(input.start), end: new Date(input.end), rule },
+        { now, events, newSeriesId: nextSeriesId(data.sessions) },
+      )
+      const result = await applyBatch(batch)
+      setFeedback({
+        tone: 'success',
+        message:
+          scope === 'all'
+            ? `Saved all sessions of “${input.title}”.`
+            : `Saved “${input.title}” from ${formatShortDate(input.start)} on.`,
+        undo: () => applyBatch(result.undo),
+      })
+    }
+    closeScope()
+    finishForm(input.start)
   }
 
   const toggleCompleted = async (session: StudySession) => {
@@ -342,10 +502,17 @@ export default function StudyPlannerPage() {
     })
   }
 
-  const handleDelete = async (session: StudySession) => {
-    await deleteSession(session.id)
-    setDetailsId(null)
-    setFeedback({ tone: 'success', message: `Deleted “${session.title}”.` })
+  /** Every delete goes through one batch, so it can be undone (D-048). */
+  const handleDelete = async (session: StudySession, scope: SeriesScope = 'this') => {
+    if (!data) return
+    const result = await applyBatch(seriesDeleteBatch(data.sessions, session, scope))
+    closeDetails()
+    const count = result.removed.length
+    setFeedback({
+      tone: 'success',
+      message: count > 1 ? `Deleted ${count} sessions of “${session.title}”.` : `Deleted “${session.title}”.`,
+      undo: () => applyBatch(result.undo),
+    })
   }
 
   const runUndo = async (undo: () => Promise<unknown>) => {
@@ -600,7 +767,17 @@ export default function StudyPlannerPage() {
         sessions={data.sessions}
         classConflictsFor={classConflictsFor}
         now={now}
+        events={events}
         onSubmit={handleFormSubmit}
+      />
+
+      <SeriesScopeModal
+        key={`scope-${scopeKey}`}
+        session={scopeRequest ? form.session : undefined}
+        sessions={data.sessions}
+        allowThis={scopeRequest?.allowThis ?? true}
+        onCancel={closeScope}
+        onConfirm={applyScope}
       />
 
       <SessionDetailsModal
@@ -610,10 +787,17 @@ export default function StudyPlannerPage() {
         conflicts={selected ? findConflicts(selected, data.sessions) : []}
         classConflicts={selected ? classConflictsFor(selected) : []}
         now={now}
-        onClose={() => setDetailsId(null)}
+        sessions={data.sessions}
+        onClose={closeDetails}
         onEdit={openEdit}
         onToggleCompleted={toggleCompleted}
         onDelete={handleDelete}
+        onMove={(session, start, end) => {
+          // Same path as a drag: the overlap check, then a toast with Undo (D-050)
+          closeDetails()
+          handleDrop({ source: { kind: 'move', session, grabOffsetMinutes: 0 }, start, end })
+          setWeekStart(startOfWeek(start))
+        }}
       />
 
       <CustomTaskModal
