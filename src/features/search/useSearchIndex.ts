@@ -1,10 +1,11 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNow } from '@/hooks/useNow'
 import { getAcademicCalendar } from '@/services/academicCalendarService'
 import { getAssignments } from '@/services/assignmentService'
 import { getCourseMaterials } from '@/services/courseMaterialService'
 import { getConversations } from '@/services/conversationService'
 import { getCourses } from '@/services/courseService'
+import { onDataChange } from '@/services/dataChanges'
 import { getExams } from '@/services/examService'
 import { getProjects } from '@/services/projectService'
 import { getStudySessions } from '@/services/studySessionService'
@@ -13,7 +14,9 @@ import { buildSearchIndex, type SearchData, type SearchIndex } from './searchEnt
 /**
  * The top-bar search's data (D-029), loaded through the services when `load()` is called: the
  * first time the field is focused and again on every later focus, so items the student added
- * since show up. Earlier results stay available while it reloads.
+ * since show up. Once loaded, it also reloads after every save anywhere in the app (`onDataChange`,
+ * D-060), so an added, edited or deleted course, assignment, project or exam is found (or gone) without
+ * a reload. Earlier results stay available while it reloads.
  */
 export function useSearchIndex(): { index: SearchIndex | null; failed: boolean; load: () => void } {
   const now = useNow()
@@ -42,6 +45,11 @@ export function useSearchIndex(): { index: SearchIndex | null; failed: boolean; 
         if (request === latestRequest.current) setFailed(true)
       })
   }, [])
+
+  // Only an index that was loaded is kept up to date (nothing is fetched before the first focus)
+  useEffect(() => onDataChange(() => {
+    if (latestRequest.current > 0) load()
+  }), [load])
 
   const index = useMemo(() => (data ? buildSearchIndex(data, now) : null), [data, now])
   return { index, failed, load }

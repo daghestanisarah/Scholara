@@ -43,3 +43,10 @@ export function rowsOrThrow<T>(result: { data: T; error: { message: string; code
   if (result.data === null || result.data === undefined) throw new Error('No data returned')
   return result.data as NonNullable<T>
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** Database ids are uuids; anything else (e.g. an old mock link like `asg-cs301-1`) matches no row. */
+export function isUuid(id: string): boolean {
+  return UUID.test(id)
+}

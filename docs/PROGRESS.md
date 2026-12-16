@@ -6,11 +6,11 @@ Update this file after completing each major task. Newest entries at the top of 
 
 **Phase:** All 4 planning work phases are **done**: 1 (the semester calendar, D-037 to D-039), 2 (study estimates for course materials, D-041, D-042), 3 ("Plan for me", the study-plan generator, D-043 to D-047) and 4 (repeating sessions, touch drag, Move, planner deep links and study sessions in search, D-048 to D-051; Inter self-hosted, D-052). All tests live in `tests/` (Vitest + Playwright, D-040); `npm test` runs them.
 
-**Backend step 1 (Supabase) in progress:** parts 1–3 of 6 done (the database, RLS, the seed and the data-source switch, D-053 to D-057; Supabase Auth, profile, preferences and notification settings, D-058; courses and course management, D-059). In supabase mode the sign-in, those settings and the courses come from the database; everything else still uses mock data until parts 4–6.
+**Backend step 1 (Supabase) in progress:** parts 1–4 of 6 done (the database, RLS, the seed and the data-source switch, D-053 to D-057; Supabase Auth, profile, preferences and notification settings, D-058; courses and course management, D-059; assignments, projects, exams and progress, D-060). In supabase mode the sign-in, those settings, the courses and the coursework come from the database; sessions, tasks, materials, the calendar, notifications and conversations still use mock data until parts 5–6.
 
 ## Next up
 
-- [ ] **Backend step 1, parts 4–6** (plan approved 2026-12-15; ARCHITECTURE → "The Supabase layer"): 4. assignments, projects, exams, progress; 5. sessions (+ series, the batch as one Postgres function), tasks, materials metadata; 6. calendar, notifications, conversations, empty-account check of every page, supabase-mode e2e smoke of every page (the auth suite already runs in CI), hosted-project steps (keys, auth URLs, the CSP headers documented in ARCHITECTURE, a check of "Open" on a PDF under the CSP), README
+- [ ] **Backend step 1, parts 5–6** (plan approved 2026-12-15; ARCHITECTURE → "The Supabase layer"): 5. sessions (+ series, the batch as one Postgres function), tasks, materials metadata; 6. calendar, notifications, conversations, empty-account check of every page, supabase-mode e2e smoke of every page (the auth suite already runs in CI), hosted-project steps (keys, auth URLs, the CSP headers documented in ARCHITECTURE, a check of "Open" on a PDF under the CSP), README
 - [ ] Backend step 2: files (Supabase Storage for uploads and the profile photo) and per-student time zones (the seed and `teaching_week_one` use Asia/Amman for now)
 - [ ] **Google sign-in** (not in backend step 1)
 - [ ] Repeating-session follow-ups (suggestions, not started): "Doesn't repeat" for a whole series (today: delete the following sessions); a series' details could list its occurrences; Plan for me could suggest a weekly series instead of single sessions
@@ -42,6 +42,15 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] Overview height: 1.97 screens at 1440×900 while the "Set up your semester" checklist shows (D-046; it goes away once done or hidden). "Coming up" now only shows when today is free or done (2026-12-15)
 
 ## Done
+
+### 2026-12-16: Backend step 1, part 4 of 6: assignments, projects, exams and progress (D-060)
+
+- **Four services in both modes:** `assignmentService`, `projectService` (with milestones, in order), `examService` (with coverage) and `studyProgressService` (read only). Each has an interface, a mock and a Supabase implementation, like the course service. No page changed; in supabase mode the Assignments page, the Overview, My Courses, Course Details and the planner read the student's coursework from the database.
+- **D-030 in both places:** the refusals read the same in both modes (shared `lib/studentItems.ts`). The database also refuses them, and allows only an assignment's or project's status and an exam's coverage on Moodle items.
+- **The seed keeps the mock's order** for assignments, projects and exams; regenerated with `npm run db:seed`.
+- **Search follow-up:** the course, assignment, project and exam services announce every successful write (`services/dataChanges.ts`), and the top-bar search index reloads on it. A new, edited or deleted course or item is current in the very first results, without a reload. The e2e test for this fails when the signal is switched off.
+- **Interim:** sessions, tasks and materials are still mock data in supabase mode until part 5.
+- Tests: unit 406 → 427, e2e 153 → 154, integration 105 → 114, supabase-mode e2e 9 → 11.
 
 ### 2026-12-16: Backend step 1, part 3 of 6: courses and course management (D-059)
 

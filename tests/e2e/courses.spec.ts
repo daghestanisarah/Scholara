@@ -117,3 +117,43 @@ test.describe('on a phone', () => {
     expect(box!.width).toBeLessThanOrEqual(SIZES.phone.width)
   })
 })
+
+test('the top-bar search shows a course as just added, edited or deleted (no reload, no stale first results)', async ({ page }) => {
+  const search = page.getByRole('combobox', { name: 'Search' })
+  const results = page.getByRole('listbox', { name: 'Results for CS101' })
+  /** The search's FIRST results after focusing: without the change signal they'd be the old index's. */
+  const firstResults = async () => {
+    await search.click()
+    await search.fill('CS101')
+    await expect(results.or(page.getByText('No results for “CS101”')).first()).toBeVisible()
+    const text = (await results.count()) > 0 ? await results.innerText() : ''
+    await page.keyboard.press('Escape')
+    await search.blur()
+    return text
+  }
+
+  await openPage(page, '/courses')
+  expect(await firstResults()).not.toContain('Intro to Programming') // loads the index
+  await page.getByRole('button', { name: 'Add course' }).click()
+  const dialog = addDialog(page)
+  await dialog.getByRole('textbox', { name: 'Course code' }).fill('CS101')
+  await dialog.getByRole('textbox', { name: 'Title' }).fill('Intro to Programming')
+  await dialog.getByRole('button', { name: 'Add course' }).click()
+  await expect(toast(page, 'CS101 added.')).toBeVisible()
+  expect(await firstResults()).toContain('Intro to Programming')
+
+  await toast(page, 'CS101 added.').getByRole('button', { name: 'Open' }).click()
+  await page.getByRole('button', { name: 'Edit course' }).click()
+  const edit = page.getByRole('dialog', { name: 'Edit CS101' })
+  await edit.getByRole('textbox', { name: 'Title' }).fill('Programming I')
+  await edit.getByRole('button', { name: 'Save changes' }).click()
+  await expect(toast(page, 'Course saved.')).toBeVisible()
+  const afterEdit = await firstResults()
+  expect(afterEdit).toContain('Programming I')
+  expect(afterEdit).not.toContain('Intro to Programming')
+
+  await page.getByRole('button', { name: 'Delete course' }).click()
+  await page.getByRole('dialog', { name: 'Delete CS101?' }).getByRole('button', { name: 'Delete course' }).click()
+  await expect(toast(page, 'CS101 deleted.')).toBeVisible()
+  expect(await firstResults()).not.toContain('Programming I')
+})

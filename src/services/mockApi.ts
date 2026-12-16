@@ -1,3 +1,5 @@
+import { studentItemProblem } from '@/lib/studentItems'
+
 /** Simulated network delay so the UI can show realistic loading states. */
 const MOCK_DELAY_MS = 200
 
@@ -43,7 +45,5 @@ export function findStudentItem<T extends { id: string; source: 'moodle' | 'stud
 ): T | Error {
   const item = items.find((candidate) => candidate.id === id)
   if (!item) return new Error(`${what} ${id} not found`)
-  if (item.source === 'moodle') return new Error(`This ${what.toLowerCase()} comes from Moodle, so it can’t be edited or deleted here.`)
-  if (isGraded(item)) return new Error(`This ${what.toLowerCase()} has been graded, so it can’t be edited or deleted.`)
-  return item
+  return studentItemProblem(item, what, isGraded) ?? item
 }

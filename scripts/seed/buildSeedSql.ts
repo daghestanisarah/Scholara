@@ -150,7 +150,7 @@ export function seedTables(snapshot: MockSnapshot): SeedTable[] {
     {
       table: 'assignments',
       mode: 'insert',
-      rows: snapshot.assignments.map((assignment) => ({
+      rows: snapshot.assignments.map((assignment, index) => ({
         id: id(assignment.id),
         ...owner,
         course_id: id(assignment.courseId),
@@ -168,12 +168,14 @@ export function seedTables(snapshot: MockSnapshot): SeedTable[] {
         max_grade: assignment.maxGrade,
         grade: assignment.grade ?? null,
         submitted_at: optionalTime(assignment.submittedAt),
+        // Keeps the mock's order (the services list items in the order they were added)
+        created_at: { sql: `pg_temp.seed_now() - interval '1 hour' + interval '${index} seconds'` },
       })),
     },
     {
       table: 'projects',
       mode: 'insert',
-      rows: snapshot.projects.map((project) => ({
+      rows: snapshot.projects.map((project, index) => ({
         id: id(project.id),
         ...owner,
         course_id: id(project.courseId),
@@ -190,6 +192,8 @@ export function seedTables(snapshot: MockSnapshot): SeedTable[] {
         team_members: texts(project.teamMembers),
         max_grade: project.maxGrade,
         grade: project.grade ?? null,
+        // Keeps the mock's order (the services list items in the order they were added)
+        created_at: { sql: `pg_temp.seed_now() - interval '1 hour' + interval '${index} seconds'` },
       })),
     },
     {
@@ -210,7 +214,7 @@ export function seedTables(snapshot: MockSnapshot): SeedTable[] {
     {
       table: 'exams',
       mode: 'insert',
-      rows: snapshot.exams.map((exam) => ({
+      rows: snapshot.exams.map((exam, index) => ({
         id: id(exam.id),
         ...owner,
         course_id: id(exam.courseId),
@@ -226,6 +230,8 @@ export function seedTables(snapshot: MockSnapshot): SeedTable[] {
         grade: exam.grade ?? null,
         coverage_from_week: exam.coverage?.fromWeek ?? null,
         coverage_to_week: exam.coverage?.toWeek ?? null,
+        // Keeps the mock's order (the services list items in the order they were added)
+        created_at: { sql: `pg_temp.seed_now() - interval '1 hour' + interval '${index} seconds'` },
       })),
     },
     {
@@ -295,7 +301,7 @@ export function seedTables(snapshot: MockSnapshot): SeedTable[] {
         topics_completed: progress.topicsCompleted,
         total_topics: progress.totalTopics,
         current_grade: progress.currentGrade,
-        last_studied_at: time(progress.lastStudiedAt),
+        last_studied_at: optionalTime(progress.lastStudiedAt),
         weekly_history: json(progress.weeklyHistory),
       })),
     },

@@ -2,43 +2,16 @@
  * The seed (D-057): the demo account loads, signs in, and, seeded at the tests' frozen NOW, every value
  * equals the mock data at that same moment, so the demo in supabase mode is the demo in mock mode.
  */
-import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
-import { beforeAll, expect, it, vi } from 'vitest'
+import { beforeAll, expect, it } from 'vitest'
 import { DEMO_PASSWORD, seedTables, type SeedTable } from '../../scripts/seed/buildSeedSql'
-import type { MockSnapshot } from '../../scripts/seed/mockSnapshot'
 import { mockStudent } from '@/data/mock/student'
 import { toDateOnly } from '@/lib/academicCalendar'
 import { addDays, startOfWeek } from '@/lib/dates'
 import { NOW } from '../now'
-import { anonClient, psql, psqlJson } from './support/stack'
+import { DEMO, reseed, seedId, snapshotAt } from './support/seed'
+import { anonClient, psqlJson } from './support/stack'
 
-const seedSql = readFileSync(new URL('../../supabase/seed.sql', import.meta.url), 'utf8')
-
-/** The uuid the seed gives a mock id (`pg_temp.id`). */
-function seedId(key: string): string {
-  const hex = createHash('md5').update(`scholara-seed:${key}`).digest('hex')
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
-}
-
-const DEMO = seedId('student-001')
 const MOCK_CURRENT_WEEK = mockStudent.currentWeek
-
-/** Reloads the demo account, seeded at `seedNow` (or the real now). */
-function reseed(seedNow?: Date) {
-  const setting = seedNow ? `set scholara.seed_now = '${seedNow.toISOString()}';` : ''
-  psql(`${setting}\ndelete from auth.users where id = '${DEMO}';\n${seedSql}`)
-}
-
-async function snapshotAt(now: Date): Promise<MockSnapshot> {
-  vi.useFakeTimers({ toFake: ['Date'] })
-  vi.setSystemTime(now)
-  vi.resetModules()
-  const { readMockSnapshot } = await import('../../scripts/seed/mockSnapshot')
-  const snapshot = readMockSnapshot()
-  vi.useRealTimers()
-  return snapshot
-}
 
 let expected: SeedTable[]
 let actual: Record<string, Record<string, unknown>[]>

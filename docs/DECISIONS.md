@@ -13,6 +13,19 @@ Template:
 
 ---
 
+## D-060: Assignments, projects, exams and progress in supabase mode; a change signal for the search (2026-12-16)
+**Decision:**
+- **The services follow the course service's pattern (D-053):** `assignmentService`, `projectService`, `examService` and `studyProgressService` each have an interface, a mock and a Supabase implementation, chosen by `IS_SUPABASE`. The functions and their behaviour are unchanged, so no page changed. Supabase returns exactly the mock's shapes (integration-tested against the mock at the frozen NOW).
+- **D-030 in both places:** the Supabase services check first so the refusals read like the mock's (`lib/studentItems.ts`, shared). The database triggers still refuse the same changes whatever the browser sends; they allow only an assignment's or project's status and an exam's coverage on Moodle items.
+- **Projects** are read with their milestones in order; milestones stay read only in the app.
+- **Progress** is read only and listed in the order of the courses. `StudyProgress.lastStudiedAt` became optional (the column is nullable and the app never reads it).
+- **The seed keeps the mock's order** for assignments, projects and exams (`created_at` one second apart), and the services order by `created_at`, then `id`.
+- **The change signal (`services/dataChanges.ts`):** the course, assignment, project and exam services announce each successful write (`announceWrites`), in both modes. The top-bar search index reloads on it once it has been loaded, so its first results after a change are current, not the previous index's. Before, it only reloaded on the next focus and showed the old results until that load finished.
+- Interim (until part 5): sessions, tasks and materials are still mock data in supabase mode.
+
+**Why:** The same pattern as part 3 keeps the switch a service-layer change only. A signal from the services is the one place every write passes through, so new writes are covered by adding their names to `announceWrites`; no page has to remember to refresh the search.
+**Alternatives considered:** Each page telling the search to reload (easy to forget). A data-fetching library with a shared cache (D-006: not for now). Realtime subscriptions from Supabase (more moving parts; only one tab's own writes matter here).
+
 ## D-059: Course management in both modes; saving a course is one database function (2026-12-16)
 **Decision:**
 - **My Courses** gets "Add course" (header and empty state; `/courses?add=1`, `ADD_COURSE_PATH`, opens it). **Course Details** gets "Edit course" and, for courses the student added, "Delete course". One form (`CourseFormModal`): code, title, instructor (optional), credits (0–12), colour (the five course colours; a new course gets the first unused one), description (optional) and the weekly class times (day, start, end, type, room). A code the student already has is refused ("You already have CS301.").

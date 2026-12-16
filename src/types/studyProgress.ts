@@ -20,7 +20,8 @@ export interface StudyProgress {
   totalTopics: number
   /** Current course grade as a percentage (0–100), as reported by the course. */
   currentGrade: number
-  lastStudiedAt: ISODateString
+  /** Absent = not studied yet (a new course's record). */
+  lastStudiedAt?: ISODateString
   /** Previous weeks, oldest first (for trend charts). */
   weeklyHistory: WeeklyStudyHours[]
 }

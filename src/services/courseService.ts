@@ -21,6 +21,7 @@ import {
   type CourseInput,
 } from '@/lib/courses'
 import type { Course, ID, RelatedItem } from '@/types'
+import { announceWrites } from './dataChanges'
 import { IS_SUPABASE } from './dataSource'
 import { mockResponse, nextMockId } from './mockApi'
 import { supabaseCourseService } from './supabase/courseService'
@@ -158,4 +159,8 @@ export const {
   updateCourse,
   deleteCourse,
   getCourseDeletionImpact,
-}: CourseService = IS_SUPABASE ? supabaseCourseService : mockCourseService
+}: CourseService = announceWrites(IS_SUPABASE ? supabaseCourseService : mockCourseService, [
+  'createCourse',
+  'updateCourse',
+  'deleteCourse',
+])

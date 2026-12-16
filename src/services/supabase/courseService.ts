@@ -14,14 +14,13 @@ import {
 } from '@/lib/courses'
 import type { CourseService } from '@/services/courseService'
 import type { Course, ID } from '@/types'
-import { rowsOrThrow, supabase } from './client'
+import { isUuid, rowsOrThrow, supabase } from './client'
 import { courseToSaveArgs, toCourse } from './rows'
 
 const COURSE_WITH_MEETINGS = '*, class_meetings(*)'
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 async function getCourseById(courseId: ID): Promise<Course | undefined> {
-  if (!UUID.test(courseId)) return undefined // e.g. an old mock link: no such course
+  if (!isUuid(courseId)) return undefined // e.g. an old mock link: no such course
   const { data, error } = await supabase().from('courses').select(COURSE_WITH_MEETINGS).eq('id', courseId).maybeSingle()
   if (error) throw error
   return data ? toCourse(data, data.class_meetings) : undefined

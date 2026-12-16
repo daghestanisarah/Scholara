@@ -4,26 +4,39 @@
  * times as `toISOString()` strings.
  */
 import { parseDateOnly, teachingWeekNumber } from '@/lib/academicCalendar'
+import type { NewAssignmentInput } from '@/services/assignmentService'
+import type { NewExamInput } from '@/services/examService'
+import type { NewProjectInput } from '@/services/projectService'
 import type {
   AcademicYear,
+  Assignment,
+  AssignmentType,
   ClassMeeting,
   ClassMeetingType,
   Course,
   CourseColor,
   Complexity,
   DateOnlyString,
+  Exam,
+  ExamType,
   ID,
   ISODateString,
   NotificationSettings,
   NotificationType,
+  Priority,
+  Project,
+  ProjectMilestone,
   RelatedItem,
   SemesterSetup,
   Student,
   StudyPreferences,
+  StudyProgress,
   StudySession,
   StudySessionStatus,
   StudyTimeOfDay,
+  TaskStatus,
   Weekday,
+  WeeklyStudyHours,
 } from '@/types'
 import type { Database, Json } from './database.types'
 
@@ -34,6 +47,14 @@ export type ProfileRow = Tables['profiles']['Row']
 export type CourseRow = Tables['courses']['Row']
 export type ClassMeetingRow = Tables['class_meetings']['Row']
 export type PreferencesRow = Tables['preferences']['Row']
+export type AssignmentRow = Tables['assignments']['Row']
+export type ProjectRow = Tables['projects']['Row']
+export type MilestoneRow = Tables['project_milestones']['Row']
+export type ExamRow = Tables['exams']['Row']
+export type StudyProgressRow = Tables['study_progress']['Row']
+export type AssignmentInsert = Tables['assignments']['Insert']
+export type ProjectInsert = Tables['projects']['Insert']
+export type ExamInsert = Tables['exams']['Insert']
 export type ProfileUpdate = Tables['profiles']['Update']
 export type PreferencesUpdate = Tables['preferences']['Update']
 
@@ -279,4 +300,140 @@ export function courseToSaveArgs(input: Omit<Course, 'id' | 'moodleCourseId'>): 
       type: meeting.type,
     })),
   }
+}
+
+// ── Assignments, projects, exams and progress (part 4) ─────────────────────
+
+export function toAssignment(row: AssignmentRow): Assignment {
+  const assignment: Assignment = {
+    id: row.id,
+    courseId: row.course_id,
+    source: row.source as Assignment['source'],
+    title: row.title,
+    description: row.description,
+    type: row.type as AssignmentType,
+    assignedDate: isoTime(row.assigned_date),
+    dueDate: isoTime(row.due_date),
+    status: row.status as TaskStatus,
+    complexity: row.complexity as Complexity,
+    priority: row.priority as Priority,
+    estimatedHours: row.estimated_hours,
+    weight: row.weight,
+    maxGrade: row.max_grade,
+  }
+  if (row.grade !== null) assignment.grade = row.grade
+  if (row.submitted_at !== null) assignment.submittedAt = isoTime(row.submitted_at)
+  return assignment
+}
+
+/**
+ * The columns an assignment the student adds or edits gets (like the mock: priority follows
+ * complexity, an empty estimate or weight is 0 = "not set").
+ */
+export function assignmentInputToRow(input: NewAssignmentInput) {
+  return {
+    course_id: input.courseId,
+    title: input.title,
+    description: input.description,
+    type: input.type,
+    due_date: input.dueDate,
+    complexity: input.complexity,
+    priority: input.complexity,
+    estimated_hours: input.estimatedHours ?? 0,
+    weight: input.weight ?? 0,
+  } satisfies AssignmentInsert
+}
+
+export function toProject(row: ProjectRow, milestones: MilestoneRow[]): Project {
+  const project: Project = {
+    id: row.id,
+    courseId: row.course_id,
+    source: row.source as Project['source'],
+    title: row.title,
+    description: row.description,
+    startDate: isoTime(row.start_date),
+    dueDate: isoTime(row.due_date),
+    status: row.status as TaskStatus,
+    complexity: row.complexity as Complexity,
+    priority: row.priority as Priority,
+    weight: row.weight,
+    estimatedHours: row.estimated_hours,
+    teamMembers: row.team_members,
+    milestones: [...milestones]
+      .sort((a, b) => a.sort_order - b.sort_order)
+      .map((milestone): ProjectMilestone => ({
+        id: milestone.id,
+        title: milestone.title,
+        dueDate: isoTime(milestone.due_date),
+        completed: milestone.completed,
+      })),
+    maxGrade: row.max_grade,
+  }
+  if (row.grade !== null) project.grade = row.grade
+  return project
+}
+
+export function projectInputToRow(input: NewProjectInput) {
+  return {
+    course_id: input.courseId,
+    title: input.title,
+    description: input.description,
+    due_date: input.dueDate,
+    complexity: input.complexity,
+    priority: input.complexity,
+    estimated_hours: input.estimatedHours ?? 0,
+    weight: input.weight ?? 0,
+  } satisfies ProjectInsert
+}
+
+export function toExam(row: ExamRow): Exam {
+  const exam: Exam = {
+    id: row.id,
+    courseId: row.course_id,
+    source: row.source as Exam['source'],
+    title: row.title,
+    type: row.type as ExamType,
+    date: isoTime(row.starts_at),
+    durationMinutes: row.duration_minutes,
+    location: row.location,
+    weight: row.weight,
+    topics: row.topics,
+    maxGrade: row.max_grade,
+  }
+  if (row.grade !== null) exam.grade = row.grade
+  if (row.coverage_from_week !== null) {
+    exam.coverage = { fromWeek: row.coverage_from_week }
+    if (row.coverage_to_week !== null) exam.coverage.toWeek = row.coverage_to_week
+  }
+  return exam
+}
+
+export function examInputToRow(input: NewExamInput) {
+  return {
+    course_id: input.courseId,
+    title: input.title,
+    type: input.type,
+    starts_at: input.date,
+    duration_minutes: input.durationMinutes,
+    location: input.location,
+    topics: input.topics,
+    weight: input.weight ?? 0,
+  } satisfies ExamInsert
+}
+
+export function toStudyProgress(row: StudyProgressRow): StudyProgress {
+  const progress: StudyProgress = {
+    courseId: row.course_id,
+    weeklyGoalHours: row.weekly_goal_hours,
+    totalHoursStudied: row.total_hours_studied,
+    topicsCompleted: row.topics_completed,
+    totalTopics: row.total_topics,
+    currentGrade: row.current_grade,
+    weeklyHistory: (row.weekly_history as unknown as WeeklyStudyHours[]).map((week) => ({
+      weekStart: isoTime(week.weekStart),
+      hours: week.hours,
+    })),
+  }
+  if (row.last_studied_at !== null) progress.lastStudiedAt = isoTime(row.last_studied_at)
+  return progress
 }

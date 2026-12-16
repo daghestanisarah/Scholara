@@ -82,13 +82,14 @@ Useful options: `npx playwright test tests/e2e/planner.spec.ts`, `-g "Undo"` (by
 - `signup.test.ts`, `rules.test.ts`: the signup trigger, email confirmation, D-030, deletes and links, session status, conversation activity.
 - `seed.test.ts`: reloads the demo seeded at the frozen NOW (`set scholara.seed_now`) and compares every value with the mock data at NOW, then reloads it at the real now.
 - `services.test.ts`: the Supabase implementations of the student and notification-settings services, through the app's own client (`vi.stubEnv` gives it the local URL and public key).
+- `items.test.ts`: the Supabase assignment, project, exam and progress services (D-060): seeded at the frozen NOW (`support/seed.ts`, shared with `seed.test.ts`), the demo student's items equal the mock data at NOW; D-030 in the services and the database (status and coverage allowed on Moodle items, nothing else; graded work keeps its status); a new student's add/edit/status/delete; another student sees and changes nothing.
 - `courses.test.ts`: the Supabase course service (D-059): the seed reads like the mock courses, add/edit/delete, class times replaced in order, the Moodle rules in the service and in the database, the delete impact and cascade, and `save_course` reaching only the caller's rows.
 
 The frozen-date rule applies: times are built from `NOW` (`tests/now.ts`), and session status is worked out with `NOW` passed in.
 
 ## Supabase-mode e2e tests
 
-`tests/e2e-supabase/` (`npm run test:e2e:supabase`, after `npm run db:start`) builds the app in supabase mode into `dist-supabase/`, serves it on port 4318 with the security headers, and drives the auth flows (`auth.spec.ts`) and course management (`courses.spec.ts`) against the local stack. Emails (confirmation, reset, email change) are read from the stack's Mailpit inbox (`emailsTo`, `authLink` in `support.ts`). Exception to the frozen-date rule: these tests use the **real time**, because Supabase Auth checks token times against its own clock; they don't assert anything date-dependent. One worker, since the flows share the inbox and the auth rate limits.
+`tests/e2e-supabase/` (`npm run test:e2e:supabase`, after `npm run db:start`) builds the app in supabase mode into `dist-supabase/`, serves it on port 4318 with the security headers, and drives the auth flows (`auth.spec.ts`), course management (`courses.spec.ts`) and the demo's and a new account's assignments and exams (`items.spec.ts`) against the local stack. Emails (confirmation, reset, email change) are read from the stack's Mailpit inbox (`emailsTo`, `authLink` in `support.ts`). Exception to the frozen-date rule: these tests use the **real time**, because Supabase Auth checks token times against its own clock; they don't assert anything date-dependent. One worker, since the flows share the inbox and the auth rate limits.
 
 ## CI
 
