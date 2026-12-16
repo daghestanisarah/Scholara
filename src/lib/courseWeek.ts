@@ -27,6 +27,8 @@ export function selectWeeklyProgress(
   sessions: StudySession[],
   courses: CourseLookup,
   now: Date,
+  /** Also list courses that have no progress record yet (My Courses), with a goal of 0. */
+  everyCourse = false,
 ): WeeklyProgressItem[] {
   const weekStart = startOfWeek(now)
   const weekEnd = new Date(weekStart)
@@ -37,13 +39,20 @@ export function selectWeeklyProgress(
     return session.status === 'completed' && start >= weekStart && start < weekEnd
   })
 
-  return progress.flatMap((record) => {
-    const course = courses.get(record.courseId)
+  const goals = progress.map((record) => ({ courseId: record.courseId, goalHours: record.weeklyGoalHours }))
+  if (everyCourse) {
+    // A course with no progress yet (just added, D-059) shows with no weekly goal
+    const withProgress = new Set(progress.map((record) => record.courseId))
+    for (const courseId of courses.keys()) if (!withProgress.has(courseId)) goals.push({ courseId, goalHours: 0 })
+  }
+
+  return goals.flatMap(({ courseId, goalHours }) => {
+    const course = courses.get(courseId)
     if (!course) return []
     const hoursDone = completedThisWeek
-      .filter((session) => session.courseId === record.courseId)
+      .filter((session) => session.courseId === courseId)
       .reduce((total, session) => total + sessionHours(session), 0)
-    return [{ course, hoursDone, goalHours: record.weeklyGoalHours, percent: toPercent(hoursDone, record.weeklyGoalHours) }]
+    return [{ course, hoursDone, goalHours, percent: toPercent(hoursDone, goalHours) }]
   })
 }
 
@@ -133,10 +142,12 @@ export function selectCourseWeek(
   exams: Exam[],
   courses: CourseLookup,
   now: Date,
+  /** Also list courses that have no progress record yet (My Courses), with a goal of 0. */
+  everyCourse = false,
 ): CourseWeekItem[] {
   const nextDeadlines = selectNextDeadlines(assignments, projects, exams, now)
 
-  return selectWeeklyProgress(progress, sessions, courses, now)
+  return selectWeeklyProgress(progress, sessions, courses, now, everyCourse)
     .map(({ course, hoursDone, goalHours: hoursTarget }) => {
       const expectedHours = expectedHoursByNow(hoursTarget, now)
       const nextDeadline = nextDeadlines.get(course.id) ?? null

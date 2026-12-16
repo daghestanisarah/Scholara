@@ -1,10 +1,13 @@
-import { useMemo } from 'react'
-import { useParams } from 'react-router-dom'
-import { CircleAlert, SearchX } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { CircleAlert, Pencil, SearchX, Trash2 } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
+import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
+import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { TextLink } from '@/components/ui/TextLink'
+import { Toast } from '@/components/ui/Toast'
 import { AssessmentsCard } from '@/features/courseDetail/AssessmentsCard'
 import { CourseDetailHeader } from '@/features/courseDetail/CourseDetailHeader'
 import { CourseDetailSkeleton } from '@/features/courseDetail/CourseDetailSkeleton'
@@ -15,11 +18,22 @@ import {
 } from '@/features/courseDetail/courseDetailSelectors'
 import { CourseOverviewCard } from '@/features/courseDetail/CourseOverviewCard'
 import { MaterialsCard } from '@/features/courseDetail/MaterialsCard'
+import { CourseFormModal } from '@/features/courses/CourseFormModal'
 import { StudyActivityCard } from '@/features/courseDetail/StudyActivityCard'
 import { useCourseDetailData } from '@/features/courseDetail/useCourseDetailData'
 import { useNow } from '@/hooks/useNow'
+import { queueToast, useToast } from '@/hooks/useToast'
 import { ROUTES } from '@/routes/paths'
-import { buildCourseLookup } from '@/lib/courses'
+import { deleteCourse, getCourseDeletionImpact, getCourses, updateCourse } from '@/services/courseService'
+import type { Course } from '@/types'
+import {
+  buildCourseLookup,
+  courseDeletionLines,
+  isMoodleCourse,
+  MOODLE_COURSE_UNDELETABLE,
+  type CourseDeletionImpact,
+  type CourseInput,
+} from '@/lib/courses'
 import { selectCourseWeek } from '@/lib/courseWeek'
 
 /**
@@ -29,7 +43,52 @@ import { selectCourseWeek } from '@/lib/courseWeek'
 export default function CourseDetailPage() {
   const { courseId = '' } = useParams()
   const now = useNow()
-  const state = useCourseDetailData(courseId)
+  const { state, replaceCourse } = useCourseDetailData(courseId)
+  const navigate = useNavigate()
+  const { toast, showToast, dismissToast } = useToast()
+  /** Edit course: the student's courses (for the duplicate-code check), loaded when it opens. */
+  const [editing, setEditing] = useState<Course[] | null>(null)
+  /** Delete course: what it would remove, loaded when the dialog opens. */
+  const [deleting, setDeleting] = useState<CourseDeletionImpact | null>(null)
+  const [opening, setOpening] = useState<'edit' | 'delete' | null>(null)
+
+  const openEdit = async () => {
+    setOpening('edit')
+    try {
+      setEditing(await getCourses())
+    } catch {
+      showToast({ tone: 'danger', message: 'This course could not be opened for editing. Please try again.' })
+    } finally {
+      setOpening(null)
+    }
+  }
+  const openDelete = async (course: Course) => {
+    setOpening('delete')
+    try {
+      setDeleting(await getCourseDeletionImpact(course.id))
+    } catch {
+      showToast({ tone: 'danger', message: 'This course could not be deleted. Please try again.' })
+    } finally {
+      setOpening(null)
+    }
+  }
+  const saveCourse = async (course: Course, input: CourseInput) => {
+    replaceCourse(await updateCourse(course.id, input))
+    setEditing(null)
+    showToast({ tone: 'success', message: 'Course saved.' })
+  }
+  const confirmDelete = async (course: Course) => {
+    try {
+      await deleteCourse(course.id)
+    } catch (caught) {
+      setDeleting(null)
+      const message = caught instanceof Error && caught.message === MOODLE_COURSE_UNDELETABLE ? caught.message : 'This course could not be deleted. Please try again.'
+      showToast({ tone: 'danger', message })
+      return
+    }
+    queueToast({ tone: 'success', message: `${course.code} deleted.` })
+    navigate(ROUTES.COURSES, { replace: true })
+  }
 
   const view = useMemo(() => {
     if (state.status !== 'ready') return null
@@ -75,10 +134,26 @@ export default function CourseDetailPage() {
 
   if (!view) return null
   const { course } = state.data
+  const deletionLines = deleting ? courseDeletionLines(deleting) : []
 
   return (
     <>
-      <CourseDetailHeader course={course} />
+      <CourseDetailHeader
+        course={course}
+        actions={
+          <>
+            <Button variant="secondary" icon={Pencil} loading={opening === 'edit'} onClick={openEdit}>
+              Edit course
+            </Button>
+            {/* Moodle courses come and go with Moodle (D-030) */}
+            {!isMoodleCourse(course) && (
+              <Button variant="secondary" icon={Trash2} loading={opening === 'delete'} onClick={() => openDelete(course)}>
+                Delete course
+              </Button>
+            )}
+          </>
+        }
+      />
 
       <div className="space-y-4 lg:space-y-6">
         <CourseOverviewCard course={course} item={view.week} />
@@ -92,6 +167,44 @@ export default function CourseDetailPage() {
           <MaterialsCard courseId={course.id} materials={view.materials} className="lg:col-span-2 lg:self-start" />
         </div>
       </div>
+
+      {editing && (
+        <CourseFormModal
+          open
+          onClose={() => setEditing(null)}
+          courses={editing}
+          course={course}
+          onSubmit={(input) => saveCourse(course, input)}
+        />
+      )}
+      <ConfirmModal
+        open={deleting !== null}
+        title={`Delete ${course.code}?`}
+        confirmLabel="Delete course"
+        confirmVariant="danger"
+        onCancel={() => setDeleting(null)}
+        onConfirm={() => confirmDelete(course)}
+      >
+        {deletionLines.length > 0 ? (
+          <>
+            <p>This also deletes everything that belongs to it:</p>
+            <ul className="list-disc space-y-0.5 pl-5">
+              {deletionLines.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p>Nothing else belongs to this course yet.</p>
+        )}
+        {deleting !== null && deleting.conversations > 0 && (
+          <p>
+            {deleting.conversations === 1 ? '1 AI Assistant conversation stays' : `${deleting.conversations} AI Assistant conversations stay`}, without the course.
+          </p>
+        )}
+        <p>This can’t be undone.</p>
+      </ConfirmModal>
+      <Toast toast={toast} onDismiss={dismissToast} />
     </>
   )
 }

@@ -431,7 +431,9 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "save_course":
+{ Args: { "p_course": Json,"p_id"?: string,"p_meetings": Json }; Returns: string
+                           }
           }
           Enums: {
             [_ in never]: never

@@ -28,9 +28,9 @@ import type {
 
 // ── "Set up your semester" checklist (D-046) ─────────────────────────
 
-export type SetupStepKey = 'calendar' | 'materials' | 'preferences' | 'plan'
+export type SetupStepKey = 'courses' | 'calendar' | 'materials' | 'preferences' | 'plan'
 
-/** Which steps are done: the calendar and the estimates follow from the data, the others are recorded. */
+/** Which steps are done: courses, the calendar and the estimates follow from the data, the others are recorded. */
 export function selectSetupSteps(input: {
   hasCalendar: boolean
   courses: Course[]
@@ -39,6 +39,7 @@ export function selectSetupSteps(input: {
 }): Record<SetupStepKey, boolean> {
   const estimated = new Set(input.materials.filter((material) => effectiveEstimate(material)).map((material) => material.courseId))
   return {
+    courses: input.courses.length > 0,
     calendar: input.hasCalendar,
     materials: input.courses.length > 0 && input.courses.every((course) => estimated.has(course.id)),
     preferences: Boolean(input.setup?.preferencesChecked),

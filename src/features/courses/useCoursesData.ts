@@ -35,5 +35,9 @@ export function useCoursesData() {
     }
   }, [])
 
-  return { data, error }
+  /** Shows a course the student just added (the rest of the data doesn't change). */
+  const addCourse = (course: Course) =>
+    setData((current) => (current ? { ...current, courses: [...current.courses, course] } : current))
+
+  return { data, error, addCourse }
 }

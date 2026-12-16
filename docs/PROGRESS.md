@@ -6,11 +6,11 @@ Update this file after completing each major task. Newest entries at the top of 
 
 **Phase:** All 4 planning work phases are **done**: 1 (the semester calendar, D-037 to D-039), 2 (study estimates for course materials, D-041, D-042), 3 ("Plan for me", the study-plan generator, D-043 to D-047) and 4 (repeating sessions, touch drag, Move, planner deep links and study sessions in search, D-048 to D-051; Inter self-hosted, D-052). All tests live in `tests/` (Vitest + Playwright, D-040); `npm test` runs them.
 
-**Backend step 1 (Supabase) in progress:** parts 1–2 of 6 done (the database, RLS, the seed and the data-source switch, D-053 to D-057; Supabase Auth, profile, preferences and notification settings, D-058). In supabase mode the sign-in and those settings come from the database; everything else still uses mock data until parts 3–6.
+**Backend step 1 (Supabase) in progress:** parts 1–3 of 6 done (the database, RLS, the seed and the data-source switch, D-053 to D-057; Supabase Auth, profile, preferences and notification settings, D-058; courses and course management, D-059). In supabase mode the sign-in, those settings and the courses come from the database; everything else still uses mock data until parts 4–6.
 
 ## Next up
 
-- [ ] **Backend step 1, parts 3–6** (plan approved 2026-12-15; ARCHITECTURE → "The Supabase layer"): 3. courses + course management (Add course, edit/delete with counts, "Add your courses" checklist step); 4. assignments, projects, exams, progress; 5. sessions (+ series, the batch as one Postgres function), tasks, materials metadata; 6. calendar, notifications, conversations, empty-account check of every page, supabase-mode e2e smoke of every page (the auth suite already runs in CI), hosted-project steps (keys, auth URLs, the CSP headers documented in ARCHITECTURE, a check of "Open" on a PDF under the CSP), README
+- [ ] **Backend step 1, parts 4–6** (plan approved 2026-12-15; ARCHITECTURE → "The Supabase layer"): 4. assignments, projects, exams, progress; 5. sessions (+ series, the batch as one Postgres function), tasks, materials metadata; 6. calendar, notifications, conversations, empty-account check of every page, supabase-mode e2e smoke of every page (the auth suite already runs in CI), hosted-project steps (keys, auth URLs, the CSP headers documented in ARCHITECTURE, a check of "Open" on a PDF under the CSP), README
 - [ ] Backend step 2: files (Supabase Storage for uploads and the profile photo) and per-student time zones (the seed and `teaching_week_one` use Asia/Amman for now)
 - [ ] **Google sign-in** (not in backend step 1)
 - [ ] Repeating-session follow-ups (suggestions, not started): "Doesn't repeat" for a whole series (today: delete the following sessions); a series' details could list its occurrences; Plan for me could suggest a weekly series instead of single sessions
@@ -42,6 +42,18 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] Overview height: 1.97 screens at 1440×900 while the "Set up your semester" checklist shows (D-046; it goes away once done or hidden). "Coming up" now only shows when today is free or done (2026-12-15)
 
 ## Done
+
+### 2026-12-16: Backend step 1, part 3 of 6: courses and course management (D-059)
+
+- **Course service in both modes:** `createCourse`, `updateCourse`, `deleteCourse` and `getCourseDeletionImpact` join `getCourses`/`getCourseById`. The shared rules are in `lib/courses.ts`. Supabase saves a course and its class times in one step with the new database function `save_course` (migration `20261216100000_save_course.sql`, `security invoker`, `authenticated` only). Deleting cascades in the database (D-055).
+- **My Courses:** an "Add course" button (header and empty state). `/courses?add=1` opens it too. Every course is listed, also one without progress yet (0 of 0 hours).
+- **Course Details:** "Edit course" for every course. "Delete course" for courses the student added, with a confirmation listing what goes ("3 assignments", "1 exam", …). Afterwards My Courses opens with "CS101 deleted.".
+- **Moodle courses:** only the colour and class times can be changed, and they can't be deleted. Both the services and the database refuse other changes.
+- **One form, `CourseFormModal`:** code, title, instructor, credits, colour swatches, description and weekly class times. It also refuses a code the student already has.
+- **Overview checklist:** a first step, "Add your courses", so it now has five steps.
+- **CI:** the supabase-mode Playwright report is uploaded on every run, not only on failure.
+- **Interim:** in supabase mode, items (assignments, sessions, materials, …) are still mock data with mock course ids until part 4, so they don't appear under database courses.
+- Tests: unit 371 → 406, e2e 149 → 153, integration 97 → 105, supabase-mode e2e 8 → 9.
 
 ### 2026-12-16: CI fix and calmer email limits after part 2; optional profile details
 

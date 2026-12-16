@@ -13,6 +13,19 @@ Template:
 
 ---
 
+## D-059: Course management in both modes; saving a course is one database function (2026-12-16)
+**Decision:**
+- **My Courses** gets "Add course" (header and empty state; `/courses?add=1`, `ADD_COURSE_PATH`, opens it). **Course Details** gets "Edit course" and, for courses the student added, "Delete course". One form (`CourseFormModal`): code, title, instructor (optional), credits (0–12), colour (the five course colours; a new course gets the first unused one), description (optional) and the weekly class times (day, start, end, type, room). A code the student already has is refused ("You already have CS301.").
+- **Moodle courses** (D-030): only the colour and class times can change (the other fields are disabled, with a note), and there is no Delete. The services refuse it, and in supabase mode the database trigger refuses it too.
+- **Delete** (D-055): the confirmation lists what goes with the course ("3 assignments", "1 exam", …, from `getCourseDeletionImpact`), says conversations stay without the course, and has no Undo. Afterwards My Courses opens with "CS101 deleted.".
+- **Supabase:** the course and its class times are saved together by `public.save_course(p_course, p_meetings, p_id)` (`security invoker`, so row-level security and the D-030 trigger apply as to any request; execute granted to `authenticated` only). Class times are replaced as a whole, in order. Deleting is a plain delete; the database cascades.
+- **The Overview checklist** gets a first step, "Add your courses" (done when there is a course), so it now has five steps.
+- **My Courses lists every course**, also one with no `StudyProgress` record yet (`selectCourseWeek(…, everyCourse = true)`): shown with 0 of 0 hours. The Overview's "This week by course" still lists only courses with a weekly goal.
+- Interim (until part 4): in supabase mode assignments, projects, exams, sessions and the rest are still mock data with mock course ids, so they don't appear under database courses yet.
+
+**Why:** A new account has no Moodle yet, so without its own courses nothing else (assignments, sessions, materials) can be added. One function keeps a course and its class times consistent (no half-saved course if the class times fail), without a server.
+**Alternatives considered:** Separate requests for the course and each class time (a failure halfway leaves a course with the wrong times). A `security definer` function (would bypass row-level security; not needed). Letting Moodle courses be deleted (the next sync would bring them back).
+
 ## D-058: Supabase Auth in supabase mode; its tokens in localStorage with a strict CSP (2026-12-15)
 **Decision:**
 - **Supabase Auth, email + password** (supabase mode; the mock is unchanged):

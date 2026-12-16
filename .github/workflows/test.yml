@@ -49,8 +49,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Supabase-mode e2e (sign-up, confirmation and reset emails through the local inbox)
         run: npm run test:e2e:supabase
-      - name: Upload the Playwright report
-        if: failure()
+      - name: Upload the supabase-mode Playwright report (always, so a green run shows what ran)
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: playwright-report-supabase

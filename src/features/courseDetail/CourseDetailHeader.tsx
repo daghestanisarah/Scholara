@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, ChevronRight } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
@@ -6,8 +7,14 @@ import { cn } from '@/lib/cn'
 import { ROUTES } from '@/routes/paths'
 import type { Course } from '@/types'
 
-/** Breadcrumb (My Courses › Course), course code + title, description and a back link. */
-export function CourseDetailHeader({ course }: { course: Course }) {
+interface CourseDetailHeaderProps {
+  course: Course
+  /** Extra buttons before the back link (Edit course, Delete course; D-059). */
+  actions?: ReactNode
+}
+
+/** Breadcrumb (My Courses › Course), course code + title, description, actions and a back link. */
+export function CourseDetailHeader({ course, actions }: CourseDetailHeaderProps) {
   const accent = COURSE_ACCENT[course.color]
 
   return (
@@ -35,8 +42,12 @@ export function CourseDetailHeader({ course }: { course: Course }) {
             {/* Same course accent as on the My Courses card */}
             <span aria-hidden="true" className={cn('size-2.5 rounded-full', accent.line)} />
             <span className="text-ink">{course.code}</span>
-            <span aria-hidden="true">·</span>
-            <span className="font-normal">{course.instructor}</span>
+            {course.instructor && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="font-normal">{course.instructor}</span>
+              </>
+            )}
             <span aria-hidden="true">·</span>
             <span className="font-normal">{course.credits} credits</span>
           </span>
@@ -44,13 +55,16 @@ export function CourseDetailHeader({ course }: { course: Course }) {
         title={course.title}
         description={course.description}
         actions={
-          <Link
-            to={ROUTES.COURSES}
-            className="inline-flex h-10 items-center gap-2 rounded-control border border-line-strong bg-surface px-4 text-sm font-medium text-ink shadow-card transition-colors duration-150 hover:bg-canvas"
-          >
-            <ArrowLeft aria-hidden="true" className="size-4" />
-            Back to My Courses
-          </Link>
+          <>
+            {actions}
+            <Link
+              to={ROUTES.COURSES}
+              className="inline-flex h-10 items-center gap-2 rounded-control border border-line-strong bg-surface px-4 text-sm font-medium text-ink shadow-card transition-colors duration-150 hover:bg-canvas"
+            >
+              <ArrowLeft aria-hidden="true" className="size-4" />
+              Back to My Courses
+            </Link>
+          </>
         }
       />
     </>

@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Check, CircleCheck, Circle, FileUp, Sparkles } from 'lucide-react'
+import { Check, CircleCheck, Circle, FileUp, Plus, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { buttonClasses } from '@/components/ui/buttonClasses'
 import { cn } from '@/lib/cn'
-import { PLAN_FOR_ME_PATH, ROUTES, SETTINGS_ANCHOR, settingsPath } from '@/routes/paths'
+import { ADD_COURSE_PATH, PLAN_FOR_ME_PATH, ROUTES, SETTINGS_ANCHOR, settingsPath } from '@/routes/paths'
 import type { SetupStepKey } from './overviewSelectors'
 
 interface SetupSemesterCardProps {
@@ -18,10 +18,10 @@ interface SetupSemesterCardProps {
   className?: string
 }
 
-const STEP_ORDER: SetupStepKey[] = ['calendar', 'materials', 'preferences', 'plan']
+const STEP_ORDER: SetupStepKey[] = ['courses', 'calendar', 'materials', 'preferences', 'plan']
 
 /**
- * "Set up your semester" (D-037, a checklist since D-046): four steps that get "Plan for me" ready.
+ * "Set up your semester" (D-037, a checklist since D-046; courses since D-059): five steps that get "Plan for me" ready.
  * Shown on the Overview until every step is done, or until the student chooses "Hide". Neutral styling.
  */
 export function SetupSemesterCard({ steps, onPreferencesChecked, onHide, className }: SetupSemesterCardProps) {
@@ -42,6 +42,12 @@ export function SetupSemesterCard({ steps, onPreferencesChecked, onHide, classNa
   }
 
   const actions: Record<SetupStepKey, ReactNode> = {
+    courses: (
+      <Link to={ADD_COURSE_PATH} className={buttonClasses({ variant: 'secondary', size: 'sm' })}>
+        <Plus aria-hidden="true" className="size-4" />
+        Add course
+      </Link>
+    ),
     calendar: (
       <Link to={ROUTES.CALENDAR_IMPORT} state={{ from: ROUTES.OVERVIEW }} className={buttonClasses({ variant: 'secondary', size: 'sm' })}>
         <FileUp aria-hidden="true" className="size-4" />
@@ -72,6 +78,10 @@ export function SetupSemesterCard({ steps, onPreferencesChecked, onHide, classNa
   }
 
   const text: Record<SetupStepKey, { title: string; hint: string }> = {
+    courses: {
+      title: 'Add your courses',
+      hint: 'The courses you take this semester, with their class times.',
+    },
     calendar: {
       title: 'Semester calendar imported',
       hint: 'Scholara marks exam periods, holidays and breaks, and plans around them.',
@@ -95,7 +105,7 @@ export function SetupSemesterCard({ steps, onPreferencesChecked, onHide, classNa
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
           <h2 className="text-h3 text-ink">Set up your semester</h2>
-          <p className="mt-0.5 text-sm text-ink-muted">{doneCount} of 4 done</p>
+          <p className="mt-0.5 text-sm text-ink-muted">{doneCount} of {STEP_ORDER.length} done</p>
         </div>
         <Button size="sm" variant="ghost" loading={busy === 'hide'} onClick={() => void run('hide', onHide)}>
           Hide

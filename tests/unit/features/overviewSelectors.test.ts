@@ -4,11 +4,11 @@ import { sampleCalendarEvents } from '@/data/mock/academicCalendar'
 import { parseDateOnly } from '@/lib/academicCalendar'
 import {
   buildOverviewSubtitle, selectFocusItems, selectStudyPlan, selectUnreadReminders, selectUpcomingDeadlines,
-  selectUpcomingExams, selectWeekTimeline,
+  selectSetupSteps, selectUpcomingExams, selectWeekTimeline,
 } from '@/features/overview/overviewSelectors'
 import type { AcademicEvent, AppNotification } from '@/types'
 import { weekday } from '../../dates'
-import { assignment, at, exam, project, session } from '../factories'
+import { assignment, at, course, exam, project, session } from '../factories'
 
 const now = new Date(2026, 11, 9, 9, 0) // Wed 9 Dec 2026, 09:00
 
@@ -149,5 +149,13 @@ describe('reminders', () => {
       note('older', at(2026, 11, 30)),
     ]
     expect(selectUnreadReminders(list).map((n) => n.id)).toEqual(['new', 'mid', 'old'])
+  })
+})
+
+describe('selectSetupSteps (D-046, courses since D-059)', () => {
+  it('marks "Add your courses" done once there is a course', () => {
+    const base = { hasCalendar: false, materials: [], setup: undefined }
+    expect(selectSetupSteps({ ...base, courses: [] })).toMatchObject({ courses: false, materials: false })
+    expect(selectSetupSteps({ ...base, courses: [course()] })).toMatchObject({ courses: true, materials: false })
   })
 })

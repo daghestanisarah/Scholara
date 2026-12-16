@@ -349,7 +349,8 @@ test.describe('Overview: set up your semester', () => {
   test('each step, done or not, and Plan for me from the checklist', async ({ page }) => {
     test.slow() // a calendar import (reload), a plan and five page changes: about 30 s
     await openPage(page, '/')
-    await expect(card(page)).toContainText('1 of 4 done')
+    await expect(card(page)).toContainText('2 of 5 done')
+    await expect(step(page, 'Add your courses')).toContainText('(done)')
     await expect(step(page, 'Semester calendar imported')).toContainText('(not done)')
     await expect(step(page, 'Semester calendar imported').getByRole('link', { name: 'Upload semester calendar' })).toHaveAttribute('href', '/calendar/import')
     await expect(step(page, 'Course materials added and estimated')).toContainText('(done)')
@@ -360,11 +361,11 @@ test.describe('Overview: set up your semester', () => {
     // The import reloads the page (fresh mock data), so it comes first
     await importSampleCalendar(page)
     await navigateInApp(page, '/')
-    await expect(card(page)).toContainText('2 of 4 done')
+    await expect(card(page)).toContainText('3 of 5 done')
     await expect(step(page, 'Semester calendar imported')).toContainText('(done)')
 
     await step(page, 'Study preferences checked').getByRole('button', { name: 'Looks good' }).click()
-    await expect(card(page)).toContainText('3 of 4 done')
+    await expect(card(page)).toContainText('4 of 5 done')
     await expect(step(page, 'Study preferences checked')).toContainText('(done)')
 
     await step(page, 'Plan my study sessions').getByRole('link', { name: 'Plan for me' }).click()

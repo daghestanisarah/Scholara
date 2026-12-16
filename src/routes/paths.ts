@@ -38,6 +38,12 @@ export function courseDetailPath(courseId: string): string {
   return ROUTES.COURSE_DETAIL.replace(':courseId', encodeURIComponent(courseId))
 }
 
+/** Search parameter My Courses opens "Add course" from (the Overview's setup checklist, D-059). */
+export const COURSES_ADD_PARAM = 'add'
+
+/** My Courses with "Add course" open: `/courses?add=1`. */
+export const ADD_COURSE_PATH = `${ROUTES.COURSES}?${COURSES_ADD_PARAM}=1`
+
 /** Search parameter Study Materials reads its course filter from. */
 export const MATERIALS_COURSE_PARAM = 'course'
 

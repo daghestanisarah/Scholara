@@ -6,6 +6,10 @@
 import { parseDateOnly, teachingWeekNumber } from '@/lib/academicCalendar'
 import type {
   AcademicYear,
+  ClassMeeting,
+  ClassMeetingType,
+  Course,
+  CourseColor,
   Complexity,
   DateOnlyString,
   ID,
@@ -21,12 +25,14 @@ import type {
   StudyTimeOfDay,
   Weekday,
 } from '@/types'
-import type { Database } from './database.types'
+import type { Database, Json } from './database.types'
 
 type Tables = Database['public']['Tables']
 export type StudySessionRow = Tables['study_sessions']['Row']
 export type SessionSeriesRow = Tables['session_series']['Row']
 export type ProfileRow = Tables['profiles']['Row']
+export type CourseRow = Tables['courses']['Row']
+export type ClassMeetingRow = Tables['class_meetings']['Row']
 export type PreferencesRow = Tables['preferences']['Row']
 export type ProfileUpdate = Tables['profiles']['Update']
 export type PreferencesUpdate = Tables['preferences']['Update']
@@ -220,4 +226,57 @@ export function notificationSettingsToRow(patch: Partial<NotificationSettings>):
   if (patch.reminderLeadDays) row.reminder_lead_days = { ...patch.reminderLeadDays }
   if (patch.emailEnabled !== undefined) row.email_reminders = patch.emailEnabled
   return row
+}
+
+// ── Courses (part 3) ─────────────────────────────────────────────────────
+
+/** "10:00:00" (Postgres `time`) → "10:00", like the mock data. */
+export function toTimeString(value: string): string {
+  return value.slice(0, 5)
+}
+
+export function toCourse(row: CourseRow, meetings: ClassMeetingRow[]): Course {
+  const course: Course = {
+    id: row.id,
+    code: row.code,
+    title: row.title,
+    description: row.description,
+    instructor: row.instructor,
+    credits: row.credits,
+    color: row.color as CourseColor,
+    meetings: [...meetings]
+      .sort((a, b) => a.sort_order - b.sort_order)
+      .map(
+        (meeting): ClassMeeting => ({
+          day: meeting.day as Weekday,
+          startTime: toTimeString(meeting.start_time),
+          endTime: toTimeString(meeting.end_time),
+          location: meeting.location,
+          type: meeting.type as ClassMeetingType,
+        }),
+      ),
+  }
+  if (row.moodle_course_id) course.moodleCourseId = row.moodle_course_id
+  return course
+}
+
+/** The `save_course` arguments for a course and its class times. */
+export function courseToSaveArgs(input: Omit<Course, 'id' | 'moodleCourseId'>): { p_course: Json; p_meetings: Json } {
+  return {
+    p_course: {
+      code: input.code,
+      title: input.title,
+      description: input.description,
+      instructor: input.instructor,
+      credits: input.credits,
+      color: input.color,
+    },
+    p_meetings: input.meetings.map((meeting) => ({
+      day: meeting.day,
+      start_time: meeting.startTime,
+      end_time: meeting.endTime,
+      location: meeting.location,
+      type: meeting.type,
+    })),
+  }
 }

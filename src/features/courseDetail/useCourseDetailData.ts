@@ -29,7 +29,7 @@ type State =
  * Loads one course and everything that belongs to it, through the
  * course-specific service functions (in parallel). Reloads when `courseId` changes.
  */
-export function useCourseDetailData(courseId: ID): State {
+export function useCourseDetailData(courseId: ID): { state: State; replaceCourse: (course: Course) => void } {
   // The result remembers which course it belongs to. If the URL points to a
   // different course than the stored result, that course is still loading.
   const [result, setResult] = useState<{ courseId: ID; state: State } | null>(null)
@@ -64,5 +64,13 @@ export function useCourseDetailData(courseId: ID): State {
     }
   }, [courseId])
 
-  return result?.courseId === courseId ? result.state : { status: 'loading' }
+  /** Shows the course as just saved (Edit course); the rest of the data doesn't change. */
+  const replaceCourse = (course: Course) =>
+    setResult((current) =>
+      current?.state.status === 'ready' && current.courseId === course.id
+        ? { ...current, state: { status: 'ready', data: { ...current.state.data, course } } }
+        : current,
+    )
+
+  return { state: result?.courseId === courseId ? result.state : { status: 'loading' }, replaceCourse }
 }

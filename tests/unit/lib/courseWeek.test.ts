@@ -1,0 +1,28 @@
+/** My Courses lists a course that has no progress record yet (D-059). */
+import { describe, expect, it } from 'vitest'
+import { buildCourseLookup } from '@/lib/courses'
+import { selectCourseWeek } from '@/lib/courseWeek'
+import type { StudyProgress } from '@/types'
+import { course } from '../factories'
+
+const now = new Date(2026, 11, 9, 9, 0)
+const withGoal = course({ id: 'c1' })
+const justAdded = course({ id: 'c2', code: 'CS101' })
+const progress: StudyProgress = {
+  courseId: 'c1', weeklyGoalHours: 6, totalHoursStudied: 0, topicsCompleted: 0, totalTopics: 0, currentGrade: 0,
+  lastStudiedAt: '2026-12-01T00:00:00.000Z', weeklyHistory: [],
+}
+
+describe('selectCourseWeek', () => {
+  const lookup = buildCourseLookup([withGoal, justAdded])
+
+  it('shows only courses with a weekly goal by default (the Overview)', () => {
+    expect(selectCourseWeek([progress], [], [], [], [], lookup, now).map((item) => item.course.id)).toEqual(['c1'])
+  })
+
+  it('also lists a course with no progress yet when asked (My Courses), with no goal', () => {
+    const items = selectCourseWeek([progress], [], [], [], [], lookup, now, true)
+    expect(items.map((item) => item.course.id).sort()).toEqual(['c1', 'c2'])
+    expect(items.find((item) => item.course.id === 'c2')).toMatchObject({ hoursTarget: 0, actualPercent: 0, status: 'on_track' })
+  })
+})
