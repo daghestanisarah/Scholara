@@ -10,6 +10,7 @@ import { createClient } from '@supabase/supabase-js'
 
 interface Stack {
   API_URL: string
+  PUBLISHABLE_KEY: string
   SERVICE_ROLE_KEY: string
   MAILPIT_URL: string
 }
@@ -40,6 +41,23 @@ export async function createAccount(firstName: string) {
   if (error) throw error
   created.push(data.user.id)
   return { email, password, firstName }
+}
+
+/** The API signed in as `account` (the public key, like the browser): to set up its own rows quickly. */
+export async function accountClient(account: { email: string; password: string }) {
+  const client = createClient(stack.API_URL, stack.PUBLISHABLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  })
+  const { error } = await client.auth.signInWithPassword(account)
+  if (error) throw error
+  return client
+}
+
+/** A course of the account's own; returns its id. */
+export async function addCourse(client: Awaited<ReturnType<typeof accountClient>>, code: string, title: string): Promise<string> {
+  const { data, error } = await client.from('courses').insert({ code, title }).select('id').single()
+  if (error) throw error
+  return data.id as string
 }
 
 /**
@@ -137,7 +155,7 @@ export const test = base.extend<{ consoleErrors: string[]; _consoleCheck: void }
   ],
 })
 
-export { expect }
+export { expect, type Page }
 
 export async function signIn(page: Page, email: string, password: string) {
   await page.goto('/login')

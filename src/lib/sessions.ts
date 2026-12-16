@@ -13,6 +13,13 @@ export const DURATION_OPTIONS = Array.from(
   (_, index) => (index + 1) * MIN_SESSION_MINUTES,
 ).map((minutes) => ({ value: String(minutes), label: formatDuration(minutes) }))
 
+/** A session must end after it starts (checked by both data sources; the database checks it too). */
+export function hasValidTimes(session: Pick<StudySession, 'start' | 'end'>): boolean {
+  return new Date(session.end).getTime() > new Date(session.start).getTime()
+}
+
+export const SESSION_TIMES_INVALID = 'A session must end after it starts'
+
 /** Status a session returns to when "completed" is unticked. */
 export function statusWhenNotCompleted(session: StudySession, now: Date): StudySessionStatus {
   return new Date(session.end) < now ? 'missed' : 'planned'

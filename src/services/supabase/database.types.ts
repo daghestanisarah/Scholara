@@ -431,7 +431,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "save_course":
+            "apply_session_batch":
+{ Args: { "p_add": Json,"p_put": Json,"p_remove": (string)[],"p_series": Json }; Returns: Json
+                           },
+"save_course":
 { Args: { "p_course": Json,"p_id"?: string,"p_meetings": Json }; Returns: string
                            }
           }

@@ -267,7 +267,7 @@ function FileActions({ materialId, fileName, isPdf, source }: FileActionsProps) 
       <p className="text-xs text-ink-muted sm:max-w-56 sm:text-right">
         {source === 'moodle'
           ? 'Opens once Moodle is connected. This demo has no copy of the file.'
-          : 'No copy of this file is stored in this browser, so it can’t be opened.'}
+          : 'File not stored yet. Upload again to open it.'}
       </p>
     )
   }

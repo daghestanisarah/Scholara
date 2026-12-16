@@ -264,7 +264,7 @@ export function AddMaterialModal({ open, onClose, courses, defaultCourseId, acti
             )}
             <p className="flex gap-1.5 text-xs text-ink-muted">
               <Info aria-hidden="true" className="mt-px size-3.5 shrink-0" />
-              Scholara has no server yet, so uploads are kept in this browser tab only. Reloading the page removes them.
+              Uploaded files are kept in this browser tab only for now. Reloading the page removes them.
             </p>
           </div>
         )}

@@ -25,3 +25,6 @@ export function coverageProblem(coverage: { fromWeek: number; toWeek?: number } 
   }
   return null
 }
+
+/** Materials from Moodle keep their title, link and text; the estimate and study plan are the student's (D-030, D-041). */
+export const MOODLE_MATERIAL_LOCKED = 'Materials from Moodle can’t be changed here'

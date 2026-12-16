@@ -11,12 +11,16 @@ import { getProjects } from '@/services/projectService'
 import { getStudySessions } from '@/services/studySessionService'
 import { buildSearchIndex, type SearchData, type SearchIndex } from './searchEntries'
 
+/** The first save reloads at once; more saves within this time share one more reload. */
+const SAVES_TOGETHER_MS = 300
+
 /**
  * The top-bar search's data (D-029), loaded through the services when `load()` is called: the
  * first time the field is focused and again on every later focus, so items the student added
  * since show up. Once loaded, it also reloads after every save anywhere in the app (`onDataChange`,
- * D-060), so an added, edited or deleted course, assignment, project or exam is found (or gone) without
- * a reload. Earlier results stay available while it reloads.
+ * D-060), so an added, edited or deleted course, assignment, project, exam, study session or material
+ * is found (or gone) without a page reload. Many saves at once ("Accept all") share a reload.
+ * Earlier results stay available while it reloads.
  */
 export function useSearchIndex(): { index: SearchIndex | null; failed: boolean; load: () => void } {
   const now = useNow()
@@ -47,9 +51,27 @@ export function useSearchIndex(): { index: SearchIndex | null; failed: boolean; 
   }, [])
 
   // Only an index that was loaded is kept up to date (nothing is fetched before the first focus)
-  useEffect(() => onDataChange(() => {
-    if (latestRequest.current > 0) load()
-  }), [load])
+  useEffect(() => {
+    let timer: number | undefined
+    let savedMeanwhile = false
+    const stop = onDataChange(() => {
+      if (latestRequest.current === 0) return
+      if (timer !== undefined) {
+        savedMeanwhile = true
+        return
+      }
+      load()
+      timer = window.setTimeout(() => {
+        timer = undefined
+        if (savedMeanwhile) load()
+        savedMeanwhile = false
+      }, SAVES_TOGETHER_MS)
+    })
+    return () => {
+      stop()
+      window.clearTimeout(timer)
+    }
+  }, [load])
 
   const index = useMemo(() => (data ? buildSearchIndex(data, now) : null), [data, now])
   return { index, failed, load }

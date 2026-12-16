@@ -6,12 +6,12 @@ Update this file after completing each major task. Newest entries at the top of 
 
 **Phase:** All 4 planning work phases are **done**: 1 (the semester calendar, D-037 to D-039), 2 (study estimates for course materials, D-041, D-042), 3 ("Plan for me", the study-plan generator, D-043 to D-047) and 4 (repeating sessions, touch drag, Move, planner deep links and study sessions in search, D-048 to D-051; Inter self-hosted, D-052). All tests live in `tests/` (Vitest + Playwright, D-040); `npm test` runs them.
 
-**Backend step 1 (Supabase) in progress:** parts 1–4 of 6 done (the database, RLS, the seed and the data-source switch, D-053 to D-057; Supabase Auth, profile, preferences and notification settings, D-058; courses and course management, D-059; assignments, projects, exams and progress, D-060). In supabase mode the sign-in, those settings, the courses and the coursework come from the database; sessions, tasks, materials, the calendar, notifications and conversations still use mock data until parts 5–6.
+**Backend step 1 (Supabase) in progress:** parts 1–5 of 6 done (the database, RLS, the seed and the data-source switch, D-053 to D-057; Supabase Auth, profile, preferences and notification settings, D-058; courses and course management, D-059; assignments, projects, exams and progress, D-060; study sessions, tasks and materials, D-061). In supabase mode the sign-in, those settings, the courses, the coursework, the study plan and the materials come from the database; the calendar, notifications and conversations still use mock data until part 6.
 
 ## Next up
 
-- [ ] **Backend step 1, parts 5–6** (plan approved 2026-12-15; ARCHITECTURE → "The Supabase layer"): 5. sessions (+ series, the batch as one Postgres function), tasks, materials metadata; 6. calendar, notifications, conversations, empty-account check of every page, supabase-mode e2e smoke of every page (the auth suite already runs in CI), hosted-project steps (keys, auth URLs, the CSP headers documented in ARCHITECTURE, a check of "Open" on a PDF under the CSP), README
-- [ ] Backend step 2: files (Supabase Storage for uploads and the profile photo) and per-student time zones (the seed and `teaching_week_one` use Asia/Amman for now)
+- [ ] **Backend step 1, part 6** (plan approved 2026-12-15; ARCHITECTURE → "The Supabase layer"): calendar, notifications, conversations, empty-account check of every page, supabase-mode e2e smoke of every page (the auth suite already runs in CI), hosted-project steps (keys, auth URLs, the CSP headers documented in ARCHITECTURE, a check of "Open" on a PDF under the CSP), README
+- [ ] Backend step 2: files (Supabase Storage for uploads and the profile photo; until then a material whose file isn't in this tab says "File not stored yet. Upload again to open it.", and uploading again adds a new material) and per-student time zones (the seed and `teaching_week_one` use Asia/Amman for now)
 - [ ] **Google sign-in** (not in backend step 1)
 - [ ] Repeating-session follow-ups (suggestions, not started): "Doesn't repeat" for a whole series (today: delete the following sessions); a series' details could list its occurrences; Plan for me could suggest a weekly series instead of single sessions
 - [ ] Touch follow-ups (suggestions): dragging a To Schedule item by touch (today it has Schedule); a short vibration when a block is picked up, where the device supports it
@@ -30,7 +30,7 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] Settings changes (profile, study preferences, notification settings, Moodle demo state), notification read states and the **profile photo** are kept in memory only, like other mock writes (a reload brings back the mock data and removes the photo). A real backend will store them; the photo is already a small 256×256 WebP/JPEG ready to upload. The theme persists in `localStorage`
 - [ ] Real Moodle connection (backend + Moodle token/OAuth flow; never a password in the frontend), then fill the profile from Moodle
 - [ ] Add further UI components as pages need them and document them
-- [ ] Session changes (create/move/resize/edit/complete/delete), custom study tasks, added assignments/projects, assignment status changes, **added materials, uploaded files, "Add to Study Planner"** and **AI Assistant conversations** are kept in memory only (reset on reload) until a backend exists
+- [ ] Session changes (create/move/resize/edit/complete/delete), custom study tasks, added assignments/projects, assignment status changes, **added materials, uploaded files, "Add to Study Planner"** and **AI Assistant conversations** are kept in memory only in mock mode (reset on reload). In supabase mode all but the conversations (part 6) and the files themselves (backend step 2) are saved
 - [ ] At 1024–1183px the To Schedule panel stays under the calendar (D-034); a side sheet was rejected because dragging from it would cover the drop target. Revisit only with a different drag design
 - [ ] Study Materials follow-ups (suggestions, not started): summaries for uploads (needs the AI feature); Moodle sync for real files; sort options (name, course, size); upload several files at once
 - [ ] **Connect a real AI provider** (needs the backend; the key must stay on the server): replace `requestAssistantReply()`/`getAssistantStatus()` in `services/assistantService.ts` (steps in ARCHITECTURE → "Connecting a real AI provider"). The backend also needs the materials' real content (mock Moodle materials have no file) to answer about them.
@@ -42,6 +42,19 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] Overview height: 1.97 screens at 1440×900 while the "Set up your semester" checklist shows (D-046; it goes away once done or hidden). "Coming up" now only shows when today is free or done (2026-12-15)
 
 ## Done
+
+### 2026-12-16: Backend step 1, part 5 of 6: study sessions, tasks and materials (D-061)
+
+- **Three services in both modes:** `studySessionService`, `studyTaskService` and `courseMaterialService`. "Plan for me", the planner, Study Materials, the Overview and Course Details work unchanged on saved data.
+- **Session status stays derived:** only completion is stored; tested on both sides of now.
+- **The batch function** `apply_session_batch` (migration `20261216140000_apply_session_batch.sql`): a repeating session's "this / following / all", new series, deletes and Undo in one all-or-nothing step that runs as the signed-in student. Detached sessions keep their own time. Undo restores the exact rows, completion time included.
+- **Plan for me:** accepted suggestions are saved as Scholara's with their reason, stay after a reload and are not suggested again.
+- **Materials:** links, notes, estimates, the student's edit and the study plan are saved. The files are not until backend step 2: after a reload the details say "File not stored yet. Upload again to open it."
+- **Search** follows sessions and materials too.
+- **Bug fixed (both modes, older than this part):** the details of a session opened from the search or a `?session=` link came back after the first close. They now close at the first try.
+- **Mock builds stay free of Supabase code:** a new smoke test checks the built files (a service object that called itself had kept its code in).
+- The upload dialog no longer says "Scholara has no server yet"; it says uploaded files are kept in this browser tab only for now.
+- Tests: unit 427 → 432, e2e 154 → 156, integration 114 → 139, supabase-mode e2e 11 → 14.
 
 ### 2026-12-16: Backend step 1, part 4 of 6: assignments, projects, exams and progress (D-060)
 

@@ -5,7 +5,7 @@
  */
 import type { CDPSession } from '@playwright/test'
 import { dateOnly, shortDay, weekday, weekdayDayMonth } from '../dates'
-import { currentPath, hasHorizontalOverflow, openPage, SIZES, THEMES, toast } from './support/app'
+import { currentPath, hasHorizontalOverflow, navigateInApp, openPage, SIZES, THEMES, toast } from './support/app'
 import { expect, test, type Page } from './support/fixtures'
 
 const HOUR_PX = 56 // HOUR_HEIGHT_PX in the planner
@@ -217,9 +217,44 @@ test.describe('deep links', () => {
     const details = page.getByRole('dialog', { name: 'Midterm prep: past exam paper' })
     await expect(details).toBeVisible()
     await details.getByRole('button', { name: 'Close' }).click()
+    await expect(details).toBeHidden() // closed at the first try
     expect(currentPath(page)).toBe('/planner')
     await expect(page.getByRole('main').getByRole('heading', { level: 2 }).first()).toContainText(String(nextMonday.getDate()))
     await expect(block(page, 'CS315: Midterm prep: past exam paper')).toBeVisible()
+  })
+
+  test('the search shows a session and a material as just added or deleted, without a reload (D-060)', async ({ page }) => {
+    const search = page.getByRole('combobox', { name: 'Search' })
+    /** The first results after focusing: without the change signal they'd be the old ones. */
+    const firstResults = async (query: string) => {
+      await search.click()
+      await search.fill(query)
+      const results = page.getByRole('listbox', { name: `Results for ${query}` })
+      await expect(results.or(page.getByText(`No results for “${query}”`)).first()).toBeVisible()
+      const text = (await results.count()) > 0 ? await results.innerText() : ''
+      await page.keyboard.press('Escape')
+      await search.blur()
+      return text
+    }
+    await openPage(page, '/planner')
+    expect(await firstResults('Weekly heaps')).toBe('') // loads the index
+    await addWeeklySeries(page)
+    await expect(toast(page, /^Added 4 sessions of /)).toBeVisible()
+    expect(await firstResults('Weekly heaps')).toContain('Weekly heaps review')
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(toast(page, 'Change undone.')).toBeVisible()
+    expect(await firstResults('Weekly heaps')).toBe('')
+
+    await navigateInApp(page, '/materials')
+    await page.getByRole('main').getByRole('button', { name: 'Upload material' }).click()
+    const form = page.getByRole('dialog', { name: 'Upload material' })
+    await form.getByRole('button', { name: 'Add link' }).first().click()
+    await form.getByRole('combobox', { name: 'Course' }).selectOption({ label: 'CS315 · Database Systems' })
+    await form.getByRole('textbox', { name: 'Web address' }).fill('example.edu/cursors')
+    await form.getByRole('textbox', { name: 'Title' }).fill('SQL cursors')
+    await form.getByRole('button', { name: 'Add link' }).last().click()
+    await expect(form).toBeHidden()
+    expect(await firstResults('SQL cursors')).toContain('SQL cursors')
   })
 
   test('an unknown session shows this week and says so', async ({ page }) => {

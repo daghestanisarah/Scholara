@@ -66,13 +66,12 @@ import { cn } from '@/lib/cn'
 import { addDays, formatDuration, formatShortDate, formatTime, isSameDay, startOfDay, startOfWeek } from '@/lib/dates'
 import { NAV } from '@/routes/navigation'
 import { PLANNER_PLAN_PARAM, PLANNER_SESSION_PARAM, PLANNER_WEEK_PARAM } from '@/routes/paths'
-import type { NewStudySessionInput } from '@/services/studySessionService'
+import { newSeriesId, type NewStudySessionInput } from '@/services/studySessionService'
 import type { ID, PlanFix, PlanHorizon, RepeatRule, StudySession, SuggestedSession } from '@/types'
 import { buildCourseLookup } from '@/lib/courses'
 import { statusWhenNotCompleted } from '@/lib/sessions'
 import {
   expandSeries,
-  nextSeriesId,
   seriesDeleteBatch,
   seriesDrafts,
   seriesEditBatch,
@@ -239,6 +238,8 @@ export default function StudyPlannerPage() {
   const sessionParam = searchParams.get(PLANNER_SESSION_PARAM)
   const linkedSession = sessionParam && data ? data.sessions.find((session) => session.id === sessionParam) : undefined
   const [shownSessionParam, setShownSessionParam] = useState<string | null>(null)
+  // Forgotten only once the address has changed: closing must not open the same session again
+  if (!sessionParam && shownSessionParam) setShownSessionParam(null)
   if (linkedSession && linkedSession.id !== shownSessionParam) {
     setShownSessionParam(linkedSession.id)
     setWeekStart(startOfWeek(linkedSession.start))
@@ -255,7 +256,6 @@ export default function StudyPlannerPage() {
   /** Closing the details also drops `?session=`, so Back doesn't reopen them. */
   const closeDetails = () => {
     setDetailsId(null)
-    setShownSessionParam(null)
     clearParam(PLANNER_SESSION_PARAM)
   }
   const [planOpenState, setPlanOpenState] = useState(false)
@@ -434,7 +434,7 @@ export default function StudyPlannerPage() {
     if (rule) {
       const { start, end, ...base } = input
       const { occurrences } = expandSeries({ start: new Date(start), end: new Date(end) }, rule, events)
-      const add = seriesDrafts(base, nextSeriesId(data.sessions), rule, occurrences)
+      const add = seriesDrafts(base, newSeriesId(data.sessions), rule, occurrences)
       const result = await applyBatch({ put: [], remove: original ? [original.id] : [], add })
       setFeedback({
         tone: 'success',
@@ -477,7 +477,7 @@ export default function StudyPlannerPage() {
         original,
         scope,
         { ...input, start: new Date(input.start), end: new Date(input.end), rule },
-        { now, events, newSeriesId: nextSeriesId(data.sessions) },
+        { now, events, newSeriesId: newSeriesId(data.sessions) },
       )
       const result = await applyBatch(batch)
       setFeedback({

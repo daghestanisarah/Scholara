@@ -13,6 +13,23 @@ Template:
 
 ---
 
+## D-061: Study sessions, tasks and materials in supabase mode; one database function for session batches (2026-12-16)
+**Decision:**
+- **Same pattern (D-053):** `studySessionService`, `studyTaskService` and `courseMaterialService` each have an interface, a mock and a Supabase implementation. "Plan for me" is unchanged: on the demo's saved data it makes exactly the mock's plan (integration-tested for every horizon).
+- **Session status stays derived (D-054):** only completion is stored. Saving "planned" or "missed" just clears `completed_at`; the time decides which of the two is shown. Saving "completed" again keeps the first completion time.
+- **`public.apply_session_batch(p_series, p_put, p_remove, p_add)`** applies a D-048 batch in one transaction, all or nothing. New sessions and deletes go through it too, so there is one path that keeps the rules tidy.
+  - `security invoker`, `search_path = ''`, execute for `authenticated` only, always `auth.uid()` as the owner. Another student's session id gets the same "not found" as one that doesn't exist.
+  - **One row per repeat rule** (the app's sessions each carry a copy): the rule is saved once, and the result includes every session of a series whose rule changed, so the page shows what a reload would. A rule no session uses any more is removed.
+  - **Undo** is built from the rows the function read under lock before changing them, with the old rules and the original completion time (`StudySessionSnapshot.completedAt`). If the session's item was deleted meanwhile, it comes back without the link (D-030).
+- **Series ids** come from the service (`newSeriesId`): the mock still counts ("series-N"); Supabase uses a random id, so two tabs can't give two series the same one.
+- **Materials:** details, links, notes, the analysis, the student's edit and the study plan are saved (JSON columns, written whole). **The files are not** until backend step 2: they stay in this tab's memory, emptied when the account changes. After a reload the details say "File not stored yet. Upload again to open it." instead of Open/Download. Uploading again adds a new material.
+- **Search:** the three services announce their writes (D-060). The first save reloads the index at once; more saves within 300 ms ("Accept all") share one more reload.
+- **No method of a Supabase service calls another through its own object:** the bundler would then keep the whole service in mock builds. A smoke test checks the built files for Supabase code.
+- **More than 1000 sessions** (the API's limit per request) are read in pages, so a long history never hides the newest ones.
+
+**Why:** A series edit can touch dozens of sessions; separate requests could stop halfway and leave a broken series, and the browser couldn't undo it. A function that runs as the student keeps row-level security as the only gate.
+**Alternatives considered:** One request per session (not atomic, slow). A `security definer` function (would bypass row-level security). Keeping a deleted session as a hidden row for Undo (every reader would have to filter it). A copy of the rule on every session (copies can disagree).
+
 ## D-060: Assignments, projects, exams and progress in supabase mode; a change signal for the search (2026-12-16)
 **Decision:**
 - **The services follow the course service's pattern (D-053):** `assignmentService`, `projectService`, `examService` and `studyProgressService` each have an interface, a mock and a Supabase implementation, chosen by `IS_SUPABASE`. The functions and their behaviour are unchanged, so no page changed. Supabase returns exactly the mock's shapes (integration-tested against the mock at the frozen NOW).
