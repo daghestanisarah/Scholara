@@ -469,7 +469,7 @@ Rules:
 Rules (DECISIONS D-026):
 - **Save behaviour:** switches, the theme and the lead-day selects apply immediately with a "Saved" toast. Profile and Study preferences use Save changes / Cancel; errors appear after the first Save attempt.
 - **Unsaved changes:** `SettingsPage` collects each form's dirty state (`onDirtyChange`) and blocks in-app navigation with `useBlocker` (a "Leave without saving?" dialog), plus `beforeunload` for reloads.
-- **Profile** is typed in by the student for now (Moodle could fill it later). `preferredName` is shown in the Overview greeting, the profile menu and the AI Assistant welcome (`displayFirstName` / `displayFullName` in `lib/student.ts`).
+- **Profile** is typed in by the student for now (Moodle could fill it later). **Only first name, last name and email are required**; student number, university, faculty, major, year and semester are optional (2026-12-16), so a new account can save a preferred name or photo at once. An unset year is absent from `Student` (`academicYear?`; `null` in the database); the profile menu and sidebar leave empty parts out. `preferredName` is shown in the Overview greeting, the profile menu and the AI Assistant welcome (`displayFirstName` / `displayFullName` in `lib/student.ts`).
 - **Notifications:** overdue alerts and in-app delivery are always on (shown as disabled switches with a reason). Email is stored but nothing is sent until there's a server.
 - **Profile photo** (D-028) applies immediately, not with Save changes: checked (JPG/PNG/WebP by extension **and** file signature, ≤ 5 MB), center-cropped to a square and resized to 256×256 in the browser (`lib/avatarImage.ts`), stored as a WebP data URL (JPEG where the browser can't encode WebP).
 - **Semester calendar** (D-037): with a calendar, semester, number of dates and source ("calendar.pdf, uploaded 2 h ago" or "Added by you"); Replace and Upload open `/calendar/import` with `state.from` = `/settings#settings-calendar`, so Cancel returns to the section. Remove asks first (`ConfirmModal`, danger) and empties the calendar everywhere.
@@ -570,12 +570,22 @@ The calendar extraction (`services/aiService.ts`, D-038) changes the same way: `
 
 - **Email + password** with email confirmation (`enable_confirmations`, minimum 8 characters in `config.jsonc`; the app also asks for a letter and a number). Sign-up sends `first_name`/`last_name` as user metadata, which the signup trigger copies into the new profile.
 - **Sign-up** shows "Check your email" (also for an email that already has an account: Supabase answers the same, so nothing is revealed). The link leads to `/login`, signs in (the tokens arrive in the URL hash; supabase-js stores them and clears the hash at once) and `RedirectIfSignedIn` opens the Overview. Links use the **implicit flow**, so they also work in another browser than the one that signed up. An expired link comes back as `#error=…&error_code=otp_expired`: `/login` shows a notice.
-- **Sign-in:** a wrong email or password gives the one generic message. Supabase checks the password before the confirmation, so "Confirm your email first." (with "Resend confirmation email") only appears after the right password (integration-tested). Resending is limited by Supabase (local: `email_sent` 100/hour; hosted default: one email per address per 60 s).
+- **Sign-in:** a wrong email or password gives the one generic message. Supabase checks the password before the confirmation, so "Confirm your email first." (with "Resend confirmation email") only appears after the right password (integration-tested). Resending is limited by Supabase (see "Auth email limits" below).
+- **Email limits (429) are never an error** and never reveal an account: sign-up answers "Check your email" as usual, the password reset shows its usual confirmation, and Resend shows a calm "Please wait a minute before asking for another email." with the button disabled for 60 s (`RESEND_WAIT_SECONDS`). Only a connection problem shows an error.
 - **Password reset:** `/forgot-password` → an email link to `/reset-password`, which signs in for that purpose (`PASSWORD_RECOVERY`, or `type=recovery` in the hash on load → `useAuth().passwordRecovery`). Saving the new password (`updateUser`) clears the flag and opens the Overview. A used or expired link shows "This link can’t be used".
 - **Email change** (Settings → Profile): `updateUser({ email })` emails links to the current and the new address (`double_confirm_changes`); the profile's email follows once both are opened (trigger), and until then the form shows "Changing to …". Students can't write `profiles.email` directly (migration `20261215180000_profile_email_follows_auth.sql`).
 - **Sign-out:** `signOut({ scope: 'local' })`: this browser only; the session is removed first, then the refresh token is revoked. The shared stores are cleared (`onAccountChange`).
 - **Session storage:** supabase-js keeps the access token (1 hour) and refresh token (rotated) in `localStorage['scholara-auth']`. The protections that go with it are in D-058; the most important is the CSP below.
 - **Redirect URLs** the email links may use: `site_url` and `additional_redirect_urls` in `config.jsonc` (the dev server, `vite preview` and the two e2e ports). The hosted project needs its own (part 6).
+
+### Auth email limits
+
+| Setting (`config.jsonc` → hosted dashboard) | Local and CI | Hosted default (Supabase) |
+|---|---|---|
+| Per address: `auth.email.max_frequency` (wait before another confirmation or reset email to the same address) | `1ms` (practically none) | 60 s |
+| Per project: `auth.rate_limit.email_sent` (emails per hour) | 1000 | 2 per hour with Supabase's built-in email; set your own SMTP for real use, then the limit is yours to choose (e.g. 30) |
+
+The local values are only for development and tests: the test suites send dozens of emails in a few minutes. Tests never depend on timing: those that need a real 429 set the address's `confirmation_sent_at` / `recovery_sent_at` an hour ahead (`holdEmails` in `tests/e2e-supabase/support.ts`, the "email limits" block in `tests/integration/services.test.ts`), and the repeated sign-up test sets it an hour back. The hosted project keeps its own values (part 6, hosted-project steps).
 
 ### Security headers for the hosting (D-058)
 

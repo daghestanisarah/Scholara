@@ -16,7 +16,8 @@ export interface StudentProfilePatch {
   university: string
   faculty: string
   major: string
-  academicYear: AcademicYear
+  /** Undefined = not set. */
+  academicYear: AcademicYear | undefined
   semester: string
 }
 
@@ -49,7 +50,8 @@ const mockStudentService: StudentService = {
   updateStudentProfile(patch) {
     const { preferredName, academicYear, ...text } = patch
     for (const [key, value] of Object.entries(text) as [keyof typeof text, string][]) mockStudent[key] = value.trim()
-    mockStudent.academicYear = academicYear
+    if (academicYear === undefined) delete mockStudent.academicYear
+    else mockStudent.academicYear = academicYear
     if (preferredName.trim()) mockStudent.preferredName = preferredName.trim()
     else delete mockStudent.preferredName
     return mockResponse(mockStudent)

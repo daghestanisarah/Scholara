@@ -42,6 +42,21 @@ export async function createAccount(firstName: string) {
   return { email, password, firstName }
 }
 
+/**
+ * Makes Supabase's per-address email limit refuse every new email to `email` (its "sent at" times
+ * set an hour ahead), without waiting on timing: the real 429 path, on purpose.
+ */
+export function holdEmails(email: string) {
+  execFileSync(
+    'docker',
+    ['exec', '-i', 'supabase_db_scholara', 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-qAt'],
+    {
+      input: `update auth.users set confirmation_sent_at = now() + interval '1 hour', recovery_sent_at = now() + interval '1 hour' where email = '${email.replace(/'/g, "''")}';`,
+      stdio: ['pipe', 'ignore', 'pipe'],
+    },
+  )
+}
+
 /** Deletes the accounts made by this file, also the ones made through the sign-up page. */
 export async function deleteAccounts(...emails: string[]) {
   const { data } = await admin.auth.admin.listUsers({ perPage: 1000 })

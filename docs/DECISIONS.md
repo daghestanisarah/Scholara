@@ -31,6 +31,7 @@ Template:
   6. Row-level security (D-054): a stolen token reaches only that student's rows, and only the public key is in the browser.
   7. Email-link tokens leave the address bar at once, and no referrer is sent.
 - Raw Auth error messages are never shown: `AuthFailure` codes with fixed messages (`services/authErrors.ts`).
+- **Email limits (429), added 2026-12-16:** sign-up and the password reset answer as if an email was sent (a limit would otherwise reveal that an address has an account); Resend shows "Please wait a minute before asking for another email." and waits 60 s. The local/CI stack uses test-friendly limits; the hosted defaults are listed in ARCHITECTURE → "Auth email limits".
 
 **Why:** Supabase Auth gives confirmation, reset, rate limits and hashing without a server. Storing tokens in localStorage is supabase-js's design for a static SPA. httpOnly cookies need a server of our own (SSR or a proxy), which this app doesn't have. The CSP is the main defence against the one real risk, XSS reading the token.
 **Alternatives considered:**

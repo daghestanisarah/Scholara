@@ -1,7 +1,7 @@
 /** Sign-up (D-053): email confirmation is on, and the trigger makes the profile and default preferences. */
 import { randomUUID } from 'node:crypto'
 import { afterAll, expect, it } from 'vitest'
-import { adminClient, anonClient, uniqueEmail } from './support/stack'
+import { adminClient, anonClient, psql, uniqueEmail } from './support/stack'
 
 const email = uniqueEmail('signup')
 const password = `pw-${randomUUID()}`
@@ -21,7 +21,7 @@ it('signs up without a session until the email is confirmed', async () => {
 
 it('makes the profile from the sign-up form, and the default preferences', async () => {
   const profile = await adminClient().from('profiles').select().eq('user_id', userId).single()
-  expect(profile.data).toMatchObject({ first_name: 'Nour', last_name: 'Saleh', email, academic_year: '1', avatar_url: null })
+  expect(profile.data).toMatchObject({ first_name: 'Nour', last_name: 'Saleh', email, academic_year: null, avatar_url: null })
   expect(profile.data?.teaching_week_one).toMatch(/^\d{4}-\d{2}-\d{2}$/)
 
   const preferences = await adminClient().from('preferences').select().eq('user_id', userId).single()
@@ -53,6 +53,8 @@ it('says "confirm your email" only after the right password (D-058)', async () =
 })
 
 it('signing up again with the same email reveals nothing (no error, no session)', async () => {
+  // Outside the per-address email limit, whatever the stack's max_frequency and the timing
+  psql(`update auth.users set confirmation_sent_at = now() - interval '1 hour' where id = '${userId}'`)
   const { data, error } = await anonClient().auth.signUp({ email, password: `pw-${randomUUID()}` })
   expect(error).toBeNull()
   expect(data.session).toBeNull()

@@ -236,7 +236,9 @@
 
     "rate_limit": {
       // Number of emails that can be sent per hour. Requires auth.email.smtp to be enabled.
-      "email_sent": 100,
+      // Scholara, LOCAL and CI only: high, so repeated test runs never hit it (the integration and
+      // e2e tests send dozens). Hosted defaults are different: see ARCHITECTURE → "Auth email limits".
+      "email_sent": 1000,
       // Number of SMS messages that can be sent per hour. Requires auth.sms to be enabled.
       "sms_sent": 30,
       // Number of anonymous sign-ins that can be made per hour per IP address. Requires enable_anonymous_sign_ins = true.
@@ -273,7 +275,9 @@
       // they signed in with a one-time password, magic link, or recovery link.
       // "require_current_password": true,
       // Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
-      "max_frequency": "1s",
+      // Scholara, LOCAL and CI only: practically no wait (a tiny value rather than 0). Tests that
+      // need the per-address limit make it happen by setting the "sent at" time themselves.
+      "max_frequency": "1ms",
       // Number of characters used in the email OTP.
       "otp_length": 6,
       // Number of seconds before the email OTP expires (defaults to 1 hour).

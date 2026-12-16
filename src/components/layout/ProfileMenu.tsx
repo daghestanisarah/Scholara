@@ -59,7 +59,7 @@ export function ProfileMenu({ student, open, onOpenChange }: ProfileMenuProps) {
     { label: 'University', value: student.university },
     { label: 'Faculty', value: student.faculty },
     { label: 'Major', value: student.major },
-    { label: 'Year', value: academicYearLabel(student.academicYear) },
+    { label: 'Year', value: student.academicYear === undefined ? '' : academicYearLabel(student.academicYear) },
     { label: 'Semester', value: student.semester },
   ].filter((detail) => detail.value?.trim())
 
@@ -78,7 +78,9 @@ export function ProfileMenu({ student, open, onOpenChange }: ProfileMenuProps) {
         <span className="hidden text-left xl:block">
           <span className="block text-sm leading-5 font-medium text-ink">{fullName}</span>
           <span className="block text-xs text-ink-muted">
-            {student.major} · {academicYearLabel(student.academicYear)}
+            {[student.major, student.academicYear === undefined ? '' : academicYearLabel(student.academicYear)]
+              .filter(Boolean)
+              .join(' · ')}
           </span>
         </span>
         <ChevronDown

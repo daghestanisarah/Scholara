@@ -36,7 +36,8 @@ export interface SignUpInput {
 
 /**
  * After sign-up: signed in at once (mock), or waiting for the confirmation link (supabase). The
- * same answer comes for an email that already has an account, so the page never reveals one.
+ * same answer comes for an email that already has an account, or when an email limit stopped the
+ * email (supabase), so the page never reveals an account.
  */
 export type SignUpResult = { status: 'signed_in'; student: Student } | { status: 'confirm_email' }
 
@@ -49,9 +50,9 @@ export interface AuthService {
   /** `invalid_credentials` for a wrong email or password; `email_not_confirmed` only after the right password. */
   signIn(email: string, password: string): Promise<void>
   signUp(input: SignUpInput): Promise<SignUpResult>
-  /** Sends the sign-up confirmation email again (Supabase limits how often). */
+  /** Sends the sign-up confirmation email again. `rate_limited` when Supabase's email limit says wait. */
   resendConfirmation(email: string): Promise<void>
-  /** Always resolves for any email (except a rate limit), so the page never reveals whether an account exists. */
+  /** Resolves for any email, also when an email limit stopped the email (only a connection problem rejects), so the page never reveals whether an account exists. */
   requestPasswordReset(email: string): Promise<void>
   /** Sets a new password after opening a reset link (`useAuth().passwordRecovery`). */
   updatePassword(password: string): Promise<void>

@@ -28,7 +28,8 @@ export interface Student {
   university: string
   faculty: string
   major: string
-  academicYear: AcademicYear
+  /** Absent = not set (optional in Settings → Profile). */
+  academicYear?: AcademicYear
   /** Display label, e.g. "Fall 2026". */
   semester: string
   /** Current teaching week of the semester (1-based). */

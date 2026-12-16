@@ -60,7 +60,13 @@ export const supabaseAuthService: AuthService = {
         data: { first_name: firstName.trim(), last_name: lastName.trim() },
       },
     })
-    if (error) throw toAuthFailure(error, 'unavailable')
+    if (error) {
+      const failure = toAuthFailure(error, 'unavailable')
+      // An email limit (per address, or per hour) only means no new email was sent: answer like
+      // any sign-up, so the page never reveals that the address already has an account
+      if (failure.code === 'rate_limited') return { status: 'confirm_email' }
+      throw failure
+    }
     // Email confirmation off (not the case in this project's config): signed in at once
     if (data.session) {
       setAuthState({ status: 'signed_in', userId: data.session.user.id })
@@ -80,10 +86,11 @@ export const supabaseAuthService: AuthService = {
 
   async requestPasswordReset(email) {
     const { error } = await supabase().auth.resetPasswordForEmail(email.trim(), { redirectTo: appLink(RESET_LINK) })
-    // Only a rate limit or a network failure is reported: nothing that says whether the account exists
+    // Only a network failure is reported. Anything else, an email limit included, gets the same
+    // confirmation as a sent email, so nothing says whether the account exists
     if (error) {
       const failure = toAuthFailure(error, 'email_unavailable')
-      if (failure.code === 'rate_limited' || failure.code === 'unavailable') throw failure
+      if (failure.code === 'unavailable') throw failure
     }
   },
 

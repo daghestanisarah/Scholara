@@ -178,7 +178,7 @@ function SemesterInfo({ student }: { student: Student | null }) {
             </span>
           </p>
           <p className="truncate text-xs text-ink-muted short:hidden">
-            Week {student.currentWeek} · {student.university}
+            {[`Week ${student.currentWeek}`, student.university].filter(Boolean).join(' · ')}
           </p>
         </div>
       ) : (

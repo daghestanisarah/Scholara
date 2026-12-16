@@ -2,12 +2,14 @@
  * Supabase mode (D-058): sign-up with email confirmation, "Confirm your email first." with Resend,
  * the password reset, sign-out clearing every shared store, and settings that survive a reload.
  */
+import type { Page } from '@playwright/test'
 import {
   authLink,
   createAccount,
   deleteAccounts,
   emailsTo,
   expect,
+  holdEmails,
   newPassword,
   section,
   signIn,
@@ -17,21 +19,26 @@ import {
 } from './support'
 
 const signUpEmail = uniqueEmail('signup')
+const limitedEmail = uniqueEmail('limited')
 
 test.afterAll(async () => {
-  await deleteAccounts(signUpEmail)
+  await deleteAccounts(signUpEmail, limitedEmail)
 })
 
-test('sign up, confirm the email, and only then sign in', async ({ page }) => {
-  const password = newPassword()
+async function fillSignUp(page: Page, email: string, password: string) {
   await page.goto('/signup')
   await page.getByLabel('First name').fill('Nour')
   await page.getByLabel('Last name').fill('Saleh')
-  await page.getByLabel('Email').fill(signUpEmail)
+  await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password', { exact: true }).fill(password)
   await page.getByLabel('Confirm password').fill(password)
   await page.getByLabel('I agree to the Terms and Privacy Policy').check()
   await page.getByRole('button', { name: 'Create account' }).click()
+}
+
+test('sign up, confirm the email, and only then sign in', async ({ page }) => {
+  const password = newPassword()
+  await fillSignUp(page, signUpEmail, password)
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Check your email')
   await expect(page.getByRole('status').filter({ hasText: signUpEmail })).toBeVisible()
@@ -66,6 +73,31 @@ test('sign up, confirm the email, and only then sign in', async ({ page }) => {
   expect(await page.evaluate(() => localStorage.getItem('scholara-auth'))).toBeNull()
   await page.goto('/planner')
   await expect(page).toHaveURL(/\/login\?redirect=%2Fplanner$/)
+})
+
+test('an email limit (429) shows no error and reveals nothing; Resend waits calmly', async ({ page }) => {
+  const password = newPassword()
+  await fillSignUp(page, limitedEmail, password)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Check your email')
+  holdEmails(limitedEmail) // from now on Supabase answers 429 for this address
+
+  // Signing up again: the same screen, no error
+  await fillSignUp(page, limitedEmail, password)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Check your email')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+
+  // Resend: a calm wait, the button disabled (for a minute), no error
+  await page.getByRole('button', { name: 'Resend confirmation email' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Please wait a minute before asking for another email.' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Resend confirmation email' })).toBeDisabled()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+
+  // Password reset: the usual confirmation
+  await page.goto('/forgot-password')
+  await page.getByLabel('Email').fill(limitedEmail)
+  await page.getByRole('button', { name: 'Send reset link' }).click()
+  await expect(page.getByText('If an account exists for that email, we’ve sent a reset link.')).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveCount(0)
 })
 
 test('an expired or used confirmation link says so on the sign-in page', async ({ page }) => {
@@ -142,11 +174,17 @@ test('settings are saved to the database and survive a reload', async ({ page })
   await page.goto('/settings')
 
   const profile = section(page, 'Profile')
-  // A new account has no university yet: the profile asks for it before saving
-  await profile.getByRole('textbox', { name: 'University' }).fill('Example University')
-  await profile.getByRole('textbox', { name: 'Major' }).fill('Data Science')
+  // A new account (no university, major or year yet) can save a preferred name at once
+  await expect(profile.getByRole('textbox', { name: 'University' })).toHaveValue('')
+  await expect(profile.getByRole('combobox', { name: 'Year of study' })).toHaveValue('')
+  await profile.getByRole('textbox', { name: 'Preferred name (optional)' }).fill('Lulu')
   await profile.getByRole('button', { name: 'Save changes' }).click()
   await expect(page.getByText('Saved your profile.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Account menu for Lulu Tester' })).toBeVisible()
+
+  await profile.getByRole('textbox', { name: 'Major' }).fill('Data Science')
+  await profile.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.getByText('Saved your profile.').first()).toBeVisible()
 
   const study = section(page, 'Study preferences')
   await study.getByRole('spinbutton', { name: 'Daily study target (hours)' }).fill('3')
@@ -158,6 +196,7 @@ test('settings are saved to the database and survive a reload', async ({ page })
 
   await page.reload()
   await expect(section(page, 'Profile').getByRole('textbox', { name: 'Major' })).toHaveValue('Data Science')
+  await expect(section(page, 'Profile').getByRole('textbox', { name: 'Preferred name (optional)' })).toHaveValue('Lulu')
   await expect(section(page, 'Study preferences').getByRole('spinbutton', { name: 'Daily study target (hours)' })).toHaveValue('3')
   await expect(section(page, 'Notifications & reminders').getByRole('switch', { name: 'Study tips' })).toHaveAttribute(
     'aria-checked',

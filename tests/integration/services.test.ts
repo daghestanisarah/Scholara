@@ -6,12 +6,14 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { mockNotificationSettings } from '@/data/mock/notificationSettings'
 import { mockStudent } from '@/data/mock/student'
+import { isAuthFailure } from '@/services/authErrors'
+import { supabaseAuthService as authService } from '@/services/supabase/authService'
 import { supabase } from '@/services/supabase/client'
 import { supabaseNotificationSettingsService as settingsService } from '@/services/supabase/notificationSettingsService'
 import { supabaseStudentService as studentService } from '@/services/supabase/studentService'
 import type { StudyPreferences } from '@/types'
 import { DEMO_PASSWORD as SEED_PASSWORD } from '../../scripts/seed/buildSeedSql'
-import { adminClient, browserEnv, createStudent, deleteStudents, psql, type TestStudent } from './support/stack'
+import { adminClient, anonClient, browserEnv, createStudent, deleteStudents, psql, uniqueEmail, type TestStudent } from './support/stack'
 
 const SEED_EMAIL = mockStudent.email
 let student: TestStudent | undefined
@@ -65,11 +67,11 @@ describe('a new student saves their settings', () => {
       firstName: 'Services',
       lastName: 'Student',
       email: student?.email,
-      academicYear: 1,
       currentWeek: 1,
       enrolledCourseIds: [],
       preferences: { dailyStudyHours: 2, preferredStudyTimes: ['evening'], maxSessionMinutes: 60 },
     })
+    expect(fresh).not.toHaveProperty('academicYear') // optional: not set yet
     expect(fresh).not.toHaveProperty('preferredName')
     expect(fresh).not.toHaveProperty('avatarUrl')
     expect(fresh).not.toHaveProperty('pendingEmail')
@@ -95,6 +97,11 @@ describe('a new student saves their settings', () => {
     })
     expect(cleared).not.toHaveProperty('preferredName')
     expect(cleared.academicYear).toBe(2)
+    const noYear = await studentService.updateStudentProfile({
+      firstName: 'Nour', lastName: 'Saleh', preferredName: '', email: student?.email ?? '', studentNumber: '', university: '',
+      faculty: '', major: '', academicYear: undefined, semester: '',
+    })
+    expect(noYear).not.toHaveProperty('academicYear')
   })
 
   it('study preferences tick the checklist step; the checklist steps save one at a time', async () => {
@@ -156,5 +163,42 @@ describe('a new student saves their settings', () => {
     // The seed's Lina is untouched by everything above
     const lina = await adminClient().from('profiles').select('first_name, avatar_url').eq('email', SEED_EMAIL).single()
     expect(lina.data).toEqual({ first_name: mockStudent.firstName, avatar_url: null })
+  })
+})
+
+describe('Supabase email limits (429) never show an error or reveal an account (D-058)', () => {
+  const email = uniqueEmail('limits')
+  const password = 'secret123-limits'
+
+  beforeAll(async () => {
+    vi.stubGlobal('window', { location: { origin: 'http://localhost:5173' } })
+    await supabase().auth.signOut({ scope: 'local' })
+    expect(await authService.signUp({ firstName: 'Lim', lastName: 'Its', email, password })).toEqual({ status: 'confirm_email' })
+    // An email was "just sent" (an hour ahead): every new email for this address is now refused
+    psql(`update auth.users set confirmation_sent_at = now() + interval '1 hour', recovery_sent_at = now() + interval '1 hour' where email = '${email}'`)
+  })
+
+  afterAll(async () => {
+    const id = psql(`select id from auth.users where email = '${email}'`)
+    if (id) await adminClient().auth.admin.deleteUser(id)
+  })
+
+  it('the limit is real: Supabase answers 429', async () => {
+    const { error } = await anonClient().auth.resend({ type: 'signup', email })
+    expect(error?.status).toBe(429)
+    const reset = await anonClient().auth.resetPasswordForEmail(email)
+    expect(reset.error?.status).toBe(429)
+  })
+
+  it('sign-up again: the same "check your email" answer', async () => {
+    expect(await authService.signUp({ firstName: 'Lim', lastName: 'Its', email, password })).toEqual({ status: 'confirm_email' })
+  })
+
+  it('Resend: `rate_limited` (the page shows "Please wait a minute…")', async () => {
+    await expect(authService.resendConfirmation(email)).rejects.toSatisfy((error) => isAuthFailure(error, 'rate_limited'))
+  })
+
+  it('password reset: resolves like a sent email', async () => {
+    await expect(authService.requestPasswordReset(email)).resolves.toBeUndefined()
   })
 })

@@ -108,8 +108,9 @@ export function toStudySession(row: StudySessionRow, series: SessionSeriesRow | 
 
 // ── Student, preferences and notification settings (part 2) ──────────────
 
-/** "3" → 3, "postgraduate" stays. */
-export function toAcademicYear(value: string): AcademicYear {
+/** "3" → 3, "postgraduate" stays, null (not set) → undefined. */
+export function toAcademicYear(value: string | null): AcademicYear | undefined {
+  if (value === null) return undefined
   return value === 'postgraduate' ? value : (Number(value) as AcademicYear)
 }
 
@@ -131,7 +132,6 @@ export function toStudent(
     university: profile.university,
     faculty: profile.faculty,
     major: profile.major,
-    academicYear: toAcademicYear(profile.academic_year),
     semester: profile.semester,
     currentWeek: Math.max(1, teachingWeekNumber(extra.now, parseDateOnly(profile.teaching_week_one as DateOnlyString))),
     enrolledCourseIds: extra.courseIds,
@@ -142,6 +142,8 @@ export function toStudent(
       checklistHidden: preferences.checklist_hidden,
     },
   }
+  const academicYear = toAcademicYear(profile.academic_year)
+  if (academicYear !== undefined) student.academicYear = academicYear
   if (profile.preferred_name) student.preferredName = profile.preferred_name
   if (profile.avatar_url) student.avatarUrl = profile.avatar_url
   if (extra.pendingEmail && extra.pendingEmail.toLowerCase() !== profile.email.toLowerCase()) student.pendingEmail = extra.pendingEmail

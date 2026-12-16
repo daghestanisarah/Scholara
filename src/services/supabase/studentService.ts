@@ -65,7 +65,7 @@ export const supabaseStudentService: StudentService = {
       university: patch.university.trim(),
       faculty: patch.faculty.trim(),
       major: patch.major.trim(),
-      academic_year: String(patch.academicYear),
+      academic_year: patch.academicYear === undefined ? null : String(patch.academicYear),
       semester: patch.semester.trim(),
     })
     await requestEmailChange(patch.email.trim())

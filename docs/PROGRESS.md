@@ -43,6 +43,19 @@ Update this file after completing each major task. Newest entries at the top of 
 
 ## Done
 
+### 2026-12-16: CI fix and calmer email limits after part 2; optional profile details
+
+- **CI failure (runs #9–#12):** on GitHub's fresh stack the repeated sign-up in `signup.test.ts` hit Supabase's per-address email limit (429, `max_frequency` 1 s), so the supabase-mode e2e step never ran. Fixed:
+  - test-friendly local/CI limits (`max_frequency` 1 ms, `email_sent` 1000/hour; the hosted defaults are documented separately in ARCHITECTURE → "Auth email limits");
+  - the test sets the address's "sent at" time an hour back instead of relying on timing.
+- **Email limits (429) never show an error or reveal an account:**
+  - sign-up shows "Check your email";
+  - the password reset shows its usual confirmation;
+  - Resend shows "Please wait a minute before asking for another email." with the button disabled for 60 s.
+  - Checked by unit tests (mocked client), integration tests (a real 429 caused by setting "sent at" an hour ahead) and an e2e test (the same, through the pages).
+- **Settings → Profile:** only first name, last name and email are required; university, faculty, major and year are optional. The year can be unset (migration `20261216090000_optional_academic_year.sql`; new accounts start without one). The profile menu and sidebar leave empty parts out.
+- Tests: unit 367 → 371, integration 93 → 97, supabase-mode e2e 7 → 8.
+
 ### 2026-12-15: Backend step 1, part 2 of 6: Supabase Auth, profile, preferences and notification settings (D-058)
 
 - **Auth (supabase mode):**

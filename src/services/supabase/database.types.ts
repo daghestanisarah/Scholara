@@ -263,14 +263,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "academic_year": string,"avatar_url": string | null,"created_at": string,"email": string,"faculty": string,"first_name": string,"last_name": string,"major": string,"preferred_name": string | null,"semester": string,"student_number": string,"teaching_week_one": string,"university": string,"user_id": string
+                    "academic_year": string | null,"avatar_url": string | null,"created_at": string,"email": string,"faculty": string,"first_name": string,"last_name": string,"major": string,"preferred_name": string | null,"semester": string,"student_number": string,"teaching_week_one": string,"university": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "academic_year"?: string,"avatar_url"?: string | null,"created_at"?: string,"email"?: string,"faculty"?: string,"first_name"?: string,"last_name"?: string,"major"?: string,"preferred_name"?: string | null,"semester"?: string,"student_number"?: string,"teaching_week_one"?: string,"university"?: string,"user_id"?: string
+                    "academic_year"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"email"?: string,"faculty"?: string,"first_name"?: string,"last_name"?: string,"major"?: string,"preferred_name"?: string | null,"semester"?: string,"student_number"?: string,"teaching_week_one"?: string,"university"?: string,"user_id"?: string
                   }
                   Update: {
-                    "academic_year"?: string,"avatar_url"?: string | null,"created_at"?: string,"email"?: string,"faculty"?: string,"first_name"?: string,"last_name"?: string,"major"?: string,"preferred_name"?: string | null,"semester"?: string,"student_number"?: string,"teaching_week_one"?: string,"university"?: string,"user_id"?: string
+                    "academic_year"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"email"?: string,"faculty"?: string,"first_name"?: string,"last_name"?: string,"major"?: string,"preferred_name"?: string | null,"semester"?: string,"student_number"?: string,"teaching_week_one"?: string,"university"?: string,"user_id"?: string
                   }
                   Relationships: [
                     

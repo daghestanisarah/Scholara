@@ -119,6 +119,15 @@ describe('Settings forms', () => {
   }
   it('validates the profile', () => {
     expect(validateProfile(profile)).toEqual({})
+    // Only the name and email are required (a new account can save at once)
+    expect(
+      validateProfile({ ...profile, studentNumber: '', university: '', faculty: '', major: '', academicYear: '', semester: '' }),
+    ).toEqual({})
+    expect(validateProfile({ ...profile, firstName: '', lastName: '', email: '' })).toEqual({
+      firstName: 'Enter your first name.',
+      lastName: 'Enter your last name.',
+      email: 'Enter your email address.',
+    })
     expect(validateProfile({ ...profile, firstName: ' ', email: 'lina@', academicYear: '9', faculty: 'f'.repeat(101) })).toEqual({
       firstName: 'Enter your first name.',
       email: 'Enter a valid email address, e.g. name@university.edu.',

@@ -54,13 +54,11 @@ export const PROFILE_FIELDS: ProfileField[] = [
   'semester',
 ]
 
+/** Only the name and email are required: a new account can save a preferred name or photo right away. */
 const REQUIRED: Partial<Record<ProfileField, string>> = {
   firstName: 'Enter your first name.',
   lastName: 'Enter your last name.',
   email: 'Enter your email address.',
-  university: 'Enter your university.',
-  major: 'Enter your major.',
-  academicYear: 'Choose your year of study.',
 }
 
 /** Simple, permissive check: something@domain.tld, no spaces. Also used by the sign-in forms. */
@@ -74,7 +72,7 @@ export function profileToValues(student: Student): ProfileValues {
     university: student.university,
     faculty: student.faculty,
     major: student.major,
-    academicYear: String(student.academicYear),
+    academicYear: student.academicYear === undefined ? '' : String(student.academicYear),
     semester: student.semester,
   }
 }
@@ -104,7 +102,7 @@ export function toProfilePatch(values: ProfileValues): StudentProfilePatch {
   const trimmed = Object.fromEntries(
     Object.entries(values).map(([key, value]) => [key, value.trim()]),
   ) as unknown as ProfileValues
-  return { ...trimmed, academicYear: parseAcademicYear(values.academicYear) ?? 1 }
+  return { ...trimmed, academicYear: parseAcademicYear(values.academicYear) ?? undefined }
 }
 
 /** Compares trimmed values, so adding a trailing space doesn't count as a change. */
