@@ -33,7 +33,8 @@ export default defineConfig({
   timeout: 60_000,
   // The local database answers slowly while a laptop is busy
   expect: { timeout: 20_000 },
-  reporter: process.env.CI ? [['list'], ['html', { open: 'never', outputFolder: 'playwright-report-supabase' }]] : [['list']],
+  // `github`: a failed test shows its name and error on the run's page
+  reporter: process.env.CI ? [['list'], ['github'], ['html', { open: 'never', outputFolder: 'playwright-report-supabase' }]] : [['list']],
   outputDir: 'test-results-supabase',
   use: {
     baseURL: ORIGIN,
