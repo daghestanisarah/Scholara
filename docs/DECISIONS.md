@@ -13,6 +13,22 @@ Template:
 
 ---
 
+## D-065: An error screen, recovery after a deploy, and our own error reports (2026-12-17)
+**Decision:**
+- **Error screen vs 404:** `ErrorPage` is the error element of the root and of every page slot. Only a 404 shows "Page not found"; anything else shows "Something went wrong" with Reload and "Go to Overview", without technical details. A crash inside a page keeps the sidebar and top bar. There is no class `ErrorBoundary`, because `main.tsx` renders nothing outside the router.
+- **Old page files:** after a deploy an open tab asks for files that are gone. When a page that was **opened** can't load, the app checks that it can reach its own address (same origin, past the cache, 4 s at most) and reloads once. No reload for a page that is only being preloaded (a hovered link), without a connection (other text, not reported), or with unsaved changes.
+- **Loop guard:** the time of the last automatic reload is in `sessionStorage`: never twice within 10 seconds. On a slow connection a reload takes longer than that, so a tab that was just reloaded automatically must also load one page before it may do it again. Without `sessionStorage` there is no automatic reload.
+- **Detection by the error's text**, because browsers give no code: the wordings of Chrome, Firefox and Safari for a failed file and for HTML instead of JavaScript (Cloudflare answers a missing file with `index.html`, status 200).
+- **No long cache for `/assets/*`:** the rule would also apply to that `index.html` answer, so after a rollback a browser could keep the wrong file for a year. Cloudflare's default (`max-age=0, must-revalidate` with an ETag) is right for every file; a unit test keeps `Cache-Control` out of `_headers`.
+- **Error reports go to our own table `error_reports`** (migration `20261217150000_error_reports.sql`). Signed-in students may only insert, only the six report columns, and only as themselves; nobody reads them through the API. The database skips the 21st report of a student within an hour without an error, and cuts long texts. `private.delete_old_error_reports()` deletes reports older than 90 days; nothing runs it yet.
+- **Cleaned in the browser before sending:** emails, tokens, ids, query strings, quoted text (JSON errors quote the data they failed on) and database values are removed; the route is its pattern. The same message on the same route is sent once per page load. Signed out or in mock mode nothing is sent.
+- **Privacy (for step 6): reports stay after an account is deleted**, with `user_id` set to null and the text already cleaned in the browser. They are deleted only by the 90-day cleanup, so the privacy text must mention them and the cleanup must be scheduled.
+- **The version is the commit, in a `<meta>` tag** (`app-version`), not a Vite `define`: the commit inside a file would rename the app's files on every deploy, and open tabs would reload even when no code changed.
+- **No crash switch in the app:** the e2e tests replace a page's file on its way to the browser, so they test the real production build.
+
+**Why:** A crash looked like "Page not found", every deploy could break open tabs, and nobody would have told us. Our own table needs no new account, keeps the data in Frankfurt and leaves the CSP as it is.
+**Alternatives considered:** Sentry or another SDK (a third party gets the data, a bigger app, a looser CSP). Always reloading after an error (loops, lost input). Reporting every recovered reload (each deploy would fill the table with things that worked). `?__crash=1` for tests (test code in the app).
+
 ## D-064: A weekly study target per course, suggested from its credits (2026-12-17)
 **Decision:**
 - **Every course gets a weekly study target** (self-study hours) when it is added. The suggestion is **1.5 h per credit**, in half hours (3 credits → 4.5 h), and **3 h for a course without credits**. The student can change it: 0.5–20 h, in steps of 0.5. While adding a course it follows the credits until the student types their own; a saved target is never replaced.

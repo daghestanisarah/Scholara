@@ -6,7 +6,7 @@
  * (the same plan the unit test `studyPlanMock.test.ts` pins).
  */
 import { shortDay, weekday, weekdayDayMonth } from '../dates'
-import { SIZES, THEMES, hasHorizontalOverflow, navigateInApp, openPage, toast } from './support/app'
+import { asksBeforeClosing, SIZES, THEMES, hasHorizontalOverflow, navigateInApp, openPage, toast } from './support/app'
 import { importSampleCalendar } from './support/calendar'
 import { expect, test, type Page } from './support/fixtures'
 
@@ -218,6 +218,12 @@ test.describe('review', () => {
     await nav.getByRole('link', { name: 'Assignments' }).click()
     await warning.getByRole('button', { name: 'Leave' }).click()
     await expect(page).toHaveURL(/\/assignments$/)
+  })
+
+  test('closing the tab during the review asks first', async ({ page }) => {
+    await openPage(page, '/planner')
+    await suggest(page)
+    expect(await asksBeforeClosing(page)).toBe(true)
   })
 })
 

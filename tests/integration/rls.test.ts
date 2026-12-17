@@ -133,7 +133,8 @@ afterAll(async () => {
 
 it('covers every table in the public schema', () => {
   const tables = psqlJson<string[]>("select json_agg(tablename order by tablename) from pg_tables where schemaname = 'public'")
-  expect(CASES.map((c) => c.table).sort()).toEqual(tables)
+  // error_reports is write-only for students: errorReports.test.ts
+  expect([...CASES.map((c) => c.table), 'error_reports'].sort()).toEqual(tables)
 })
 
 describe.each(CASES)('$table', (c) => {

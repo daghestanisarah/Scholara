@@ -11,6 +11,7 @@ tests/
 │   ├── setup.ts      # Fakes Date at NOW (the mock data is relative to "now")
 │   ├── factories.ts  # Builders for sessions, assignments, exams, courses…
 │   ├── lib/          # One file per lib module
+│   ├── pages/        # The branches of ErrorPage
 │   ├── features/     # Feature logic: Overview selectors, search index, planner time and items, forms
 │   ├── hooks/        # The auth store (account-change resets, password-recovery flag)
 │   ├── scripts/      # The security headers (and that ARCHITECTURE.md lists them exactly)
@@ -64,6 +65,7 @@ Useful options: `npx playwright test tests/e2e/planner.spec.ts`, `-g "Undo"` (by
 - **Mock data is in memory.** `page.goto` reloads the app and resets it. To keep data between pages (e.g. after importing a calendar), use `navigateInApp`.
 - **Each test starts fresh** (its own browser context), so tests can run in parallel and in any order.
 - **Sizes and themes:** `SIZES` (1440×900, 1188×593, 1024×768, 375×812) and `THEMES` from `support/app.ts`; `test.use({ theme: 'dark' })`, `test.use({ viewport: SIZES.phone })`.
+- **Errors on purpose** (`errors.spec.ts`): the app has no crash switch. Replace a page's file with `page.route(/\/assets\/SettingsPage-…\.js$/)` (code that throws, an aborted request, or HTML), then check with `expectOnly` that the console has only the expected errors.
 - **App bugs:** if a test finds a real bug, don't change the test to match it and don't fix the app silently. Mark it `test.fail()` with a comment explaining the bug, and report it.
 
 ## Adding a test
@@ -87,13 +89,14 @@ Useful options: `npx playwright test tests/e2e/planner.spec.ts`, `-g "Undo"` (by
 - `items.test.ts`: the Supabase assignment, project, exam and progress services (D-060): seeded at the frozen NOW (`support/seed.ts`, shared with `seed.test.ts`), the demo student's items equal the mock data at NOW; D-030 in the services and the database (status and coverage allowed on Moodle items, nothing else; graded work keeps its status); a new student's add/edit/status/delete; another student sees and changes nothing.
 - `planner.test.ts`: the Supabase study session, task and material services (D-061), with the clock set by a fake `Date`: at NOW the demo reads like the mock and "Plan for me" makes the mock's plan; accepted suggestions are saved once and not suggested again; status on both sides of now; `apply_session_batch` for "this / following / all" with detached sessions, exact Undo, all or nothing, and two students; links, notes, JSON columns and uploads of materials.
 - `courses.test.ts`: the Supabase course service (D-059): the seed reads like the mock courses, add/edit/delete, class times replaced in order, the Moodle rules in the service and in the database, the weekly target saved, changed and refused with the course (D-064), the delete impact and cascade, and `save_course` reaching only the caller's rows.
+- `errorReports.test.ts`: the error reports (D-065), the one table students can only add to: own reports only, only the report columns, no reading, changing or deleting, nothing for the anonymous key; 20 an hour; the 90-day cleanup; a report outlives its account. `schema.test.ts` and `rls.test.ts` name it as their only exception.
 - `calendar.test.ts`: the Supabase calendar, notification and conversation services (D-062): the demo reads like the mock; replacing a calendar is all or nothing; the current week follows the calendar; read states; messages, titles and context; another student sees and changes nothing.
 
 The frozen-date rule applies: times are built from `NOW` (`tests/now.ts`), and session status is worked out with `NOW` passed in.
 
 ## Supabase-mode e2e tests
 
-`tests/e2e-supabase/` (`npm run test:e2e:supabase`, after `npm run db:start`) builds the app in supabase mode into `dist-supabase/`, serves it on port 4318 with the security headers, and drives the auth flows (`auth.spec.ts`), course management (`courses.spec.ts`) and the demo's and a new account's assignments and exams (`items.spec.ts`), and the planner and materials (`planner.spec.ts`: accept → reload → still there, a series with Undo, what survives a reload), every page with the demo student's data and the built files without mock data (`smoke.spec.ts`), and every page with a brand-new, empty account (`empty-account.spec.ts`) against the local stack. Emails (confirmation, reset, email change) are read from the stack's Mailpit inbox (`emailsTo`, `authLink` in `support.ts`). Exception to the frozen-date rule: these tests use the **real time**, because Supabase Auth checks token times against its own clock; they don't assert anything date-dependent. One worker, since the flows share the inbox and the auth rate limits.
+`tests/e2e-supabase/` (`npm run test:e2e:supabase`, after `npm run db:start`) builds the app in supabase mode into `dist-supabase/`, serves it on port 4318 with the security headers, and drives the auth flows (`auth.spec.ts`), course management (`courses.spec.ts`) and the demo's and a new account's assignments and exams (`items.spec.ts`), and the planner and materials (`planner.spec.ts`: accept → reload → still there, a series with Undo, what survives a reload), every page with the demo student's data and the built files without mock data (`smoke.spec.ts`), every page with a brand-new, empty account (`empty-account.spec.ts`), and the report of a crash (`errors.spec.ts`) against the local stack. Emails (confirmation, reset, email change) are read from the stack's Mailpit inbox (`emailsTo`, `authLink` in `support.ts`). Exception to the frozen-date rule: these tests use the **real time**, because Supabase Auth checks token times against its own clock; they don't assert anything date-dependent. One worker, since the flows share the inbox and the auth rate limits. If `auth.spec.ts` fails with "issued in the future? Check the device clock", the computer's clock is behind the database's: switch "Set time automatically" off and on.
 
 ## CI
 

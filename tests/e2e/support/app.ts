@@ -94,3 +94,11 @@ export function currentPath(page: Page): string {
   const url = new URL(page.url())
   return `${url.pathname}${url.search}${url.hash}`
 }
+
+/**
+ * Whether the page would make the browser ask before a reload or closing the tab (`beforeunload`).
+ * Asks the page's listeners directly: the browser's real question slows the end of a test down.
+ */
+export async function asksBeforeClosing(page: Page): Promise<boolean> {
+  return page.evaluate(() => !window.dispatchEvent(new Event('beforeunload', { cancelable: true })))
+}

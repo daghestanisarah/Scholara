@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useBlocker, useLocation } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
 import { CircleAlert, RotateCcw } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
@@ -21,6 +21,7 @@ import { useSettingsData } from '@/features/settings/useSettingsData'
 import { retryNotifications, saveNotificationSettings, useNotificationStore } from '@/hooks/useNotifications'
 import { useNow } from '@/hooks/useNow'
 import { useToast } from '@/hooks/useToast'
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 import { pluralize } from '@/lib/academics'
 import { THEME_OPTIONS } from '@/lib/theme'
 import { NAV } from '@/routes/navigation'
@@ -54,15 +55,7 @@ export default function SettingsPage() {
   const dirty = profileDirty || studyDirty
 
   // Warn before leaving the page (in-app links) or the site (reload, close) with unsaved changes
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) => dirty && currentLocation.pathname !== nextLocation.pathname,
-  )
-  useEffect(() => {
-    if (!dirty) return
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
-    window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
-  }, [dirty])
+  const blocker = useUnsavedChanges(dirty)
 
   // Links like /settings#settings-notifications (bell panel) or #settings-photo (profile menu):
   // once the page has loaded, scroll there and move keyboard focus to that section's heading or control

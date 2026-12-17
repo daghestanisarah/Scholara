@@ -13,7 +13,7 @@ test('a mock build contains no Supabase code (D-053) @smoke', () => {
   const code = readdirSync(assets).filter((name) => name.endsWith('.js')).map((name) => readFileSync(new URL(name, assets), 'utf8'))
   expect(code.length).toBeGreaterThan(0)
   // The database functions, tables and the client's storage key appear only in the Supabase services
-  for (const marker of ['apply_session_batch', 'save_course', 'study_sessions', 'study_tasks', 'scholara-auth']) {
+  for (const marker of ['apply_session_batch', 'save_course', 'study_sessions', 'study_tasks', 'error_reports', 'scholara-auth']) {
     expect(code.filter((text) => text.includes(marker)), marker).toHaveLength(0)
   }
 })

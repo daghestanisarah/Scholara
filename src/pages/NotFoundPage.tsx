@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ROUTES } from '@/routes/paths'
 
-/** Shown for unknown URLs and as the route error boundary. */
+/** Shown for unknown URLs (by ErrorPage, which shows every other error itself). */
 export default function NotFoundPage() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-3 p-6 text-center">

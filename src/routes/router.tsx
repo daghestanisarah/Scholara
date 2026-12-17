@@ -4,8 +4,8 @@ import { RequireAuth } from '@/features/auth/RequireAuth'
 import { PageLoading } from '@/components/layout/PageLoading'
 import AppLayout from '@/layouts/AppLayout'
 import RootLayout from '@/layouts/RootLayout'
+import ErrorPage from '@/pages/ErrorPage'
 import HomePage from '@/pages/HomePage'
-import NotFoundPage from '@/pages/NotFoundPage'
 import { lazyPage } from './lazyPages'
 import { ROUTES } from './paths'
 
@@ -14,7 +14,9 @@ import { ROUTES } from './paths'
  * RootLayout → RequireAuth + AppLayout (sidebar + top bar) → pages: signed out → /login?redirect=… (D-031).
  * RootLayout → RedirectIfSignedIn → sign-in pages (no app shell): signed in → the redirect page or Overview.
  * RootLayout → /reset-password: outside both guards, because a reset link signs the student in (D-058).
- * Unknown URLs show NotFoundPage (the error element) whether signed in or not.
+ * Unknown URLs show NotFoundPage (through ErrorPage, the root's error element) whether signed in or not.
+ * Errors inside a page are caught by its page slot, so the app shell stays (D-065); the root's error
+ * element is the fallback for errors in the layouts and guards.
  *
  * Code splitting (D-035): pages other than the Overview load on demand (`lazy`, see lazyPages.ts).
  * During in-app navigation the current page stays until the next one has loaded (no spinner).
@@ -25,7 +27,7 @@ export const router = createBrowserRouter([
   {
     path: ROUTES.OVERVIEW,
     element: <RootLayout />,
-    errorElement: <NotFoundPage />,
+    errorElement: <ErrorPage />,
     children: [
       {
         element: (
@@ -37,6 +39,7 @@ export const router = createBrowserRouter([
           {
             // Page slot: blank content area while a lazy page loads on a cold start
             element: <Outlet />,
+            errorElement: <ErrorPage inShell />,
             hydrateFallbackElement: <PageLoading />,
             children: [
               { index: true, element: <HomePage /> },
@@ -58,6 +61,7 @@ export const router = createBrowserRouter([
         children: [
           {
             element: <Outlet />,
+            errorElement: <ErrorPage />,
             hydrateFallbackElement: <PageLoading />,
             children: [
               { path: ROUTES.LOGIN, lazy: lazyPage(ROUTES.LOGIN) },
@@ -69,6 +73,7 @@ export const router = createBrowserRouter([
       },
       {
         element: <Outlet />,
+        errorElement: <ErrorPage />,
         hydrateFallbackElement: <PageLoading />,
         children: [{ path: ROUTES.RESET_PASSWORD, lazy: lazyPage(ROUTES.RESET_PASSWORD) }],
       },

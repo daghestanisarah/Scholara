@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useBlocker, useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Info, LoaderCircle, Plus, TriangleAlert } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
@@ -11,6 +11,7 @@ import { ReviewList } from '@/features/calendar/ReviewList'
 import { ADDED_GROUP, needsCheck, rowHasErrors, type ReviewRow } from '@/features/calendar/reviewRows'
 import { refreshCurrentStudent, useCurrentStudent } from '@/hooks/useCurrentStudent'
 import { queueToast } from '@/hooks/useToast'
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 import { groupByMonth, teachingWeekOne } from '@/lib/academicCalendar'
 import { pluralize } from '@/lib/academics'
 import { getAcademicCalendar, saveAcademicCalendar, type NewAcademicEvent } from '@/services/academicCalendarService'
@@ -66,13 +67,7 @@ export default function CalendarImportPage() {
 
   // Ask before leaving with a chosen file, pasted text or dates still to save
   const unsaved = !done && (step.name !== 'choose' || source !== null)
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => unsaved && currentLocation.pathname !== nextLocation.pathname)
-  useEffect(() => {
-    if (!unsaved) return
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
-    window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
-  }, [unsaved])
+  const blocker = useUnsavedChanges(unsaved)
 
   useEffect(() => {
     if (focusRequest === 0) return

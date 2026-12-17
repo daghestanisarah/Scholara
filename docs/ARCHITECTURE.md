@@ -43,7 +43,7 @@ frontnd/
 │   │   ├── settingsSections.ts # Settings section IDs and labels in page order (Settings cards, side nav, search)
 │   │   └── navigation.ts   # NAV config: label, path, icon, description, sidebar section
 │   ├── layouts/            # Route layouts that render <Outlet /> (RootLayout, AppLayout)
-│   ├── pages/              # One component per route (HomePage = Overview, CoursesPage, …, LoginPage, SignupPage, ForgotPasswordPage, NotFoundPage)
+│   ├── pages/              # One component per route (HomePage = Overview, CoursesPage, …, LoginPage, SignupPage, ForgotPasswordPage, NotFoundPage, ErrorPage: every route error, D-065)
 │   ├── components/
 │   │   ├── ui/             # Generic reusable primitives (Button, Input, Select, Textarea, Modal, SegmentedControl, Card, Badge, …)
 │   │   ├── layout/         # App shell & page structure (Logo, Sidebar, Topbar, NotificationBell, ProfileMenu, PageHeader, PageLoading)
@@ -53,7 +53,7 @@ frontnd/
 │   │   └── notifications/  # Notification rows shared by the bell and the Overview (NotificationAction, notificationStyle)
 │   ├── data/mock/          # Mock data, one file per entity (+ dateHelpers.ts)
 │   ├── services/           # Data-access functions; the ONLY place pages get data from. dataSource.ts: the build's data source and `IS_SUPABASE` (D-053). authErrors.ts: the `AuthFailure` codes and messages both sources use. supabase/: the Supabase client (`client.ts`), generated database types (`database.types.ts`, `npm run db:types`), row mapping (`rows.ts`), Auth error mapping (`authErrors.ts`) and the Supabase implementations of the services that have moved (`authService.ts`, `studentService.ts`, `notificationSettingsService.ts`)
-│   ├── hooks/              # Reusable hooks (useActiveNavItem, useCurrentStudent (shared store), useNotifications (shared store), useDismiss, useNow, useSearchQueryParam (reads `?q=`), useTheme, useToast (+ `queueToast` for the next page), useAuth (sign-in state: loading/signed in/out, `onAccountChange` resets), useTopbarPopover (which top-bar popover is open, shared store), useHasMoreBelow (scroll container has more below: sidebar fade), useScrollEdges (sideways row has more left/right: the Assistant's tools-row fades), useKeepFocusedInView (keeps a focused block visible when the on-screen keyboard opens), useStoredFlag (an on/off choice remembered in `localStorage`, D-039))
+│   ├── hooks/              # Reusable hooks (useActiveNavItem, useCurrentStudent (shared store), useNotifications (shared store), useDismiss, useNow, useSearchQueryParam (reads `?q=`), useTheme, useToast (+ `queueToast` for the next page), useAuth (sign-in state: loading/signed in/out, `onAccountChange` resets), useTopbarPopover (which top-bar popover is open, shared store), useHasMoreBelow (scroll container has more below: sidebar fade), useScrollEdges (sideways row has more left/right: the Assistant's tools-row fades), useKeepFocusedInView (keeps a focused block visible when the on-screen keyboard opens), useStoredFlag (an on/off choice remembered in `localStorage`, D-039), useUnsavedChanges (the leave warning of Settings, the planner's review and the calendar import; `hasUnsavedChanges()`, D-065))
 │   ├── types/              # Data models, one file per entity, re-exported from index.ts
 │   ├── features/           # Larger page features grouped by page (overview/, courses/, courseDetail/, assignments/, planner/, calendar/, materials/, assistant/, settings/, search/, auth/: cards, data hook, selectors)
 │   ├── lib/                # Pure helpers: cn(), dates.ts (formatting, day maths, addDays, formatDuration, `minutesOfDay`/`atMinutes`), academics.ts (isOverdue, countdownTone + COUNTDOWN_TEXT_CLASS, spellCount, percent), coursePace.ts (weekly pace status, PACE_STATUS_LABEL/PACE_STATUS_TONE, grace rules, risk score), courseAccent.ts (CourseColor → accent line/tile/soft classes), materialFiles.ts (upload rules: accepted types, 25 MB limit, file-signature check), theme.ts (theme preference, storage, resolve/apply), student.ts (display name with preferred name, academic-year labels), studyTimes.ts (time-of-day hour ranges 08–22 (D-047), their plurals, weekday order and labels), itemPath.ts (the URL that opens a course, assignment/project/exam, material or task), notificationTarget.ts (where a notification leads), search.ts (shared word-matching rule, ranking and highlight ranges), avatarImage.ts (profile photo checks + square crop), authRedirect.ts (`safeRedirectPath`: only same-app paths after sign-in), labels.ts (assignment/exam/session/material type labels), studentItems.ts (D-030 checks shared by both data sources: `studentItemProblem`, `GRADED_WORK_LOCKED`, `coverageProblem`), courses.ts (course lookup by ID, `courseSearchText`; D-059: `CourseInput`, `COURSE_LIMITS`, `COURSE_COLORS`, `nextCourseColor`, `courseInputProblem`, `cleanCourseInput`, `isMoodleCourse`, `changesMoodleDetails`, `CourseDeletionImpact`, `courseDeletionLines`), courseWeek.ts (`selectCourseWeek`, `selectWeeklyProgress`: the weekly pace rows shared by the Overview, My Courses and Course Details; `everyCourse` also lists courses without progress, for My Courses), sessions.ts (session status helpers, `sessionHours`, `sessionStatusBadge`, session length limits and `DURATION_OPTIONS`, shared by the planner forms and "Add to Study Planner"), assessments.ts (assignments + projects + exams as one list item: categories, status, `assessmentSearchText`), materials.ts (material formats, labels/icons, `materialSearchText`, `sortMaterials`, `formatFileSize`), validation.ts (shared name/email limits, `EMAIL_PATTERN`, `normalizeUrl`), academicCalendar.ts (academic-date rules, D-037: category labels/icons, date-only values, teaching weeks, `eventDateText`, `countdownText`, `earliestDate`, `layoutBands`, `examWindow`, `nextExamPeriod`, `shortEventLabel`), calendarParsing.ts (`parseIcs`, `extractFromText`, `categorize`, D-038), calendarFiles.ts (calendar upload rules: .ics/PDF/Word/JPG/PNG/WebP, 25 MB, signatures), timetable.ts (D-039: `Course.meetings` as dated `ClassSpan`s, `isTeachingDay`, `noClassesEvent`, `classesBetween`, `classConflicts`, `sessionsOverlappingClasses`, `classText`), materialEstimate.ts (D-041/D-042: the study-estimate tables and formula, `rateDifficulty`, `estimateMaterial`, `effectiveEstimate`, `plannedMinutes`/`plannedComplexity`, `sessionSplit`, `courseWorkload`, `formatEstimate`), documentLength.ts (D-042: `countPdfPages`, `countPptxSlides`, `readDocxPages`, `unitsFromFileSize`, no library), studyPlan.ts (D-043–D-045: the "Plan for me" generator `planStudy` and its rules: coverage, review factors, readiness, free slots, spreading, the fixes `planFixes`; see "Plan for me" below)
@@ -104,13 +104,13 @@ No feature imports another feature. The shell and the router compose features, l
   - `RedirectIfSignedIn` → `/login`, `/signup`, `/forgot-password` (no app shell; `features/auth/AuthLayout`).
   - `/reset-password` (D-058): outside both guards, because a reset link signs the student in for that purpose.
   - While the session is still being checked (`useAuth().status === 'loading'`, a moment on load in supabase mode) both guards render only `PageLoading`, so no page flashes before a redirect.
-  - `NotFoundPage` is the root `errorElement`, so unknown URLs and render errors show a full-screen 404 page (without the shell), signed in or not.
+  - `ErrorPage` is the root `errorElement` and the one of every page slot: unknown URLs show `NotFoundPage` (full screen, without the shell), signed in or not; other errors show the error screen (see "Errors and updates").
 - Pages that must **not** show the app shell go under `RootLayout`, next to the `AppLayout` entry (inside `RedirectIfSignedIn` if they are for signed-out visitors).
 - **Auth guard (D-031):** two small wrapper components that read the `useAuth()` store, chosen over loaders because the state is synchronous and they react at once to a sign-in/sign-out (also from another tab). They do **all** auth redirects, so pages never navigate after signing in or out (no race):
   - `features/auth/RequireAuth.tsx`: signed out → `/login?redirect=<path + search + hash>` (`loginPath()`; the Overview gets no param). After the student chose "Sign out" it goes to plain `/login`.
   - `features/auth/RedirectIfSignedIn.tsx`: arriving with the profile menu's sign-out marker → `SignOutOnArrival` (signs out; see App shell → Profile menu). Otherwise signed in → `safeRedirectPath(?redirect)` (`lib/authRedirect.ts`): only paths starting with one `/` (not `//` or `/\`), no control characters, same origin after parsing, never a sign-in page; anything else → the Overview (prevents open redirects).
 - Always link with `ROUTES.X` from `@/routes/paths`.
-- **Code splitting (D-035):** every page except the Overview (`HomePage`) and `NotFoundPage` is its own chunk, loaded with React Router's `lazy` route property (`lazyPage(path)` in `routes/lazyPages.ts`). The Overview stays in the main chunk because every sign-in lands there; the 404 page because it is the error element.
+- **Code splitting (D-035):** every page except the Overview (`HomePage`), `NotFoundPage` and `ErrorPage` is its own chunk, loaded with React Router's `lazy` route property (`lazyPage(path)` in `routes/lazyPages.ts`). The Overview stays in the main chunk because every sign-in lands there; the other two because they must show when loading fails.
   - **Page slots:** the lazy routes sit in pathless routes (`element: <Outlet />`, `hydrateFallbackElement: <PageLoading />`), one inside `AppLayout` and one inside `RedirectIfSignedIn`. On a cold load of a lazy page the router renders down to the slot, so the sidebar and top bar appear at once and the content area stays blank (`PageLoading`: a visually hidden "Loading page…" status) until the chunk arrives; then the page shows its own skeleton while its data loads. No spinner.
   - **In-app navigation:** the current page stays until the next page's chunk has loaded.
   - **Preloading:** `preloadPage(to)` starts loading a page's chunk (matched with `matchPath`; errors are ignored, the navigation retries). Called when a sidebar link is hovered or focused and when a search result becomes the active option.
@@ -134,7 +134,7 @@ No feature imports another feature. The shell and the router compose features, l
 | `/signup` | `SIGNUP` | `SignupPage` | **Built**. Mock: renames the demo student and signs in. Supabase: "Check your email" with Resend (the same screen for an email that already has an account). Outside the app shell. |
 | `/forgot-password` | `FORGOT_PASSWORD` | `ForgotPasswordPage` | **Built**: same confirmation for any email (mock: nothing is sent; supabase: emails a link to `/reset-password`). Only a rate limit or a connection problem shows an error. Outside the app shell. |
 | `/reset-password` | `RESET_PASSWORD` | `ResetPasswordPage` | **Built** (D-058): after opening a reset link, "Choose a new password" (same rules as sign-up) → the Overview with "Your password has been changed."; without a valid link (always in mock mode) "This link can’t be used" + "Request a new link"; signed in normally, "You’re signed in". Outside both guards. |
-| `/settings` | `SETTINGS` | `SettingsPage` | **Built** (profile, appearance, study preferences, semester calendar, notifications, demo Moodle connection; see Settings feature). Warns before leaving with unsaved changes (`useBlocker` + `beforeunload`). A hash (`settingsPath(SETTINGS_ANCHOR.x)`: `#settings-profile`, `#settings-photo`, `#settings-appearance`, `#settings-study`, `#settings-calendar`, `#settings-notifications`, `#settings-moodle`) scrolls to and focuses that section or control once loaded. |
+| `/settings` | `SETTINGS` | `SettingsPage` | **Built** (profile, appearance, study preferences, semester calendar, notifications, demo Moodle connection; see Settings feature). Warns before leaving with unsaved changes (`useUnsavedChanges`). A hash (`settingsPath(SETTINGS_ANCHOR.x)`: `#settings-profile`, `#settings-photo`, `#settings-appearance`, `#settings-study`, `#settings-calendar`, `#settings-notifications`, `#settings-moodle`) scrolls to and focuses that section or control once loaded. |
 
 ### Navigation config
 
@@ -153,6 +153,26 @@ No feature imports another feature. The shell and the router compose features, l
 | Content | `<main id="main-content">` | `max-w-7xl`, padding `px-4 py-6` → `sm:px-6` → `lg:px-8 lg:py-8`. A "Skip to content" link targets it. `ScrollRestoration` resets scroll on navigation. |
 
 `AppLayout` reads the student (`useCurrentStudent`) and passes it to the sidebar and top bar; the bell reads the notification store itself. **Every page starts with `<PageHeader />`** (the page's only `h1`).
+
+## Errors and updates (D-065)
+
+| Part | Where |
+|---|---|
+| Error screen | `pages/ErrorPage.tsx`: a 404 → `NotFoundPage`; a page file that couldn't load → recovery first; anything else → "Something went wrong" (Reload, Go to Overview; details only in development) |
+| Recovery | `lib/pageRecovery.ts` (recognising the error, the connection check, the reload guard); `lazyPage` in `routes/lazyPages.ts` turns a failed file into a `PageLoadError` |
+| Reports | `services/errorReporting.ts` (`reportError(error, kind)`, listeners for uncaught errors), `lib/errorReport.ts` (cleaning, limits) |
+
+**After a new deploy**, the first page opened in an old tab can't load its file. The tab then reloads once and shows that page in the new version:
+
+1. Can the app be reached? If not: "This page couldn't load. Check your connection and reload."
+2. Unsaved changes open, or just reloaded automatically? Then "Scholara was just updated. Reload to get the latest version."
+3. Otherwise reload. The address has already changed, so the student lands on the page they clicked.
+
+**A new page with a form** that warns before leaving uses `useUnsavedChanges(unsaved)`; that also stops the automatic reload.
+
+**Reports:** supabase mode adds a row to `error_reports`; mock mode writes to the console. Never put a student's text into an error message without quotes: the cleaning removes quoted text, emails, tokens and ids, but can't recognise anything else.
+
+**Reading the reports:** see "Step 8" of "Putting Scholara online".
 
 ## Data flow (two data sources, D-053)
 
@@ -384,7 +404,7 @@ Rules (DECISIONS D-022):
 - **Repeating sessions** (D-048, `lib/sessionSeries.ts`): the form's Repeat section (Every week / Every 2 weeks, the days, Until, "Skip holidays and breaks", a live summary and the series overlap lines) creates one occurrence per day, all sharing `repeat.seriesId` (`nextSeriesId`: `series-N`). Blocks and agenda cards show a `Repeat` icon and "Repeats every week" in their accessible name; the details show "Every Monday until 18 Dec". Editing an occurrence asks for the scope (`seriesEditBatch`), deleting too (`seriesDeleteBatch`); a drag, Move or a "This session" edit marks it `detached`, and series edits leave it alone.
 - **Deep links** (D-051): `?week=YYYY-MM-DD` opens that week (kept until the week changes); `?session=<id>` opens its week and details (phones: its day), and closing the details removes it. Unknown or invalid values show this week and a warning toast.
 - After a drag, a Move and every delete, a toast offers **Undo** (deletes and series changes undo through the batch's opposite). The visible hours (From/To) are adjustable, and a notice offers "Show all hours" when a session falls outside them.
-- **Plan for me** (D-043): the header's secondary button (or `/planner?plan=1`, `PLAN_FOR_ME_PATH`) opens the dialog. Suggestions show as ghost blocks (week grid; study times run 08–22 so they fit the default view, D-047; any outside it are counted in the neutral "outside the visible hours" notice) and as cards in the phone agenda, and are listed in `PlanReviewPanel`. While suggestions are pending, the side column isn't sticky, and leaving the page asks "Leave without accepting the suggestions?" (`useBlocker` + `beforeunload`).
+- **Plan for me** (D-043): the header's secondary button (or `/planner?plan=1`, `PLAN_FOR_ME_PATH`) opens the dialog. Suggestions show as ghost blocks (week grid; study times run 08–22 so they fit the default view, D-047; any outside it are counted in the neutral "outside the visible hours" notice) and as cards in the phone agenda, and are listed in `PlanReviewPanel`. While suggestions are pending, the side column isn't sticky, and leaving the page asks "Leave without accepting the suggestions?" (`useUnsavedChanges`).
 - Writes go through the services into the in-memory mock, so the Overview, My Courses and Course Details see the changes until reload.
 
 ### Plan for me: `lib/studyPlan.ts` (D-043–D-045)
@@ -474,7 +494,7 @@ Rules:
 
 Rules (DECISIONS D-026):
 - **Save behaviour:** switches, the theme and the lead-day selects apply immediately with a "Saved" toast. Profile and Study preferences use Save changes / Cancel; errors appear after the first Save attempt.
-- **Unsaved changes:** `SettingsPage` collects each form's dirty state (`onDirtyChange`) and blocks in-app navigation with `useBlocker` (a "Leave without saving?" dialog), plus `beforeunload` for reloads.
+- **Unsaved changes:** `SettingsPage` collects each form's dirty state (`onDirtyChange`) and passes it to `useUnsavedChanges`: in-app navigation is blocked (a "Leave without saving?" dialog) and the browser asks before a reload.
 - **Profile** is typed in by the student for now (Moodle could fill it later). **Only first name, last name and email are required**; student number, university, faculty, major, year and semester are optional (2026-12-16), so a new account can save a preferred name or photo at once. An unset year is absent from `Student` (`academicYear?`; `null` in the database); the profile menu and sidebar leave empty parts out. `preferredName` is shown in the Overview greeting, the profile menu and the AI Assistant welcome (`displayFirstName` / `displayFullName` in `lib/student.ts`).
 - **Notifications:** overdue alerts and in-app delivery are always on (shown as disabled switches with a reason). The email choice is stored, but no reminder emails are sent yet.
 - **Profile photo** (D-028) applies immediately, not with Save changes: checked (JPG/PNG/WebP by extension **and** file signature, ≤ 5 MB), center-cropped to a square and resized to 256×256 in the browser (`lib/avatarImage.ts`), stored as a WebP data URL (JPEG where the browser can't encode WebP).
@@ -567,8 +587,11 @@ The calendar extraction (`services/aiService.ts`, D-038) changes the same way: `
 | `study_progress` | `StudyProgress` | One per course, key (user, course); `weekly_history` is `jsonb` (D-056) |
 | `notifications` | `AppNotification` | |
 | `conversations`, `messages` | `Conversation`, `ChatMessage` | A new message moves the conversation's `updated_at` forward (trigger) |
+| `error_reports` (D-065) | `ErrorReport` | Not the student's data: they can only add rows. Stays, without an owner, when the account is deleted |
 
 ### Rules every table follows
+
+One exception: `error_reports` (D-065) has only an insert policy and column rights, and an optional owner. Its rules are tested in `tests/integration/errorReports.test.ts`.
 
 - **Ownership:** every row has `user_id uuid not null default auth.uid()` and is deleted with the account.
 - **Row-level security ON for every table** (no exceptions), with four policies (select, insert, update, delete) allowing only `user_id = auth.uid()`. The anonymous role has no table rights at all. A new table must get the same policies: `tests/integration/schema.test.ts` fails otherwise, and `rls.test.ts` must list it.
@@ -759,6 +782,15 @@ Until this is done you can still test with the email address of your own Supabas
 - [ ] **PDF under the CSP:** in Study Materials upload a small PDF, open its details and click **Open**: the PDF shows in a new tab. Do it before reloading: uploaded files last only as long as the tab until backend step 2.
 - [ ] The browser console (F12) shows no red errors while you do all this.
 - [ ] **Two accounts:** a second account sees none of the first one's courses.
+- [ ] **An update reaches open tabs:** keep a signed-in tab open on the Overview without moving the mouse over the menu. Deploy a change to a page (for example Settings), wait until Cloudflare is done, then click that page in the old tab: it reloads once and opens the page in the new version.
+
+### Step 8. Read the error reports
+
+When a page crashes for a signed-in student, the app saves a report (D-065). In the Supabase dashboard: **Table editor → `error_reports`**, sorted by `created_at`, newest first.
+
+- `kind`: `render` (a page crashed), `chunk` (a page's file couldn't load, even after a reload), `unhandled` and `promise` (an error outside a page).
+- `route` is the page, `app_version` the commit it was built from (`git show <app_version>`). `message` and `stack` are cleaned: `[email]`, `[id]`, `[token]` and `[text]` stand for what was removed.
+- Reports older than 90 days: run `select private.delete_old_error_reports();` in the **SQL editor** (it returns how many were deleted). Later it can run every night with the `pg_cron` extension; that is not set up yet.
 
 ### Changing things later
 

@@ -23,9 +23,15 @@ const tables = psqlJson<TableInfo[]>(`
   ) order by t.tablename)
   from pg_tables t where t.schemaname = 'public'`)
 
-it('has the tables of backend step 1', () => {
+/**
+ * Not the student's data (D-065): they can only add rows, and a row outlives its account. Its own
+ * rules are checked in errorReports.test.ts.
+ */
+const studentTables = tables.filter((t) => t.table !== 'error_reports')
+
+it('has the tables of backend step 1 and the error reports', () => {
   expect(tables.map((t) => t.table)).toEqual([
-    'academic_calendars', 'academic_events', 'assignments', 'class_meetings', 'conversations', 'courses', 'exams',
+    'academic_calendars', 'academic_events', 'assignments', 'class_meetings', 'conversations', 'courses', 'error_reports', 'exams',
     'materials', 'messages', 'notifications', 'preferences', 'profiles', 'project_milestones', 'projects',
     'session_series', 'study_progress', 'study_sessions', 'study_tasks',
   ])
@@ -36,11 +42,11 @@ it('turns row-level security on for every table', () => {
 })
 
 it('gives every table the four own-rows policies', () => {
-  for (const table of tables) expect(table.policies, table.table).toEqual(['DELETE', 'INSERT', 'SELECT', 'UPDATE'])
+  for (const table of studentTables) expect(table.policies, table.table).toEqual(['DELETE', 'INSERT', 'SELECT', 'UPDATE'])
 })
 
 it('gives every row an owner that defaults to the signed-in student', () => {
-  expect(tables.filter((t) => !t.hasUserId).map((t) => t.table)).toEqual([])
+  expect(studentTables.filter((t) => !t.hasUserId).map((t) => t.table)).toEqual([])
 })
 
 it('gives the anonymous role no table rights', () => {

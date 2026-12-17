@@ -417,6 +417,15 @@ No shadows on buttons or inputs.
 - **Confirmation** (reset sent): the form is replaced by a centered `MailCheck` icon (`primary-600`) + message (`role="status"`, focused) + a muted "Demo: no email is sent."
 - **Profile menu "Sign out":** last item, after a `border-t border-line` divider, same 36px row style with the `LogOut` icon. No confirmation, except Settings' usual "Leave without saving?" when there are unsaved changes.
 
+## Error screen (D-065)
+
+`pages/ErrorPage.tsx`, the same calm, centered layout as "Page not found": `text-2xl` title "Something went wrong", one muted sentence, a primary **Reload** button and the "Go to Overview" link. No icon and **no red** (D-032: red is only for overdue), no technical details.
+
+- Inside the app it fills only the content area; the sidebar and top bar stay.
+- Focus moves to the title; the sentence has `role="alert"`.
+- The sentence says what helps: "Your data is safe. Reload the page to try again." · "Scholara was just updated. Reload to get the latest version." · "This page couldn’t load. Check your connection and reload."
+- While the app finds out whether a reload helps, the area is blank (`PageLoading`), like any page that is loading.
+
 ## Interaction states
 
 - **Focus:** every focusable element gets a 2px `primary-500` outline with 2px offset via a global `:focus-visible` rule (in `index.css`). Inputs use a soft ring (`ring-primary-100` + `primary-500` border) instead. Never remove focus styles without a replacement.

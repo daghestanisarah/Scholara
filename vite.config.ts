@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { fileURLToPath, URL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
@@ -50,13 +51,36 @@ function hostingHeaders(supabaseUrl: string | undefined, scriptHashes: string[])
   }
 }
 
+/** The commit being built: Cloudflare says which one; on this machine git does. */
+function commitHash(): string {
+  if (process.env.WORKERS_CI_COMMIT_SHA) return process.env.WORKERS_CI_COMMIT_SHA
+  try {
+    return execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+  } catch {
+    return 'unknown'
+  }
+}
+
+/**
+ * Writes the commit into index.html, for the error reports (D-065). Not a `define`: the commit would
+ * then be in the main file, so every deploy would rename the app's files and make open tabs reload,
+ * even when no code changed.
+ */
+function appVersionTag(): Plugin {
+  return {
+    name: 'scholara-app-version',
+    apply: 'build',
+    transformIndexHtml: () => [{ tag: 'meta', attrs: { name: 'app-version', content: commitHash() }, injectTo: 'head' }],
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
   const supabaseUrl = env.VITE_DATA_SOURCE === 'supabase' ? env.VITE_SUPABASE_URL : undefined
   const scriptHashes = indexHtmlScriptHashes(fileURLToPath(new URL('./index.html', import.meta.url)))
   return {
-    plugins: [browserEnvCheck(), react(), tailwindcss(), hostingHeaders(supabaseUrl, scriptHashes), ...(env.VITE_DATA_SOURCE === 'supabase' ? [withoutMockData()] : [])],
+    plugins: [browserEnvCheck(), react(), tailwindcss(), appVersionTag(), hostingHeaders(supabaseUrl, scriptHashes), ...(env.VITE_DATA_SOURCE === 'supabase' ? [withoutMockData()] : [])],
     resolve: {
       alias: {
         // `@/...` maps to `src/...` (kept in sync with tsconfig.app.json "paths")

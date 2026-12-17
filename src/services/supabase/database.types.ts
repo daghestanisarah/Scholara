@@ -125,6 +125,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"error_reports": {
+                  Row: {
+                    "app_version": string | null,"created_at": string,"id": string,"kind": string,"message": string,"route": string | null,"stack": string | null,"user_agent": string | null,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "app_version"?: string | null,"created_at"?: string,"id"?: string,"kind": string,"message": string,"route"?: string | null,"stack"?: string | null,"user_agent"?: string | null,"user_id"?: string | null
+                  }
+                  Update: {
+                    "app_version"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"message"?: string,"route"?: string | null,"stack"?: string | null,"user_agent"?: string | null,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"exams": {
                   Row: {
                     "course_id": string,"coverage_from_week": number | null,"coverage_to_week": number | null,"created_at": string,"duration_minutes": number,"grade": number | null,"id": string,"location": string,"max_grade": number,"source": string,"starts_at": string,"title": string,"topics": (string)[],"type": string,"user_id": string,"weight": number

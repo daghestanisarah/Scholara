@@ -61,6 +61,9 @@ describe('security headers (D-058)', () => {
     expect(path).toBe('/*')
     expect(lines).toEqual(Object.entries(securityHeaders(HOSTED)).map(([name, value]) => `  ${name}: ${value}`))
     for (const line of lines) expect(line.length).toBeLessThan(2000)
+    // Never a long cache for /assets/*: Cloudflare answers a missing old file with index.html under the
+    // same rule, so a browser could keep that wrong file for a year (D-065). Its default is to re-check.
+    expect(headersFile(HOSTED)).not.toMatch(/Cache-Control/i)
   })
 
   it('wrangler.jsonc publishes the build folder and opens the app for every page address', () => {

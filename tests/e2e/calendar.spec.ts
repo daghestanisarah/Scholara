@@ -1,7 +1,7 @@
 /** Semester calendar (D-037, D-038): import (file, .ics, paste, PDF demo), review, save, replace, edit. */
 import { NOW } from '../now'
 import { addDays, dateOnly, monthName, weekday, weekdayDayMonth } from '../dates'
-import { navigateInApp, openPage, toast } from './support/app'
+import { asksBeforeClosing, navigateInApp, openPage, toast } from './support/app'
 import { SAMPLE_DATE_COUNT, calendarFile, chooseCalendarFile, importSampleCalendar } from './support/calendar'
 import { expect, test, type Page } from './support/fixtures'
 
@@ -120,6 +120,12 @@ test.describe('pasted text', () => {
     await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Overview' }).click()
     await dialog.getByRole('button', { name: 'Leave without saving' }).click()
     await expect(page).toHaveURL(/\/$/)
+  })
+
+  test('closing the tab with unsaved text asks first', async ({ page }) => {
+    await openPage(page, '/calendar/import')
+    await pasteText(page, 'Exam day 18 Dec 2026')
+    expect(await asksBeforeClosing(page)).toBe(true)
   })
 })
 

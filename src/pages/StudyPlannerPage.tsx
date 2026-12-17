@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import { useBlocker, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { CircleAlert, Plus, Sparkles } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
@@ -59,6 +59,7 @@ import { useCurrentStudent } from '@/hooks/useCurrentStudent'
 import { useNow } from '@/hooks/useNow'
 import { useStoredFlag } from '@/hooks/useStoredFlag'
 import { useToast } from '@/hooks/useToast'
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 import { linkedSessionsText } from '@/lib/academics'
 import { eventsBetween, sortEvents, teachingWeekOne } from '@/lib/academicCalendar'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
@@ -302,13 +303,7 @@ export default function StudyPlannerPage() {
   }
 
   // Leaving with suggestions not accepted yet: the same warning as unsaved forms
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => reviewing && currentLocation.pathname !== nextLocation.pathname)
-  useEffect(() => {
-    if (!reviewing) return
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
-    window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
-  }, [reviewing])
+  const blocker = useUnsavedChanges(reviewing)
 
   const { drag, begin } = useCalendarDrag({
     gridRef,

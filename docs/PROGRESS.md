@@ -11,6 +11,7 @@ Update this file after completing each major task. Newest entries at the top of 
 ## Next up
 
 - [ ] **Backend step 2: files in Supabase Storage and time zones.** Uploads and the profile photo go to Storage (until then a material whose file isn't in this tab says "File not stored yet. Upload again to open it.", and uploading again adds a new material). Per-student time zones (the seed and `teaching_week_one` use Asia/Amman for now)
+- [ ] **Error reports:** run the 90-day cleanup on a schedule (`pg_cron`), and mention the reports in the privacy text: they stay, without an owner, after an account is deleted (D-065)
 - [ ] **Google sign-in** (a second way to sign in next to email and password)
 - [ ] **First deploy** (you, in the dashboards): ARCHITECTURE → "Putting Scholara online", steps 1–7. Real emails (step 6) before real students sign up
 - [ ] Repeating-session follow-ups (suggestions, not started): "Doesn't repeat" for a whole series (today: delete the following sessions); a series' details could list its occurrences; Plan for me could suggest a weekly series instead of single sessions
@@ -39,6 +40,15 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] Overview height: 1.97 screens at 1440×900 while the "Set up your semester" checklist shows (D-046; it goes away once done or hidden). "Coming up" now only shows when today is free or done (2026-12-15)
 
 ## Done
+
+### 2026-12-17: Reliability basics: error screen, recovery after a deploy, error reports (D-065)
+
+- **A crash no longer looks like "Page not found":** a calm "Something went wrong" screen with Reload; inside the app the sidebar and top bar stay.
+- **Open tabs survive a deploy:** when a page's old file is gone, the tab reloads once and opens the page in the new version. Not while something is unsaved, not without a connection, and never in a loop.
+- **Error reports** go to our own table `error_reports` (migration `20261217150000_error_reports.sql`), cleaned of personal data. Students can add reports but not read them; 20 an hour at most. How to read them: ARCHITECTURE → "Putting Scholara online", step 8.
+- **One leave warning:** Settings, the planner's review and the calendar import share `useUnsavedChanges`; they behave as before.
+- **No change to the security headers.** Cloudflare's default caching is right; a long cache for `/assets/*` would have been harmful (D-065).
+- Tests: unit 489 → 542, e2e 157 → 173, integration 153 → 165, supabase-mode e2e 22 → 23.
 
 ### 2026-12-17: A weekly study target for every course (D-064)
 

@@ -1,5 +1,5 @@
 /** Settings: profile, appearance, study preferences, notifications, Moodle (demo), unsaved changes, keyboard. */
-import { navigateInApp, openPage, pageHeading, toast } from './support/app'
+import { asksBeforeClosing, navigateInApp, openPage, pageHeading, toast } from './support/app'
 import { expect, test, type Page } from './support/fixtures'
 
 const section = (page: Page, name: string) => page.getByRole('region', { name })
@@ -59,6 +59,13 @@ test.describe('profile', () => {
     // A clean form leaves without asking
     await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Assignments' }).click()
     await expect(page).toHaveURL(/\/assignments$/)
+  })
+
+  test('closing the tab with unsaved changes asks first', async ({ page }) => {
+    await openPage(page, '/settings')
+    expect(await asksBeforeClosing(page)).toBe(false)
+    await section(page, 'Profile').getByRole('textbox', { name: 'Major' }).fill('Data Science')
+    expect(await asksBeforeClosing(page)).toBe(true)
   })
 })
 
