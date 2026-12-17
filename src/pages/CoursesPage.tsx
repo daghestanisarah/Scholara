@@ -42,7 +42,7 @@ export default function CoursesPage() {
   }
   const saveNewCourse = async (input: CourseInput) => {
     const course = await createCourse(input)
-    addCourse(course)
+    addCourse(course, input.weeklyGoalHours)
     closeAdd()
     showToast({
       tone: 'success',
@@ -69,7 +69,7 @@ export default function CoursesPage() {
       data.exams,
       buildCourseLookup(data.courses),
       now,
-      true, // a course with no progress yet still belongs in the list
+      true, // a course without a weekly target still belongs in the list
     )
     // A course list reads best in a stable order (enrollment order), not sorted by risk
     const order = new Map(data.courses.map((course, index) => [course.id, index]))

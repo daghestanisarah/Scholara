@@ -16,10 +16,13 @@ export const COURSE_FILTER_LABEL: Record<CourseFilter, string> = {
 
 export const COURSE_FILTERS = Object.keys(COURSE_FILTER_LABEL) as CourseFilter[]
 
-/** Does this course belong in the chosen filter? "Needs attention" = Needs time or Start today this week. */
+/**
+ * Does this course belong in the chosen filter? "Needs attention" = Needs time or Start today this
+ * week. A course without a weekly target has no pace, so it is only under All.
+ */
 export function matchesFilter(item: CourseWeekItem, filter: CourseFilter): boolean {
   if (filter === 'all') return true
-  if (filter === 'on_track') return item.status === 'on_track'
+  if (filter === 'on_track') return item.hoursTarget > 0 && item.status === 'on_track'
   return item.status !== 'on_track'
 }
 

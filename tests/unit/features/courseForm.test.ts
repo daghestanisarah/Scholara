@@ -7,6 +7,8 @@ import {
   hasCourseErrors,
   toCourseInput,
   validateCourse,
+  weeklyGoalHint,
+  withCredits,
   type CourseFormValues,
 } from '@/features/courses/courseForm'
 import { course } from '../factories'
@@ -22,6 +24,37 @@ describe('emptyCourseValues', () => {
   it('starts with 3 credits, no class times and the first colour no course uses', () => {
     expect(emptyCourseValues([])).toMatchObject({ credits: '3', meetings: [], color: 'indigo' })
     expect(emptyCourseValues([{ color: 'indigo' }, { color: 'emerald' }]).color).toBe('amber')
+  })
+})
+
+describe('the weekly study target (D-064)', () => {
+  it('follows the credits until the student types their own', () => {
+    const start = emptyCourseValues([])
+    expect(start.weeklyGoalHours).toBe('4.5')
+    expect(withCredits(start, '4')).toMatchObject({ credits: '4', weeklyGoalHours: '6' })
+    expect(withCredits(start, '0').weeklyGoalHours).toBe('3')
+    // While the credits are being typed, the target waits
+    expect(withCredits(start, '')).toMatchObject({ credits: '', weeklyGoalHours: '4.5' })
+    expect(withCredits({ ...start, weeklyGoalHours: '8', goalFollowsCredits: false }, '4').weeklyGoalHours).toBe('8')
+  })
+
+  it('a saved target is never replaced; a course without one gets the suggestion', () => {
+    expect(withCredits(courseToValues(course(), 5), '1').weeklyGoalHours).toBe('5')
+    expect(courseToValues(course({ credits: 4 })).weeklyGoalHours).toBe('6')
+  })
+
+  it('the hint says how the suggestion is chosen', () => {
+    expect(weeklyGoalHint('3')).toBe('Suggested: 1.5 h per credit. Change it to suit you.')
+    expect(weeklyGoalHint('')).toBe('Suggested: 1.5 h per credit. Change it to suit you.')
+    expect(weeklyGoalHint('0')).toBe('Suggested: 3 h for a course without credits. Change it to suit you.')
+  })
+
+  it.each([[''], ['0'], ['20.5'], ['4.2'], ['many']])('refuses %j hours', (weeklyGoalHours) => {
+    expect(validateCourse(valid({ weeklyGoalHours }), []).fields.weeklyGoalHours).toBe('Enter 0.5 to 20 hours, in half hours, e.g. 4.5.')
+  })
+
+  it.each([['0.5'], ['20'], ['7.5']])('accepts %j hours', (weeklyGoalHours) => {
+    expect(validateCourse(valid({ weeklyGoalHours }), []).fields.weeklyGoalHours).toBeUndefined()
   })
 })
 
@@ -67,13 +100,14 @@ describe('validateCourse', () => {
 })
 
 describe('toCourseInput / courseToValues', () => {
-  it('trims the text and turns credits into a number', () => {
+  it('trims the text and turns credits and the target into numbers', () => {
     const meeting = { ...emptyMeeting(), location: '  Room 2 ' }
-    expect(toCourseInput(valid({ code: ' CS101 ', instructor: ' Dr. A ', credits: '4', meetings: [meeting] }))).toEqual({
+    expect(toCourseInput(valid({ code: ' CS101 ', instructor: ' Dr. A ', credits: '4', weeklyGoalHours: '6.5', meetings: [meeting] }))).toEqual({
       code: 'CS101',
       title: 'Intro to Programming',
       instructor: 'Dr. A',
       credits: 4,
+      weeklyGoalHours: 6.5,
       color: 'indigo',
       description: '',
       meetings: [{ day: 'monday', startTime: '10:00', endTime: '11:30', type: 'lecture', location: 'Room 2' }],
@@ -85,6 +119,6 @@ describe('toCourseInput / courseToValues', () => {
       { day: 'tuesday', startTime: '08:00', endTime: '09:30', type: 'lab', location: 'Lab 1' },
     ])
     const { id: _id, ...input } = existing
-    expect(toCourseInput(courseToValues(existing))).toEqual(input)
+    expect(toCourseInput(courseToValues(existing, 5))).toEqual({ ...input, weeklyGoalHours: 5 })
   })
 })

@@ -1,7 +1,7 @@
 /** Course helpers shared across pages (D-035). */
 import { pluralize } from '@/lib/academics'
 import { searchText } from '@/lib/search'
-import type { Course, CourseColor, ID } from '@/types'
+import type { Course, CourseColor, ID, StudyProgress } from '@/types'
 
 export type CourseLookup = Map<ID, Course>
 
@@ -16,15 +16,45 @@ export function courseSearchText(course: Course): string {
 
 // ── Course management (part 3, D-055, D-059) ─────────────────────────────
 
-/** A course synced from Moodle: only its colour and class times can be changed here (D-030). */
+/** A course synced from Moodle: only its colour, class times and weekly target can be changed here (D-030, D-064). */
 export function isMoodleCourse(course: Pick<Course, 'moodleCourseId'>): boolean {
   return Boolean(course.moodleCourseId)
 }
 
 /** What a student types in for a course (Add course / Edit course). */
-export type CourseInput = Omit<Course, 'id' | 'moodleCourseId'>
+export type CourseInput = Omit<Course, 'id' | 'moodleCourseId'> & {
+  /** The weekly study target (D-064), saved in the course's StudyProgress. Absent = leave it as it is. */
+  weeklyGoalHours?: number
+}
 
 export const COURSE_LIMITS = { code: 20, title: 200, instructor: 100, description: 2000, minCredits: 0, maxCredits: 12 } as const
+
+// ── Weekly study target (D-064) ──────────────────────────────────────────
+
+export const WEEKLY_GOAL = { min: 0.5, max: 20, step: 0.5, perCredit: 1.5, withoutCredits: 3 } as const
+
+/** Is this a target a course can have: 0.5–20 h, in half hours? */
+export function isWeeklyGoal(hours: number): boolean {
+  return hours >= WEEKLY_GOAL.min && hours <= WEEKLY_GOAL.max && Number.isInteger(hours / WEEKLY_GOAL.step)
+}
+
+/**
+ * The suggested target: 1.5 h of self-study per credit (a gentler start than the common guideline of
+ * about 2 h), in half hours; 3 h for a course without credits.
+ */
+export function suggestedWeeklyGoal(credits: number): number {
+  if (!(credits > 0)) return WEEKLY_GOAL.withoutCredits
+  const hours = Math.round((credits * WEEKLY_GOAL.perCredit) / WEEKLY_GOAL.step) * WEEKLY_GOAL.step
+  return Math.min(WEEKLY_GOAL.max, Math.max(WEEKLY_GOAL.min, hours))
+}
+
+/** A course's progress record with this weekly target; a new course's record starts empty. */
+export function withWeeklyGoal(progress: StudyProgress | undefined, courseId: ID, weeklyGoalHours: number): StudyProgress {
+  const empty = { courseId, totalHoursStudied: 0, topicsCompleted: 0, totalTopics: 0, currentGrade: 0, weeklyHistory: [] }
+  return { ...(progress ?? empty), weeklyGoalHours }
+}
+
+// ── Saving a course ──────────────────────────────────────────────────────
 
 /** The colours a course can have, in the order the form offers them (names are for screen readers). */
 export const COURSE_COLORS: { value: CourseColor; label: string }[] = [
@@ -54,6 +84,9 @@ export function courseInputProblem(input: CourseInput): Error | null {
   if (!Number.isInteger(input.credits) || input.credits < COURSE_LIMITS.minCredits || input.credits > COURSE_LIMITS.maxCredits) {
     return new Error(`Credits are a whole number from ${COURSE_LIMITS.minCredits} to ${COURSE_LIMITS.maxCredits}`)
   }
+  if (input.weeklyGoalHours !== undefined && !isWeeklyGoal(input.weeklyGoalHours)) {
+    return new Error(`A weekly study target is ${WEEKLY_GOAL.min} to ${WEEKLY_GOAL.max} hours, in half hours`)
+  }
   if (!COURSE_COLORS.some(({ value }) => value === input.color)) return new Error('Choose one of the course colours')
   if (input.meetings.some((meeting) => !/^\d{2}:\d{2}$/.test(meeting.startTime) || meeting.endTime <= meeting.startTime)) {
     return new Error('Each class must end after it starts')
@@ -71,10 +104,11 @@ export function cleanCourseInput(input: CourseInput): CourseInput {
     credits: input.credits,
     color: input.color,
     meetings: input.meetings.map((meeting) => ({ ...meeting, location: meeting.location.trim() })),
+    ...(input.weeklyGoalHours === undefined ? {} : { weeklyGoalHours: input.weeklyGoalHours }),
   }
 }
 
-/** True when a Moodle course's input changes more than its colour and class times (refused, D-030). */
+/** True when a Moodle course's input changes more than its colour, class times and weekly target (refused, D-030). */
 export function changesMoodleDetails(course: Course, input: CourseInput): boolean {
   const clean = cleanCourseInput(input)
   return (
@@ -86,7 +120,7 @@ export function changesMoodleDetails(course: Course, input: CourseInput): boolea
   )
 }
 
-export const MOODLE_COURSE_LOCKED = 'This course comes from Moodle: only its colour and class times can be changed here.'
+export const MOODLE_COURSE_LOCKED = 'This course comes from Moodle: only its colour, class times and weekly target can be changed here.'
 export const MOODLE_COURSE_UNDELETABLE = 'This course comes from Moodle, so it can’t be deleted here.'
 
 /** What deleting a course takes with it (D-055), for the confirmation. */

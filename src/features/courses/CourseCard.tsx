@@ -13,6 +13,7 @@ import type { CourseWeekItem } from '@/lib/courseWeek'
 /** One course in the My Courses grid. The whole card is a link to the course page. */
 export function CourseCard({ item }: { item: CourseWeekItem }) {
   const { course, nextDeadline, status } = item
+  const hasTarget = item.hoursTarget > 0
   const accent = COURSE_ACCENT[course.color]
   const hoursText = `${formatHours(item.hoursDone)} of ${formatHours(item.hoursTarget)} hrs`
   // An item overdue since earlier today still says "Overdue", not "Due today"
@@ -26,7 +27,7 @@ export function CourseCard({ item }: { item: CourseWeekItem }) {
     <Link
       to={courseDetailPath(course.id)}
       // Short summary for screen readers instead of reading every piece of the card
-      aria-label={`${course.code} ${course.title}. ${item.statusLabel}: ${hoursText} this week. Next: ${deadlineText}.`}
+      aria-label={`${course.code} ${course.title}. ${hasTarget ? `${item.statusLabel}: ${hoursText} this week` : 'No weekly target yet'}. Next: ${deadlineText}.`}
       className="group block h-full rounded-card"
     >
       <Card
@@ -59,15 +60,21 @@ export function CourseCard({ item }: { item: CourseWeekItem }) {
           <div className="mt-6">
             <div className="mb-2 flex items-center justify-between gap-3">
               <p className="text-sm font-medium text-ink">This week</p>
-              <PaceStatusTag status={status} label={item.statusLabel} />
+              {hasTarget && <PaceStatusTag status={status} label={item.statusLabel} />}
             </div>
-            <ProgressBar
-              value={item.actualPercent}
-              marker={item.expectedPercent}
-              label={`${course.code} study hours this week`}
-              valueText={`${hoursText}; ${formatHours(item.expectedHours)} expected by today`}
-            />
-            <p className="mt-2 text-sm text-ink-muted tabular-nums">{hoursText}</p>
+            {hasTarget ? (
+              <>
+                <ProgressBar
+                  value={item.actualPercent}
+                  marker={item.expectedPercent}
+                  label={`${course.code} study hours this week`}
+                  valueText={`${hoursText}; ${formatHours(item.expectedHours)} expected by today`}
+                />
+                <p className="mt-2 text-sm text-ink-muted tabular-nums">{hoursText}</p>
+              </>
+            ) : (
+              <p className="text-sm text-ink-muted">No weekly target yet</p>
+            )}
           </div>
 
           {/* Nearest upcoming deadline, pinned to the bottom so all cards line up */}

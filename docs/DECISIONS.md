@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## D-064: A weekly study target per course, suggested from its credits (2026-12-17)
+**Decision:**
+- **Every course gets a weekly study target** (self-study hours) when it is added. The suggestion is **1.5 h per credit**, in half hours (3 credits → 4.5 h), and **3 h for a course without credits**. The student can change it: 0.5–20 h, in steps of 0.5. While adding a course it follows the credits until the student types their own; a saved target is never replaced.
+- **Stored in `study_progress.weekly_goal_hours`**, where the course pace already reads it (D-056), not on the course. `save_course` (migration `20261217120000_save_course_weekly_target.sql`, same signature and rules) saves it in the same step as the course and its class times, and refuses a value outside the rule. An input without a target leaves it as it is.
+- **Moodle courses** can change it too: it is the student's planning, like the colour and class times. The D-030 guard is on `courses`, so nothing had to be loosened.
+- **A course without a target** (added before this) shows "No weekly target yet" instead of an empty bar with "On track": Course Details offers "Set a weekly target" (Edit course with that field focused) and keeps the next deadline; My Courses says it on the card and lists the course only under "All".
+- **Settings → Study preferences** compares all targets with the daily target × study days in one neutral line, only when they differ by 1 h or more. It never blocks or warns.
+- **"Plan for me" doesn't use the target**: it plans from deadlines and estimates.
+
+**Why:** Nothing set a target, so a real student's course pace stayed empty. A common guideline is about 2 h of self-study per credit; 1.5 h is a gentler start, close to the demo's 4–6 h for 3-credit courses, and five such courses add up to a realistic 22.5 h a week.
+**Alternatives considered:** A column on `courses` (the same number in two places, and the Moodle guard would need an exception). Asking for the target without a suggestion (one more thing to decide in the form). Filling in targets for existing courses automatically (a goal the student never saw). Dividing the weekly study preferences over the courses (every target would change with each new course).
+
 ## D-063: The app is hosted on Cloudflare Workers, static files only (2026-12-17)
 **Decision:**
 - **Cloudflare Workers static assets** serve `dist/`; there is no server code. The config is `wrangler.jsonc` (with `single-page-application`, so `/planner` gets `index.html` with status 200). Cloudflare builds and deploys every push to `main`; preview builds of other branches stay off, because they would use the real database.

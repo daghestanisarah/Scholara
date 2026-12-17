@@ -4,7 +4,7 @@ import { IS_SUPABASE } from './dataSource'
 import { mockResponse } from './mockApi'
 import { supabaseStudyProgressService } from './supabase/studyProgressService'
 
-/** Per-course study progress (read only); each data source implements both functions (D-053, D-060). */
+/** Per-course study progress (read only; the course service saves the weekly target, D-064); each data source implements both functions (D-053, D-060). */
 export interface StudyProgressService {
   /** One record per course that has a weekly goal, in the order of the courses. */
   getStudyProgress(): Promise<StudyProgress[]>

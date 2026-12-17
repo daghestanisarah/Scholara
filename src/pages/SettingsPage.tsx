@@ -169,6 +169,7 @@ export default function SettingsPage() {
 
           <StudyPreferencesSection
             preferences={data.student.preferences}
+            courseHours={data.courseHours}
             onDirtyChange={setStudyDirty}
             onSave={async (preferences) => {
               try {

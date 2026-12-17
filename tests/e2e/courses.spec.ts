@@ -76,12 +76,59 @@ test('add a course with a class time, open it, edit it and delete it', async ({ 
   await expect(courseCard(page, 'CS101')).toHaveCount(0)
 })
 
-test('a Moodle course: colour and class times only, and no Delete', async ({ page }) => {
+test('the weekly study target: suggested from the credits, shown as the pace, edited (D-064)', async ({ page }) => {
+  await openPage(page, '/courses?add=1')
+  const dialog = addDialog(page)
+  const target = dialog.getByRole('spinbutton', { name: 'Weekly study target (hours)' })
+  await expect(target).toHaveValue('4.5')
+  await expect(dialog).toContainText('Suggested: 1.5 h per credit. Change it to suit you.')
+  await dialog.getByRole('spinbutton', { name: 'Credits' }).fill('0')
+  await expect(target).toHaveValue('3')
+  await expect(dialog).toContainText('Suggested: 3 h for a course without credits.')
+  await dialog.getByRole('spinbutton', { name: 'Credits' }).fill('4')
+  await expect(target).toHaveValue('6')
+
+  await dialog.getByRole('textbox', { name: 'Course code' }).fill('CS101')
+  await dialog.getByRole('textbox', { name: 'Title' }).fill('Intro to Programming')
+  await target.fill('25')
+  await dialog.getByRole('button', { name: 'Add course' }).click()
+  await expect(dialog.getByText('Enter 0.5 to 20 hours, in half hours, e.g. 4.5.')).toBeVisible()
+  await expect(target).toBeFocused()
+  await target.fill('7.5')
+  await dialog.getByRole('spinbutton', { name: 'Credits' }).fill('3') // the student's own number stays
+  await expect(target).toHaveValue('7.5')
+  await dialog.getByRole('button', { name: 'Add course' }).click()
+  await expect(toast(page, 'CS101 added.')).toBeVisible()
+  await expect(courseCard(page, 'CS101')).toContainText('0 of 7.5 hrs')
+
+  await toast(page, 'CS101 added.').getByRole('button', { name: 'Open' }).click()
+  const bar = page.getByRole('progressbar', { name: 'CS101 study hours this week' })
+  await expect(bar).toHaveAttribute('aria-valuetext', /^0 of 7\.5 hours/)
+  await page.getByRole('button', { name: 'Edit course' }).click()
+  const edit = page.getByRole('dialog', { name: 'Edit CS101' })
+  await expect(edit.getByRole('spinbutton', { name: 'Weekly study target (hours)' })).toHaveValue('7.5')
+  await edit.getByRole('spinbutton', { name: 'Weekly study target (hours)' }).fill('5')
+  await edit.getByRole('button', { name: 'Save changes' }).click()
+  await expect(toast(page, 'Course saved.')).toBeVisible()
+  await expect(bar).toHaveAttribute('aria-valuetext', /^0 of 5 hours/)
+
+  // Settings compares all courses (25 h in the demo + 5 h) with 4 h × 7 days, as typed
+  await navigateInApp(page, '/settings')
+  const study = page.getByRole('region', { name: 'Study preferences' })
+  await expect(study).toContainText('Your courses add up to 30 h a week; your study preferences allow about 28 h.')
+  await study.getByRole('spinbutton', { name: 'Daily study target (hours)' }).fill('5')
+  await expect(study).toContainText('allow about 35 h.')
+  await study.getByRole('button', { name: 'Sunday' }).click()
+  await expect(study).not.toContainText('Your courses add up to') // 30 h on both sides
+  await study.getByRole('button', { name: 'Cancel' }).click()
+})
+
+test('a Moodle course: colour, class times and weekly target only, and no Delete', async ({ page }) => {
   await openPage(page, '/courses/course-cs301')
   await expect(page.getByRole('button', { name: 'Delete course' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Edit course' }).click()
   const edit = page.getByRole('dialog', { name: 'Edit CS301' })
-  await expect(edit).toContainText('From Moodle. Only the colour and class times can be changed here.')
+  await expect(edit).toContainText('From Moodle. Only the colour, class times and weekly target can be changed here.')
   for (const name of ['Course code', 'Title', 'Instructor (optional)', 'Description (optional)']) {
     await expect(edit.getByRole('textbox', { name })).toBeDisabled()
   }
@@ -89,8 +136,12 @@ test('a Moodle course: colour and class times only, and no Delete', async ({ pag
   await expect(edit.getByRole('radio', { checked: true })).toBeFocused()
   await swatch(edit, 'Rose').click()
   await edit.getByRole('button', { name: 'Remove class 1' }).click()
+  await expect(edit.getByRole('spinbutton', { name: 'Weekly study target (hours)' })).toHaveValue('6') // the demo's
+  await edit.getByRole('spinbutton', { name: 'Weekly study target (hours)' }).fill('8')
   await edit.getByRole('button', { name: 'Save changes' }).click()
   await expect(toast(page, 'Course saved.')).toBeVisible()
+
+  await expect(page.getByRole('main')).toContainText('/ 8 hrs')
 
   // The change shows wherever the course does
   await navigateInApp(page, '/courses/course-cs301')

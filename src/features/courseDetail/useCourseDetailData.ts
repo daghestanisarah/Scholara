@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { withWeeklyGoal } from '@/lib/courses'
 import { getAssignmentsByCourse } from '@/services/assignmentService'
 import { getCourseById } from '@/services/courseService'
 import { getMaterialsByCourse } from '@/services/courseMaterialService'
@@ -29,7 +30,7 @@ type State =
  * Loads one course and everything that belongs to it, through the
  * course-specific service functions (in parallel). Reloads when `courseId` changes.
  */
-export function useCourseDetailData(courseId: ID): { state: State; replaceCourse: (course: Course) => void } {
+export function useCourseDetailData(courseId: ID): { state: State; replaceCourse: (course: Course, weeklyGoalHours?: number) => void } {
   // The result remembers which course it belongs to. If the URL points to a
   // different course than the stored result, that course is still loading.
   const [result, setResult] = useState<{ courseId: ID; state: State } | null>(null)
@@ -64,13 +65,14 @@ export function useCourseDetailData(courseId: ID): { state: State; replaceCourse
     }
   }, [courseId])
 
-  /** Shows the course as just saved (Edit course); the rest of the data doesn't change. */
-  const replaceCourse = (course: Course) =>
-    setResult((current) =>
-      current?.state.status === 'ready' && current.courseId === course.id
-        ? { ...current, state: { status: 'ready', data: { ...current.state.data, course } } }
-        : current,
-    )
+  /** Shows the course and its weekly target as just saved (Edit course); the rest doesn't change. */
+  const replaceCourse = (course: Course, weeklyGoalHours?: number) =>
+    setResult((current) => {
+      if (current?.state.status !== 'ready' || current.courseId !== course.id) return current
+      const { data } = current.state
+      const progress = weeklyGoalHours === undefined ? data.progress : withWeeklyGoal(data.progress, course.id, weeklyGoalHours)
+      return { ...current, state: { status: 'ready', data: { ...data, course, progress } } }
+    })
 
   return { state: result?.courseId === courseId ? result.state : { status: 'loading' }, replaceCourse }
 }

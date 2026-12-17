@@ -4,6 +4,7 @@
  * times as `toISOString()` strings.
  */
 import { parseDateOnly, teachingWeekNumber, teachingWeekOne } from '@/lib/academicCalendar'
+import type { CourseInput } from '@/lib/courses'
 import type { AcademicEventChanges, NewAcademicEvent } from '@/services/academicCalendarService'
 import type { NewAssignmentInput } from '@/services/assignmentService'
 import type { NewChatMessage } from '@/services/conversationService'
@@ -319,7 +320,7 @@ export function toCourse(row: CourseRow, meetings: ClassMeetingRow[]): Course {
 }
 
 /** The `save_course` arguments for a course and its class times. */
-export function courseToSaveArgs(input: Omit<Course, 'id' | 'moodleCourseId'>): { p_course: Json; p_meetings: Json } {
+export function courseToSaveArgs(input: CourseInput): { p_course: Json; p_meetings: Json } {
   return {
     p_course: {
       code: input.code,
@@ -328,6 +329,7 @@ export function courseToSaveArgs(input: Omit<Course, 'id' | 'moodleCourseId'>): 
       instructor: input.instructor,
       credits: input.credits,
       color: input.color,
+      weekly_goal_hours: input.weeklyGoalHours ?? null, // null = leave the target as it is (D-064)
     },
     p_meetings: input.meetings.map((meeting) => ({
       day: meeting.day,

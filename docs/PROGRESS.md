@@ -13,7 +13,6 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] **Backend step 2: files in Supabase Storage and time zones.** Uploads and the profile photo go to Storage (until then a material whose file isn't in this tab says "File not stored yet. Upload again to open it.", and uploading again adds a new material). Per-student time zones (the seed and `teaching_week_one` use Asia/Amman for now)
 - [ ] **Google sign-in** (a second way to sign in next to email and password)
 - [ ] **First deploy** (you, in the dashboards): ARCHITECTURE → "Putting Scholara online", steps 1–7. Real emails (step 6) before real students sign up
-- [ ] **Weekly study target per course** (found in part 6): nothing in the app sets one, so "Course pace" stays empty for a real student. Suggestion: a "Study hours per week" field in Add course, or Plan for me works it out
 - [ ] Repeating-session follow-ups (suggestions, not started): "Doesn't repeat" for a whole series (today: delete the following sessions); a series' details could list its occurrences; Plan for me could suggest a weekly series instead of single sessions
 - [ ] Touch follow-ups (suggestions): dragging a To Schedule item by touch (today it has Schedule); a short vibration when a block is picked up, where the device supports it
 - [ ] **Plan for me: quizzes** are not planned yet (D-044): quiz exams and quiz-type assignments are ignored by the generator
@@ -40,6 +39,14 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] Overview height: 1.97 screens at 1440×900 while the "Set up your semester" checklist shows (D-046; it goes away once done or hidden). "Coming up" now only shows when today is free or done (2026-12-15)
 
 ## Done
+
+### 2026-12-17: A weekly study target for every course (D-064)
+
+- **Add/Edit course** has "Weekly study target (hours)", filled in with 1.5 h per credit (3 h without credits) and editable from 0.5 to 20 h. Moodle courses can change it too.
+- **Course pace works for real students:** the target is saved with the course in `study_progress`, where the pace already reads it, in both modes (migration `20261217120000_save_course_weekly_target.sql`). The demo's targets are unchanged.
+- **Courses without a target** show "Set a weekly target" on Course Details and "No weekly target yet" on My Courses, not an empty bar.
+- **Settings → Study preferences** compares all targets with the weekly study time, in one neutral line.
+- Tests: unit 463 → 489, e2e 156 → 157, integration 151 → 153, supabase-mode e2e 21 → 22.
 
 ### 2026-12-17: Backend step 1, part 6 of 6: calendar, notifications, conversations, empty accounts and the hosting steps (D-062, D-063). **Step 1 is done.**
 

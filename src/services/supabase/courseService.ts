@@ -1,6 +1,6 @@
 /**
  * Courses and their class times in Supabase (part 3, D-059). Saving goes through the database
- * function `save_course` (one step for the course and its class times); row-level security and the
+ * function `save_course` (one step for the course, its class times and its weekly target); row-level security and the
  * D-030 guard apply to it as to every request. Deleting cascades in the database (D-055).
  */
 import {

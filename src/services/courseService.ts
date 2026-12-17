@@ -17,6 +17,7 @@ import {
   isMoodleCourse,
   MOODLE_COURSE_LOCKED,
   MOODLE_COURSE_UNDELETABLE,
+  withWeeklyGoal,
   type CourseDeletionImpact,
   type CourseInput,
 } from '@/lib/courses'
@@ -36,8 +37,8 @@ export interface CourseService {
   /** Adds a course the student takes (D-059). */
   createCourse(input: CourseInput): Promise<Course>
   /**
-   * Saves a course's details and class times (they replace the stored ones). A Moodle course only
-   * takes its colour and class times; other changes are refused (D-030).
+   * Saves a course's details, class times (they replace the stored ones) and weekly target (D-064). A
+   * Moodle course only takes its colour, class times and target; other changes are refused (D-030).
    */
   updateCourse(courseId: ID, input: CourseInput): Promise<Course>
   /** Deletes a course the student added, with everything that belongs to it (D-055). Refuses Moodle courses. */
@@ -67,6 +68,14 @@ function mockImpact(courseId: ID): CourseDeletionImpact {
         conversation.messages.some((message) => message.role === 'user' && message.context?.courseId === courseId),
     ).length,
   }
+}
+
+/** Mock: the weekly target is kept in the course's progress record, where the pace reads it (D-064). */
+function saveWeeklyGoal(courseId: ID, hours: number | undefined) {
+  if (hours === undefined) return
+  const index = mockStudyProgress.findIndex((progress) => progress.courseId === courseId)
+  if (index < 0) mockStudyProgress.push(withWeeklyGoal(undefined, courseId, hours))
+  else mockStudyProgress[index] = withWeeklyGoal(mockStudyProgress[index], courseId, hours)
 }
 
 /** Removes every item matching `remove` from a mock array, in place; returns the removed ones. */
@@ -118,11 +127,10 @@ const mockCourseService: CourseService = {
   createCourse(input) {
     const problem = courseInputProblem(input)
     if (problem) return Promise.reject(problem)
-    const course: Course = {
-      id: nextMockId('course-own', mockCourses.map((existing) => existing.id)),
-      ...cleanCourseInput(input),
-    }
+    const { weeklyGoalHours, ...details } = cleanCourseInput(input)
+    const course: Course = { id: nextMockId('course-own', mockCourses.map((existing) => existing.id)), ...details }
     mockCourses.push(course)
+    saveWeeklyGoal(course.id, weeklyGoalHours)
     return mockResponse(course)
   },
 
@@ -132,7 +140,9 @@ const mockCourseService: CourseService = {
     const problem = courseInputProblem(input)
     if (problem) return Promise.reject(problem)
     if (isMoodleCourse(course) && changesMoodleDetails(course, input)) return Promise.reject(new Error(MOODLE_COURSE_LOCKED))
-    Object.assign(course, cleanCourseInput(input))
+    const { weeklyGoalHours, ...details } = cleanCourseInput(input)
+    Object.assign(course, details)
+    saveWeeklyGoal(courseId, weeklyGoalHours)
     return mockResponse(course)
   },
 

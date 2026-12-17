@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { withWeeklyGoal } from '@/lib/courses'
 import { getAssignments } from '@/services/assignmentService'
 import { getCourses } from '@/services/courseService'
 import { getExams } from '@/services/examService'
@@ -35,9 +36,16 @@ export function useCoursesData() {
     }
   }, [])
 
-  /** Shows a course the student just added (the rest of the data doesn't change). */
-  const addCourse = (course: Course) =>
-    setData((current) => (current ? { ...current, courses: [...current.courses, course] } : current))
+  /** Shows a course the student just added, with its weekly target (the rest of the data doesn't change). */
+  const addCourse = (course: Course, weeklyGoalHours?: number) =>
+    setData(
+      (current) =>
+        current && {
+          ...current,
+          courses: [...current.courses, course],
+          progress: weeklyGoalHours === undefined ? current.progress : [...current.progress, withWeeklyGoal(undefined, course.id, weeklyGoalHours)],
+        },
+    )
 
   return { data, error, addCourse }
 }

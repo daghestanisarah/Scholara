@@ -47,15 +47,16 @@ export default function CourseDetailPage() {
   const navigate = useNavigate()
   const { toast, showToast, dismissToast } = useToast()
   /** Edit course: the student's courses (for the duplicate-code check), loaded when it opens. */
-  const [editing, setEditing] = useState<Course[] | null>(null)
+  const [editing, setEditing] = useState<{ courses: Course[]; focusWeeklyGoal: boolean } | null>(null)
   /** Delete course: what it would remove, loaded when the dialog opens. */
   const [deleting, setDeleting] = useState<CourseDeletionImpact | null>(null)
-  const [opening, setOpening] = useState<'edit' | 'delete' | null>(null)
+  const [opening, setOpening] = useState<'edit' | 'target' | 'delete' | null>(null)
 
-  const openEdit = async () => {
-    setOpening('edit')
+  /** "Edit course", or "Set a weekly target" (the same form, with that field focused). */
+  const openEdit = async (from: 'edit' | 'target') => {
+    setOpening(from)
     try {
-      setEditing(await getCourses())
+      setEditing({ courses: await getCourses(), focusWeeklyGoal: from === 'target' })
     } catch {
       showToast({ tone: 'danger', message: 'This course could not be opened for editing. Please try again.' })
     } finally {
@@ -73,7 +74,7 @@ export default function CourseDetailPage() {
     }
   }
   const saveCourse = async (course: Course, input: CourseInput) => {
-    replaceCourse(await updateCourse(course.id, input))
+    replaceCourse(await updateCourse(course.id, input), input.weeklyGoalHours)
     setEditing(null)
     showToast({ tone: 'success', message: 'Course saved.' })
   }
@@ -102,6 +103,7 @@ export default function CourseDetailPage() {
       exams,
       buildCourseLookup([course]),
       now,
+      true, // without a weekly target the card still shows the next deadline (D-064)
     )
     return {
       week,
@@ -142,7 +144,7 @@ export default function CourseDetailPage() {
         course={course}
         actions={
           <>
-            <Button variant="secondary" icon={Pencil} loading={opening === 'edit'} onClick={openEdit}>
+            <Button variant="secondary" icon={Pencil} loading={opening === 'edit'} onClick={() => openEdit('edit')}>
               Edit course
             </Button>
             {/* Moodle courses come and go with Moodle (D-030) */}
@@ -156,7 +158,9 @@ export default function CourseDetailPage() {
       />
 
       <div className="space-y-4 lg:space-y-6">
-        <CourseOverviewCard course={course} item={view.week} />
+        {view.week && (
+          <CourseOverviewCard course={course} item={view.week} onSetTarget={() => openEdit('target')} openingTarget={opening === 'target'} />
+        )}
 
         {/* Assessments + activity on the left (wider), materials on the right; stacked below `lg` */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-5 lg:gap-6">
@@ -172,8 +176,10 @@ export default function CourseDetailPage() {
         <CourseFormModal
           open
           onClose={() => setEditing(null)}
-          courses={editing}
+          courses={editing.courses}
           course={course}
+          weeklyGoalHours={state.data.progress?.weeklyGoalHours}
+          focusWeeklyGoal={editing.focusWeeklyGoal}
           onSubmit={(input) => saveCourse(course, input)}
         />
       )}

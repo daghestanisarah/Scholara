@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { refreshCurrentStudent, setCurrentStudent } from '@/hooks/useCurrentStudent'
 import { clearAcademicCalendar, getAcademicCalendar } from '@/services/academicCalendarService'
 import { connectMoodle, disconnectMoodle, getMoodleConnection, syncMoodle, type ConnectMoodleInput } from '@/services/moodleService'
+import { getStudyProgress } from '@/services/studyProgressService'
 import {
   getCurrentStudent,
   removeStudentAvatar,
@@ -17,6 +18,8 @@ export interface SettingsData {
   moodle: MoodleConnection
   /** The semester calendar (D-037), null when there is none. */
   calendar: AcademicCalendar | null
+  /** All courses' weekly study targets together, in hours (D-064). */
+  courseHours: number
 }
 
 /**
@@ -33,9 +36,10 @@ export function useSettingsData() {
 
   useEffect(() => {
     let active = true
-    Promise.all([getCurrentStudent(), getMoodleConnection(), getAcademicCalendar()])
-      .then(([student, moodle, calendar]) => {
-        if (active) setData({ student, moodle, calendar })
+    Promise.all([getCurrentStudent(), getMoodleConnection(), getAcademicCalendar(), getStudyProgress()])
+      .then(([student, moodle, calendar, progress]) => {
+        const courseHours = progress.reduce((total, { weeklyGoalHours }) => total + weeklyGoalHours, 0)
+        if (active) setData({ student, moodle, calendar, courseHours })
       })
       .catch(() => {
         if (active) setError('Your settings could not be loaded.')

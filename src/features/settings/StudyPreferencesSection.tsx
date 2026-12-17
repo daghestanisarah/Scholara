@@ -6,6 +6,7 @@ import { formatDuration } from '@/lib/dates'
 import { STUDY_TIME_RANGES, STUDY_TIMES, studyTimeHours, WEEKDAY_LABEL, WEEKDAYS } from '@/lib/studyTimes'
 import type { StudyPreferences } from '@/types'
 import {
+  courseHoursNote,
   DAILY_HOURS_MAX,
   DAILY_HOURS_MIN,
   DAILY_HOURS_STEP,
@@ -21,6 +22,8 @@ import { ToggleChip } from '@/components/ui/ToggleChip'
 
 interface StudyPreferencesSectionProps {
   preferences: StudyPreferences
+  /** All courses' weekly study targets together, in hours (D-064). */
+  courseHours: number
   /** Saves; shows its own toast and throws on failure. */
   onSave: (preferences: StudyPreferences) => Promise<void>
   onDirtyChange: (dirty: boolean) => void
@@ -29,7 +32,7 @@ interface StudyPreferencesSectionProps {
 const FORM_ID = 'settings-study-form'
 
 /** Daily target, preferred times, session length and study days, saved with "Save changes". */
-export function StudyPreferencesSection({ preferences, onSave, onDirtyChange }: StudyPreferencesSectionProps) {
+export function StudyPreferencesSection({ preferences, courseHours, onSave, onDirtyChange }: StudyPreferencesSectionProps) {
   const saved = preferencesToValues(preferences)
   const [values, setValues] = useState<PreferencesValues>(saved)
   const [submitted, setSubmitted] = useState(false)
@@ -37,6 +40,7 @@ export function StudyPreferencesSection({ preferences, onSave, onDirtyChange }: 
 
   const dirty = !samePreferences(values, saved)
   const errors = submitted ? validatePreferences(values) : {}
+  const hoursNote = courseHoursNote(values, courseHours)
 
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange])
 
@@ -169,6 +173,8 @@ export function StudyPreferencesSection({ preferences, onSave, onDirtyChange }: 
             <p className="mt-1.5 text-xs text-ink-muted">Choose one or more.</p>
           )}
         </fieldset>
+
+        {hoursNote && <p className="text-sm text-ink-muted tabular-nums">{hoursNote}</p>}
       </form>
     </SettingsSection>
   )

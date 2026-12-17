@@ -2,6 +2,7 @@
  * Settings forms: values, validation and conversion to service inputs.
  * Pure functions, like the Assignments and Study Materials forms.
  */
+import { formatHours } from '@/lib/academics'
 import { ACADEMIC_YEARS } from '@/lib/student'
 import { STUDY_TIMES, WEEKDAYS } from '@/lib/studyTimes'
 import type { StudentProfilePatch } from '@/services/studentService'
@@ -152,6 +153,21 @@ export function validatePreferences(values: PreferencesValues): PreferencesError
   }
   if (values.studyDays.length === 0) errors.studyDays = 'Choose at least one day.'
   return errors
+}
+
+/** Smaller differences between the courses' targets and the study preferences aren't worth a note. */
+const HOURS_NOTE_MIN_GAP = 1
+
+/**
+ * How the courses' weekly targets (D-064) compare with the daily target × study days as typed, or null
+ * when there is nothing to say: no targets, nearly the same, or the fields aren't filled in yet.
+ */
+export function courseHoursNote(values: PreferencesValues, courseHours: number): string | null {
+  const errors = validatePreferences(values)
+  if (courseHours <= 0 || errors.dailyStudyHours || errors.studyDays) return null
+  const allowed = Number(values.dailyStudyHours) * values.studyDays.length
+  if (Math.abs(allowed - courseHours) < HOURS_NOTE_MIN_GAP) return null
+  return `Your courses add up to ${formatHours(courseHours)} h a week; your study preferences allow about ${formatHours(allowed)} h.`
 }
 
 /** Keeps the lists in display order (morning→night, Mon→Sun) whatever order they were clicked in. */

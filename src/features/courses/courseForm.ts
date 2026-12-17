@@ -2,7 +2,7 @@
  * Add course / Edit course (D-059): form values, validation and conversion to `CourseInput`.
  * Pure functions, like the other forms.
  */
-import { COURSE_LIMITS, nextCourseColor, type CourseInput } from '@/lib/courses'
+import { COURSE_LIMITS, isWeeklyGoal, nextCourseColor, suggestedWeeklyGoal, WEEKLY_GOAL, type CourseInput } from '@/lib/courses'
 import type { ClassMeetingType, Course, CourseColor, Weekday } from '@/types'
 
 export interface MeetingValues {
@@ -21,12 +21,16 @@ export interface CourseFormValues {
   instructor: string
   /** As typed; a whole number 0–12. */
   credits: string
+  /** As typed; the weekly study target in hours, 0.5–20 (D-064). */
+  weeklyGoalHours: string
+  /** True until the student types their own target: it then follows the credits. */
+  goalFollowsCredits: boolean
   color: CourseColor
   description: string
   meetings: MeetingValues[]
 }
 
-export type CourseField = Exclude<keyof CourseFormValues, 'meetings' | 'color'>
+export type CourseField = Exclude<keyof CourseFormValues, 'meetings' | 'color' | 'goalFollowsCredits'>
 
 export interface CourseFormErrors {
   fields: Partial<Record<CourseField, string>>
@@ -46,19 +50,53 @@ export function emptyMeeting(): MeetingValues {
 }
 
 export function emptyCourseValues(existing: Pick<Course, 'color'>[]): CourseFormValues {
-  return { code: '', title: '', instructor: '', credits: '3', color: nextCourseColor(existing), description: '', meetings: [] }
+  return {
+    code: '',
+    title: '',
+    instructor: '',
+    credits: '3',
+    weeklyGoalHours: String(suggestedWeeklyGoal(3)),
+    goalFollowsCredits: true,
+    color: nextCourseColor(existing),
+    description: '',
+    meetings: [],
+  }
 }
 
-export function courseToValues(course: Course): CourseFormValues {
+/** `weeklyGoalHours`: the course's saved target; without one the form suggests it. */
+export function courseToValues(course: Course, weeklyGoalHours?: number): CourseFormValues {
   return {
     code: course.code,
     title: course.title,
     instructor: course.instructor,
     credits: String(course.credits),
+    weeklyGoalHours: String(weeklyGoalHours || suggestedWeeklyGoal(course.credits)),
+    goalFollowsCredits: !weeklyGoalHours,
     color: course.color,
     description: course.description,
     meetings: course.meetings.map((meeting) => ({ key: newMeetingKey(), ...meeting })),
   }
+}
+
+/** New credits; a target the student hasn't touched follows them (once they are a valid number). */
+export function withCredits(values: CourseFormValues, credits: string): CourseFormValues {
+  const next = { ...values, credits }
+  if (values.goalFollowsCredits && creditsAreValid(credits)) next.weeklyGoalHours = String(suggestedWeeklyGoal(Number(credits)))
+  return next
+}
+
+/** How the suggested target is chosen, for the field's hint. */
+export function weeklyGoalHint(credits: string): string {
+  const rule =
+    creditsAreValid(credits) && Number(credits) === 0
+      ? `${WEEKLY_GOAL.withoutCredits} h for a course without credits`
+      : `${WEEKLY_GOAL.perCredit} h per credit`
+  return `Suggested: ${rule}. Change it to suit you.`
+}
+
+function creditsAreValid(text: string): boolean {
+  const credits = Number(text)
+  return text.trim() !== '' && Number.isInteger(credits) && credits >= COURSE_LIMITS.minCredits && credits <= COURSE_LIMITS.maxCredits
 }
 
 /**
@@ -80,9 +118,12 @@ export function validateCourse(values: CourseFormValues, otherCodes: string[]): 
   if (values.instructor.trim().length > COURSE_LIMITS.instructor) fields.instructor = `Use at most ${COURSE_LIMITS.instructor} characters.`
   if (values.description.trim().length > COURSE_LIMITS.description) fields.description = `Use at most ${COURSE_LIMITS.description} characters.`
 
-  const credits = Number(values.credits)
-  if (values.credits.trim() === '' || !Number.isInteger(credits) || credits < COURSE_LIMITS.minCredits || credits > COURSE_LIMITS.maxCredits) {
+  if (!creditsAreValid(values.credits)) {
     fields.credits = `Enter a whole number from ${COURSE_LIMITS.minCredits} to ${COURSE_LIMITS.maxCredits}.`
+  }
+
+  if (values.weeklyGoalHours.trim() === '' || !isWeeklyGoal(Number(values.weeklyGoalHours))) {
+    fields.weeklyGoalHours = `Enter ${WEEKLY_GOAL.min} to ${WEEKLY_GOAL.max} hours, in half hours, e.g. 4.5.`
   }
 
   const meetings: CourseFormErrors['meetings'] = {}
@@ -103,6 +144,7 @@ export function toCourseInput(values: CourseFormValues): CourseInput {
     title: values.title.trim(),
     instructor: values.instructor.trim(),
     credits: Number(values.credits),
+    weeklyGoalHours: Number(values.weeklyGoalHours),
     color: values.color,
     description: values.description.trim(),
     meetings: values.meetings.map(({ day, startTime, endTime, type, location }) => ({

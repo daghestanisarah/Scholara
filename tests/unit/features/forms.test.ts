@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { validateNewPassword, validateResetEmail, validateSignIn, validateSignUp, type SignUpValues } from '@/features/auth/authForm'
 import { newSessionValues, sessionToValues, startRepeating, validateSessionForm, valuesToRule, valuesToTimes, withDate, type SessionFormValues } from '@/features/planner/sessionForm'
 import {
-  normalizeSiteUrl, samePreferences, sameProfile, toPreferences, validateConnectMoodle, validatePreferences, validateProfile,
+  courseHoursNote, normalizeSiteUrl, samePreferences, sameProfile, toPreferences, validateConnectMoodle, validatePreferences, validateProfile,
   type PreferencesValues, type ProfileValues,
 } from '@/features/settings/settingsForm'
 import { EMAIL_PATTERN, normalizeUrl } from '@/lib/validation'
@@ -153,6 +153,17 @@ describe('Settings forms', () => {
     })
     expect(validatePreferences({ ...preferences, dailyStudyHours: '9' }).dailyStudyHours).toBe('Choose between 0.5 and 8 hours.')
     expect(validatePreferences({ ...preferences, dailyStudyHours: '2.3' }).dailyStudyHours).toBe('Use whole or half hours, e.g. 2 or 2.5.')
+  })
+
+  it('compares the courses’ weekly targets with the daily target × study days (D-064)', () => {
+    const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const
+    const values = { ...preferences, dailyStudyHours: '4', studyDays: [...days] }
+    expect(courseHoursNote(values, 21)).toBe('Your courses add up to 21 h a week; your study preferences allow about 24 h.')
+    expect(courseHoursNote({ ...values, dailyStudyHours: '2' }, 22.5)).toBe('Your courses add up to 22.5 h a week; your study preferences allow about 12 h.')
+    // Nothing to say: nearly the same, no targets, or fields not filled in
+    expect([courseHoursNote(values, 23.5), courseHoursNote(values, 24.5)]).toEqual([null, null])
+    expect(courseHoursNote(values, 0)).toBeNull()
+    expect([courseHoursNote({ ...values, dailyStudyHours: '' }, 21), courseHoursNote({ ...values, studyDays: [] }, 21)]).toEqual([null, null])
   })
   it('keeps lists in display order and compares "3" with "3.0"', () => {
     expect(toPreferences(preferences)).toEqual({

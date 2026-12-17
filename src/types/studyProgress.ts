@@ -13,6 +13,7 @@ export interface WeeklyStudyHours {
  */
 export interface StudyProgress {
   courseId: ID
+  /** The weekly study target (D-064), set with the course (Add/Edit course). 0 = none. */
   weeklyGoalHours: number
   /** Self-study hours before the current week. */
   totalHoursStudied: number

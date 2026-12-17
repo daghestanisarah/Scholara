@@ -27,7 +27,7 @@ export function selectWeeklyProgress(
   sessions: StudySession[],
   courses: CourseLookup,
   now: Date,
-  /** Also list courses that have no progress record yet (My Courses), with a goal of 0. */
+  /** Also list courses without a weekly target (My Courses, Course Details), with a goal of 0. */
   everyCourse = false,
 ): WeeklyProgressItem[] {
   const weekStart = startOfWeek(now)
@@ -48,7 +48,7 @@ export function selectWeeklyProgress(
 
   return goals.flatMap(({ courseId, goalHours }) => {
     const course = courses.get(courseId)
-    if (!course) return []
+    if (!course || (goalHours <= 0 && !everyCourse)) return []
     const hoursDone = completedThisWeek
       .filter((session) => session.courseId === courseId)
       .reduce((total, session) => total + sessionHours(session), 0)
@@ -73,6 +73,7 @@ export interface NextDeadline {
 export interface CourseWeekItem {
   course: Course
   hoursDone: number
+  /** 0 = no weekly target yet: pages say so instead of showing a bar and a status (D-064). */
   hoursTarget: number
   expectedHours: number
   /** Bar fill, 0–100: hoursDone / hoursTarget. */
@@ -142,7 +143,7 @@ export function selectCourseWeek(
   exams: Exam[],
   courses: CourseLookup,
   now: Date,
-  /** Also list courses that have no progress record yet (My Courses), with a goal of 0. */
+  /** Also list courses without a weekly target (My Courses, Course Details), with a goal of 0. */
   everyCourse = false,
 ): CourseWeekItem[] {
   const nextDeadlines = selectNextDeadlines(assignments, projects, exams, now)

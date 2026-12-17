@@ -15,6 +15,7 @@ import {
   getCourses,
   updateCourse,
 } from '@/services/courseService'
+import { getStudyProgressByCourse } from '@/services/studyProgressService'
 import { assignment, at, exam, session } from '../factories'
 
 const input = (changes: Partial<CourseInput> = {}): CourseInput => ({
@@ -38,6 +39,26 @@ describe('mock course service', () => {
     expect(await getCourseById(course.id)).toEqual(course)
   })
 
+  it('keeps the weekly target in the progress record, not on the course (D-064)', async () => {
+    const course = await createCourse(input({ code: 'CS110', weeklyGoalHours: 4.5 }))
+    expect(course).not.toHaveProperty('weeklyGoalHours')
+    expect((await getStudyProgressByCourse(course.id))?.weeklyGoalHours).toBe(4.5)
+    await updateCourse(course.id, input({ code: 'CS110', weeklyGoalHours: 7 }))
+    await updateCourse(course.id, input({ code: 'CS110', title: 'Without a target in the input' }))
+    expect((await getStudyProgressByCourse(course.id))?.weeklyGoalHours).toBe(7)
+    await deleteCourse(course.id)
+    expect(await getStudyProgressByCourse(course.id)).toBeUndefined()
+  })
+
+  it('a Moodle course takes a new target and keeps its progress', async () => {
+    const [moodle] = await getCourses()
+    const { id, moodleCourseId: _moodle, ...details } = moodle!
+    const before = (await getStudyProgressByCourse(id))!
+    await updateCourse(id, { ...details, weeklyGoalHours: 8 })
+    expect(await getStudyProgressByCourse(id)).toEqual({ ...before, weeklyGoalHours: 8 })
+    await updateCourse(id, { ...details, weeklyGoalHours: before.weeklyGoalHours })
+  })
+
   it('refuses an invalid course', async () => {
     await expect(createCourse(input({ title: '' }))).rejects.toThrow()
   })
@@ -48,7 +69,7 @@ describe('mock course service', () => {
     expect(updated).toMatchObject({ id: course.id, title: 'Renamed', credits: 4, meetings: [] })
   })
 
-  it('lets a Moodle course change only its colour and class times', async () => {
+  it('lets a Moodle course change only its colour and class times (and its target)', async () => {
     const [moodle] = await getCourses()
     if (!moodle) throw new Error('no mock courses')
     const { id, moodleCourseId: _moodle, ...details } = moodle
