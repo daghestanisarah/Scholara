@@ -27,11 +27,6 @@ export function materialDetailText(material: CourseMaterial): string | null {
   return null
 }
 
-/** Students change only what they added; Moodle materials come from the course. */
-export function isOwnMaterial(material: CourseMaterial): boolean {
-  return material.source === 'upload'
-}
-
 // ── Filters ───────────────────────────────────────────────────────────
 
 export interface MaterialFilters {

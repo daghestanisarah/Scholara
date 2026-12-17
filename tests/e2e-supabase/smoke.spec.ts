@@ -13,7 +13,7 @@ test('the supabase build contains no mock data (no service can fall back to it)'
   const code = readdirSync(assets).filter((name) => name.endsWith('.js')).map((name) => readFileSync(new URL(name, assets), 'utf8'))
   expect(code.length).toBeGreaterThan(0)
   // One value of each kind of mock record
-  for (const marker of ['course-cs301', 'asg-cs', 'exam-cs', 'mat-cs', 'notif-0', 'conv-1', 'mdl-48211', 'student-001', 'lina.haddad', 'moodle.example.edu']) {
+  for (const marker of ['course-cs301', 'asg-cs', 'exam-cs', 'mat-cs', 'notif-0', 'conv-1', 'student-001', 'lina.haddad']) {
     expect(code.filter((text) => text.includes(marker)), marker).toHaveLength(0)
   }
   // …and the check itself finds what is there

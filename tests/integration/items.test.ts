@@ -1,8 +1,8 @@
 /**
  * Assignments, projects (with milestones), exams (with coverage) and progress in Supabase (part 4,
  * D-060), through the services as the app calls them. Seeded at the frozen NOW, the demo student's
- * items equal the mock data at NOW (ids become the seed's uuids); D-030 holds in the services and
- * in the database; a new student's items are their own.
+ * items equal the mock data at NOW (ids become the seed's uuids); every one of them can be edited and
+ * deleted, graded work too (D-066); a new student's items are their own.
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { mockStudent } from '@/data/mock/student'
@@ -79,37 +79,51 @@ describe('the demo student (seeded at NOW) reads like the mock at NOW', () => {
     expect(await progress.getStudyProgressByCourse('course-cs301')).toBeUndefined()
   })
 
-  it('Moodle work: the status and an exam’s coverage are the student’s; nothing else changes', async () => {
-    const moodle = mock.assignments.find((item) => item.source === 'moodle' && item.status !== 'graded')!
-    const id = seedId(moodle.id)
-    const submitted = await assignments.updateAssignmentStatus(id, 'submitted')
-    expect(submitted.status).toBe('submitted')
-    expect(submitted.submittedAt).toEqual(expect.any(String))
-    expect((await assignments.updateAssignmentStatus(id, 'in_progress')).submittedAt).toBeUndefined()
+  it('every seeded item is the student’s to edit, graded work too (D-066)', async () => {
+    const graded = mock.assignments.find((item) => item.status === 'graded')!
+    const id = seedId(graded.id)
+    const { id: _id, status: _status, grade: _grade, maxGrade: _max, submittedAt: _at, assignedDate: _assigned, priority: _priority, ...fields } = graded
+    const details: NewAssignmentInput = { ...fields, courseId: seedId(graded.courseId) }
 
-    const { id: _id, source: _source, status: _status, ...details } = moodle
-    const input: NewAssignmentInput = { ...details, title: 'Renamed' }
-    await expect(assignments.updateAssignment(id, input)).rejects.toThrow('This assignment comes from Moodle, so it can’t be edited or deleted here.')
-    await expect(assignments.deleteAssignment(id)).rejects.toThrow('comes from Moodle')
-    // The database refuses the same, whatever the browser sends (D-030)
-    const renamed = await supabase().from('assignments').update({ title: 'Renamed' }).eq('id', id).select('id')
-    expect(renamed.error?.code).toBe('42501')
-
-    const exam = mock.exams.find((item) => item.source === 'moodle' && item.grade === undefined)!
-    expect((await exams.setExamCoverage(seedId(exam.id), { fromWeek: 2, toWeek: 6 })).coverage).toEqual({ fromWeek: 2, toWeek: 6 })
-    expect(await exams.setExamCoverage(seedId(exam.id), null)).not.toHaveProperty('coverage')
-    await expect(exams.setExamCoverage(seedId(exam.id), { fromWeek: 6, toWeek: 2 })).rejects.toThrow('The last week must not be before the first')
-    const moved = await supabase().from('exams').update({ location: 'Elsewhere' }).eq('id', seedId(exam.id)).select('id')
-    expect(moved.error?.code).toBe('42501')
-
-    const project = mock.projects.find((item) => item.source === 'moodle' && item.milestones.length > 0)!
-    const milestone = await supabase().from('project_milestones').update({ completed: true }).eq('id', seedId(project.milestones[0]!.id)).select('id')
-    expect(milestone.error?.code).toBe('42501')
+    await expect(assignments.updateAssignmentStatus(id, 'in_progress')).rejects.toThrow('Clear the grade to change the status.')
+    expect(await assignments.updateAssignment(id, { ...details, title: 'Renamed' })).toMatchObject({ title: 'Renamed', status: 'graded', grade: graded.grade })
+    expect(await assignments.updateAssignment(id, { ...details, grade: { grade: 17.5, maxGrade: 20 } })).toMatchObject({ status: 'graded', grade: 17.5, maxGrade: 20 })
+    await expect(assignments.updateAssignment(id, { ...details, grade: { grade: 21, maxGrade: 20 } })).rejects.toThrow('A grade is from 0 to “Out of”')
+    const cleared = await assignments.updateAssignment(id, { ...details, grade: null })
+    expect(cleared.status).toBe('submitted')
+    expect(cleared).not.toHaveProperty('grade')
+    const reopened = await assignments.updateAssignmentStatus(id, 'in_progress')
+    expect(reopened.submittedAt).toBeUndefined()
+    expect((await assignments.updateAssignmentStatus(id, 'submitted')).submittedAt).toEqual(expect.any(String))
+    await assignments.deleteAssignment(id)
+    expect((await assignments.getAssignments()).some((item) => item.id === id)).toBe(false)
   })
 
-  it('graded work keeps its status', async () => {
-    const graded = mock.assignments.find((item) => item.status === 'graded')!
-    await expect(assignments.updateAssignmentStatus(seedId(graded.id), 'in_progress')).rejects.toThrow('Graded work cannot be changed')
+  it('a project keeps its milestones and teammates through an edit, a grade and clearing it', async () => {
+    const project = mock.projects.find((item) => item.milestones.length > 0 && item.teamMembers.length > 0)!
+    const id = seedId(project.id)
+    const { title, description, dueDate, complexity, estimatedHours, weight } = project
+    const details = { courseId: seedId(project.courseId), title, description, dueDate, complexity, estimatedHours, weight }
+    const saved = { ...seeded.project(project), priority: complexity }
+    expect(await projects.updateProject(id, { ...details, grade: { grade: 45, maxGrade: 50 } })).toEqual({ ...saved, status: 'graded', grade: 45, maxGrade: 50 })
+    await expect(projects.updateProjectStatus(id, 'in_progress')).rejects.toThrow('Clear the grade to change the status.')
+    expect(await projects.updateProject(id, { ...details, grade: null })).toEqual({ ...saved, status: 'submitted', maxGrade: 50 })
+  })
+
+  it('an exam: its coverage, its grade and its details', async () => {
+    const upcoming = mock.exams.find((item) => item.grade === undefined)!
+    expect((await exams.setExamCoverage(seedId(upcoming.id), { fromWeek: 2, toWeek: 6 })).coverage).toEqual({ fromWeek: 2, toWeek: 6 })
+    expect(await exams.setExamCoverage(seedId(upcoming.id), null)).not.toHaveProperty('coverage')
+    await expect(exams.setExamCoverage(seedId(upcoming.id), { fromWeek: 6, toWeek: 2 })).rejects.toThrow('The last week must not be before the first')
+
+    const quiz = mock.exams.find((item) => item.grade !== undefined)!
+    const { id: _id, grade: _grade, maxGrade: _max, coverage: _coverage, ...fields } = quiz
+    const details = { ...fields, courseId: seedId(quiz.courseId) }
+    expect(await exams.updateExam(seedId(quiz.id), { ...details, location: 'Elsewhere' })).toMatchObject({ location: 'Elsewhere', grade: quiz.grade })
+    expect(await exams.updateExam(seedId(quiz.id), { ...details, grade: null })).not.toHaveProperty('grade')
+    expect(await exams.updateExam(seedId(quiz.id), { ...details, grade: { grade: 18, maxGrade: 20 } })).toMatchObject({ grade: 18, maxGrade: 20 })
+    await exams.deleteExam(seedId(quiz.id))
+    expect((await exams.getExams()).some((item) => item.id === seedId(quiz.id))).toBe(false)
   })
 })
 
@@ -134,7 +148,7 @@ describe('a new student adds, edits and deletes their own work', () => {
     }
     const added = await assignments.createAssignment(input)
     expect(added).toEqual({
-      ...input, id: expect.stringMatching(/^[0-9a-f-]{36}$/), source: 'student', assignedDate: expect.any(String), status: 'not_started',
+      ...input, id: expect.stringMatching(/^[0-9a-f-]{36}$/), assignedDate: expect.any(String), status: 'not_started',
       priority: 'high', weight: 0, maxGrade: 100,
     })
     const edited = await assignments.updateAssignment(added.id, { ...input, title: 'Lab 1: loops', complexity: 'low', estimatedHours: undefined })
@@ -148,7 +162,7 @@ describe('a new student adds, edits and deletes their own work', () => {
 
   it('a project: starts individual with no milestones; status and details change; deleted', async () => {
     const project = await projects.createProject({ courseId, title: 'Game', description: '', dueDate: '2027-01-15T10:00:00.000Z', complexity: 'medium', weight: 30 })
-    expect(project).toMatchObject({ source: 'student', status: 'not_started', teamMembers: [], milestones: [], weight: 30, estimatedHours: 0 })
+    expect(project).toMatchObject({ status: 'not_started', teamMembers: [], milestones: [], weight: 30, estimatedHours: 0 })
     expect((await projects.updateProjectStatus(project.id, 'in_progress')).status).toBe('in_progress')
     expect((await projects.updateProject(project.id, { courseId, title: 'Game v2', description: 'd', dueDate: project.dueDate, complexity: 'high' })).priority).toBe('high')
     await projects.deleteProject(project.id)
@@ -158,7 +172,7 @@ describe('a new student adds, edits and deletes their own work', () => {
   it('an exam: added, edited, its coverage set, deleted', async () => {
     const exam = await exams.createExam({ courseId, title: 'Quiz 1', type: 'quiz', date: '2026-12-22T07:00:00.000Z', durationMinutes: 30, location: '', topics: ['Loops'] })
     expect(exam).toEqual({
-      id: expect.any(String), courseId, source: 'student', title: 'Quiz 1', type: 'quiz', date: '2026-12-22T07:00:00.000Z', durationMinutes: 30,
+      id: expect.any(String), courseId, title: 'Quiz 1', type: 'quiz', date: '2026-12-22T07:00:00.000Z', durationMinutes: 30,
       location: '', topics: ['Loops'], weight: 0, maxGrade: 100,
     })
     expect((await exams.updateExam(exam.id, { courseId, title: 'Quiz 1', type: 'quiz', date: exam.date, durationMinutes: 45, location: 'B2', topics: [] })).durationMinutes).toBe(45)

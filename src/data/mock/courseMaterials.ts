@@ -22,7 +22,6 @@ const materials: CourseMaterial[] = [
     fileSizeKb: 420,
     week: 9,
     uploadedAt: daysFromNow(-15, '21:10'),
-    source: 'upload',
     summary: {
       generatedAt: daysFromNow(-15, '21:12'),
       overview: 'Personal notes comparing BFS, DFS, Dijkstra and topological sort, with when to use each.',
@@ -44,7 +43,6 @@ const materials: CourseMaterial[] = [
     fileSizeKb: 3150,
     week: 10,
     uploadedAt: daysFromNow(-8, '09:00'),
-    source: 'moodle',
     summary: {
       generatedAt: daysFromNow(-7, '18:05'),
       overview: 'Introduces the binary heap as an array-backed complete binary tree and its use as a priority queue.',
@@ -67,7 +65,6 @@ const materials: CourseMaterial[] = [
     fileSizeKb: 2870,
     week: 11,
     uploadedAt: hoursAgo(20),
-    source: 'moodle',
     studyPlan: { addedAt: hoursAgo(18) },
   },
 
@@ -83,7 +80,6 @@ const materials: CourseMaterial[] = [
     fileSizeKb: 1840,
     week: 9,
     uploadedAt: daysFromNow(-16, '08:00'),
-    source: 'moodle',
     summary: {
       generatedAt: daysFromNow(-14, '19:30'),
       overview: 'Defines functional dependencies and how they are used to reason about keys and redundancy.',
@@ -105,7 +101,6 @@ const materials: CourseMaterial[] = [
     fileSizeKb: 2210,
     week: 10,
     uploadedAt: daysFromNow(-9, '08:00'),
-    source: 'moodle',
     studyPlan: { addedAt: daysFromNow(-3, '20:15') },
     summary: {
       generatedAt: daysFromNow(-6, '20:00'),
@@ -129,7 +124,6 @@ const materials: CourseMaterial[] = [
     fileSizeKb: 640,
     week: 10,
     uploadedAt: daysFromNow(-4, '12:00'),
-    source: 'moodle',
     studyPlan: { estimatedMinutes: 120, priority: 'high', complexity: 'high', addedAt: daysFromNow(-4, '18:40') },
   },
 
@@ -145,7 +139,6 @@ const materials: CourseMaterial[] = [
     fileSizeKb: 2560,
     week: 8,
     uploadedAt: daysFromNow(-23, '12:00'),
-    source: 'moodle',
   },
   {
     id: 'mat-cs340-w10-slides',
@@ -158,7 +151,6 @@ const materials: CourseMaterial[] = [
     fileSizeKb: 3380,
     week: 10,
     uploadedAt: daysFromNow(-8, '12:00'),
-    source: 'moodle',
     studyPlan: { addedAt: daysFromNow(-2, '21:05') },
     summary: {
       generatedAt: daysFromNow(-4, '17:45'),
@@ -183,7 +175,6 @@ const materials: CourseMaterial[] = [
     fileSizeKb: 2990,
     week: 10,
     uploadedAt: daysFromNow(-9, '10:00'),
-    source: 'moodle',
     summary: {
       generatedAt: daysFromNow(-5, '21:00'),
       overview: 'Compares link-state and distance-vector routing and their real-world protocols.',
@@ -205,7 +196,6 @@ const materials: CourseMaterial[] = [
     fileSizeKb: 310,
     week: 11,
     uploadedAt: daysFromNow(-6, '10:00'),
-    source: 'moodle',
     studyPlan: { priority: 'medium', addedAt: daysFromNow(-1, '19:30') },
   },
 
@@ -221,7 +211,6 @@ const materials: CourseMaterial[] = [
     fileSizeKb: 5120,
     week: 9,
     uploadedAt: daysFromNow(-17, '08:30'),
-    source: 'moodle',
     studyPlan: { priority: 'low', addedAt: daysFromNow(-6, '17:00') },
   },
   {
@@ -235,7 +224,6 @@ const materials: CourseMaterial[] = [
     fileSizeKb: 1760,
     week: 10,
     uploadedAt: daysFromNow(-8, '08:30'),
-    source: 'moodle',
     summary: {
       generatedAt: daysFromNow(-3, '19:15'),
       overview: 'Defines eigenvalues/eigenvectors and shows how to find them and diagonalize a matrix.',
@@ -268,7 +256,7 @@ const MOCK_STRUCTURE: Record<string, { length: Omit<MaterialLength, 'source'>; s
   'mat-math250-w10-slides': { length: { unit: 'pages', count: 30 }, sections: 3, topics: ['Characteristic polynomial', 'Eigenspaces', 'Diagonalization'] },
 }
 
-/** The mock materials, already estimated (D-042). Moodle sync would trigger the backend estimate. */
+/** The mock materials, already estimated (D-042). */
 export const mockCourseMaterials: CourseMaterial[] = materials.map((material) => {
   const structure = MOCK_STRUCTURE[material.id]
   if (!structure) return material

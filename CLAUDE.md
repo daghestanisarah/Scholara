@@ -2,7 +2,7 @@
 
 Permanent instructions for every Claude Code session working in this repository. Read this file fully before doing anything else.
 
-Scholara is a university graduation project: an AI-powered student assistant (personalized study schedules, complexity-based assignment reminders, AI chat for course material, summarization of lecture slides, Moodle integration). This folder is the **frontend only**: React + TypeScript + Vite + Tailwind CSS v4 + React Router DOM + Lucide React.
+Scholara is a university graduation project: an AI-powered student assistant (personalized study schedules, complexity-based assignment reminders, AI chat for course material, summarization of lecture slides). This folder is the **frontend only**: React + TypeScript + Vite + Tailwind CSS v4 + React Router DOM + Lucide React.
 
 ## 1. Role
 
@@ -77,7 +77,9 @@ Never mark a task complete until it has been tested and `npm test` passes.
 
 The current development phase focuses on the **frontend using mock data**.
 
-Do **not** implement backend services, AI integrations, Moodle APIs or authentication unless explicitly requested.
+Do **not** implement backend services, AI integrations or authentication unless explicitly requested.
+
+Scholara has **no LMS connection, by design** (D-066): students enter everything themselves or upload it. Don't add one, and don't add texts that promise one.
 
 - Mock data lives in `src/data/mock/`.
 - Pages and components get data **only** through async functions in `src/services/`, never by importing mock data directly. This way, the services can be switched to a real API later without touching the UI.

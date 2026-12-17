@@ -86,8 +86,6 @@ export function MaterialsCard({ courseId, materials, className }: MaterialsCardP
                     ) : (
                       <span>{material.kind === 'link' ? 'Link' : 'Personal note'}</span>
                     )}
-                    <span aria-hidden="true">·</span>
-                    <span>{material.source === 'moodle' ? 'From Moodle' : 'Added by you'}</span>
                     {material.summary && (
                       <Badge tone="primary">
                         <Sparkles aria-hidden="true" className="size-3" />

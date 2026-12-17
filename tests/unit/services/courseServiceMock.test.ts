@@ -1,4 +1,4 @@
-/** The mock course service (D-059): add, edit, the Moodle rules and the delete cascade (D-055). */
+/** The mock course service (D-059): add, edit and the delete cascade (D-055). */
 import { describe, expect, it } from 'vitest'
 import { mockAssignments } from '@/data/mock/assignments'
 import { mockConversations } from '@/data/mock/conversations'
@@ -6,7 +6,7 @@ import { mockCourses } from '@/data/mock/courses'
 import { mockExams } from '@/data/mock/exams'
 import { mockNotifications } from '@/data/mock/notifications'
 import { mockStudySessions } from '@/data/mock/studySessions'
-import { MOODLE_COURSE_LOCKED, MOODLE_COURSE_UNDELETABLE, type CourseInput } from '@/lib/courses'
+import type { CourseInput } from '@/lib/courses'
 import {
   createCourse,
   deleteCourse,
@@ -34,7 +34,6 @@ describe('mock course service', () => {
     const before = mockCourses.length
     const course = await createCourse(input({ code: ' CS101 ' }))
     expect(course).toMatchObject({ id: 'course-own-1', code: 'CS101' })
-    expect(course.moodleCourseId).toBeUndefined()
     expect(await getCourses()).toHaveLength(before + 1)
     expect(await getCourseById(course.id)).toEqual(course)
   })
@@ -50,9 +49,9 @@ describe('mock course service', () => {
     expect(await getStudyProgressByCourse(course.id)).toBeUndefined()
   })
 
-  it('a Moodle course takes a new target and keeps its progress', async () => {
-    const [moodle] = await getCourses()
-    const { id, moodleCourseId: _moodle, ...details } = moodle!
+  it('a demo course takes a new target and keeps its progress', async () => {
+    const [demo] = await getCourses()
+    const { id, ...details } = demo!
     const before = (await getStudyProgressByCourse(id))!
     await updateCourse(id, { ...details, weeklyGoalHours: 8 })
     expect(await getStudyProgressByCourse(id)).toEqual({ ...before, weeklyGoalHours: 8 })
@@ -63,20 +62,18 @@ describe('mock course service', () => {
     await expect(createCourse(input({ title: '' }))).rejects.toThrow()
   })
 
-  it('edits every detail of a course the student added', async () => {
+  it('edits every detail of a course', async () => {
     const course = await createCourse(input({ code: 'CS102' }))
     const updated = await updateCourse(course.id, input({ code: 'CS102', title: 'Renamed', credits: 4, meetings: [] }))
     expect(updated).toMatchObject({ id: course.id, title: 'Renamed', credits: 4, meetings: [] })
   })
 
-  it('lets a Moodle course change only its colour and class times (and its target)', async () => {
-    const [moodle] = await getCourses()
-    if (!moodle) throw new Error('no mock courses')
-    const { id, moodleCourseId: _moodle, ...details } = moodle
-    const recoloured = await updateCourse(id, { ...details, color: 'rose', meetings: [] })
-    expect(recoloured).toMatchObject({ color: 'rose', meetings: [], moodleCourseId: moodle.moodleCourseId })
-    await expect(updateCourse(id, { ...details, title: 'Renamed' })).rejects.toThrow(MOODLE_COURSE_LOCKED)
-    await expect(deleteCourse(id)).rejects.toThrow(MOODLE_COURSE_UNDELETABLE)
+  it('edits a demo course like any other (D-066)', async () => {
+    const [demo] = await getCourses()
+    const { id, ...details } = demo!
+    expect(await updateCourse(id, { ...details, title: 'Renamed', color: 'rose', meetings: [] })).toMatchObject({ title: 'Renamed', color: 'rose', meetings: [] })
+    await updateCourse(id, details)
+    expect(await getCourseById(id)).toEqual(demo)
   })
 
   it('deletes a course with everything that belongs to it, and says so first', async () => {

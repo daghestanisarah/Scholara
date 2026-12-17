@@ -111,7 +111,7 @@ export async function extractAcademicCalendar(
 // ── Study estimate of a course material (D-041, D-042) ────────────────
 //
 // Backend contract (not built yet):
-// POST /ai/material-analyze   multipart/form-data: `file` (or `materialId` for a Moodle file the
+// POST /ai/material-analyze   multipart/form-data: `file` (or `materialId` for a file the
 //                             server already has, or `text` for a note), `type`, `title`, `courseCode`
 // → 200 MaterialAnalysis (without `demo`)
 // The server: 1. extracts the content (PDF text, slide XML, Word paragraphs; OCR for scans);
@@ -162,7 +162,7 @@ async function fileLength(material: FileMaterial, file: File | null): Promise<Ma
 }
 
 /**
- * Without the file (a Moodle file in the demo, or after a reload), the length found by an earlier
+ * Without the file (a demo material, or after a reload), the length found by an earlier
  * estimate is kept, unless that one was only a file-size guess.
  */
 function knownLength(material: CourseMaterial): MaterialLength | null {
@@ -191,7 +191,7 @@ export async function analyzeMaterial(
   const length =
     material.kind === 'file' ? await fileLength(material, file) : material.kind === 'note' ? noteLength(material.body) : null
   await wait(ANALYZE_DELAY_MS, signal)
-  // Structure found earlier (Moodle metadata) stays when the length does
+  // Structure found earlier (`metadata`) stays when the length does
   const previous = length?.source === 'metadata' ? material.analysis : undefined
   return estimateMaterial(
     {

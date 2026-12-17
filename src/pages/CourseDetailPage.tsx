@@ -29,8 +29,6 @@ import type { Course } from '@/types'
 import {
   buildCourseLookup,
   courseDeletionLines,
-  isMoodleCourse,
-  MOODLE_COURSE_UNDELETABLE,
   type CourseDeletionImpact,
   type CourseInput,
 } from '@/lib/courses'
@@ -81,10 +79,9 @@ export default function CourseDetailPage() {
   const confirmDelete = async (course: Course) => {
     try {
       await deleteCourse(course.id)
-    } catch (caught) {
+    } catch {
       setDeleting(null)
-      const message = caught instanceof Error && caught.message === MOODLE_COURSE_UNDELETABLE ? caught.message : 'This course could not be deleted. Please try again.'
-      showToast({ tone: 'danger', message })
+      showToast({ tone: 'danger', message: 'This course could not be deleted. Please try again.' })
       return
     }
     queueToast({ tone: 'success', message: `${course.code} deleted.` })
@@ -147,12 +144,9 @@ export default function CourseDetailPage() {
             <Button variant="secondary" icon={Pencil} loading={opening === 'edit'} onClick={() => openEdit('edit')}>
               Edit course
             </Button>
-            {/* Moodle courses come and go with Moodle (D-030) */}
-            {!isMoodleCourse(course) && (
-              <Button variant="secondary" icon={Trash2} loading={opening === 'delete'} onClick={() => openDelete(course)}>
-                Delete course
-              </Button>
-            )}
+            <Button variant="secondary" icon={Trash2} loading={opening === 'delete'} onClick={() => openDelete(course)}>
+              Delete course
+            </Button>
           </>
         }
       />

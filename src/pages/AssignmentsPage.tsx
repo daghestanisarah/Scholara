@@ -14,7 +14,7 @@ import { ASSESSMENT_TAB_LABEL, ASSESSMENT_TABS, hasActiveFilters, matchesFilters
 import { AssignmentsSkeleton } from '@/features/assignments/AssignmentsSkeleton'
 import { AssignmentsToolbar } from '@/features/assignments/AssignmentsToolbar'
 import { AssignmentSummary } from '@/features/assignments/AssignmentSummary'
-import { useAssignmentsData, type AssessmentRef, type NewAssessmentInput } from '@/features/assignments/useAssignmentsData'
+import { useAssignmentsData, type AssessmentChanges, type AssessmentRef, type NewAssessmentInput } from '@/features/assignments/useAssignmentsData'
 import { useNow } from '@/hooks/useNow'
 import { useSearchQueryParam } from '@/hooks/useSearchQueryParam'
 import { useCurrentStudent } from '@/hooks/useCurrentStudent'
@@ -46,7 +46,7 @@ export default function AssignmentsPage() {
   /** Changes every time the Add form opens, so it starts empty. */
   const [addFormKey, setAddFormKey] = useState(0)
   const [addedTitle, setAddedTitle] = useState<string | null>(null)
-  /** Student-added item being edited / about to be deleted (D-030), by list key. */
+  /** Item being edited / about to be deleted, by list key. */
   const [editKey, setEditKey] = useState<string | null>(null)
   const [deleteKey, setDeleteKey] = useState<string | null>(null)
   /** After a delete, focus moves to the results line (the deleted row is gone). */
@@ -113,7 +113,7 @@ export default function AssignmentsPage() {
     setEditKey(null)
   }
 
-  const handleEdit = async (input: NewAssessmentInput) => {
+  const handleEdit = async (input: AssessmentChanges) => {
     if (!editing) return
     await editItem(refOf(editing), input)
     finishEdit()
@@ -134,11 +134,8 @@ export default function AssignmentsPage() {
       await deleteItem(refOf(deleting))
       showToast({ tone: 'success', message: `Deleted “${deleting.title}”.` })
       setFocusResults((count) => count + 1)
-    } catch (cause) {
-      showToast({
-        tone: 'danger',
-        message: cause instanceof Error && /Moodle|graded/.test(cause.message) ? cause.message : 'This item could not be deleted. Please try again.',
-      })
+    } catch {
+      showToast({ tone: 'danger', message: 'This item could not be deleted. Please try again.' })
     }
     setDeleteKey(null)
   }

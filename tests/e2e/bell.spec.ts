@@ -11,7 +11,7 @@ test('unread count, filter and mark all as read @smoke', async ({ page }) => {
   await expect(panel.getByRole('region', { name: 'Earlier' })).toBeVisible()
   await panel.getByRole('button', { name: 'Unread 5' }).click()
   await expect(panel.getByRole('link', { name: /\(unread\)/ })).toHaveCount(5)
-  await expect(panel.getByRole('link').filter({ hasNotText: '(unread)' }).filter({ hasText: 'Grade posted' })).toHaveCount(0)
+  await expect(panel.getByRole('link').filter({ hasNotText: '(unread)' }).filter({ hasText: 'Grade added' })).toHaveCount(0)
 
   await panel.getByRole('button', { name: 'Mark all as read' }).click()
   await expect(page.getByRole('button', { name: 'Notifications' })).toBeVisible()

@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest'
 import {
   assignmentInputToRow,
   examInputToRow,
+  gradeToRow,
   projectInputToRow,
+  taskGradeToRow,
   toAssignment,
   toExam,
   toProject,
@@ -15,14 +17,14 @@ import {
 } from '@/services/supabase/rows'
 
 const assignmentRow = (changes: Partial<AssignmentRow> = {}): AssignmentRow => ({
-  id: 'a1', user_id: 'u1', course_id: 'c1', source: 'student', title: 'Lab 1', description: '', type: 'lab',
+  id: 'a1', user_id: 'u1', course_id: 'c1', title: 'Lab 1', description: '', type: 'lab',
   assigned_date: '2026-12-01T08:00:00+00:00', due_date: '2026-12-20T21:59:00+00:00', status: 'not_started',
   complexity: 'high', priority: 'high', estimated_hours: 2.5, weight: 5, max_grade: 100, grade: null,
   submitted_at: null, created_at: '2026-12-01T08:00:00+00:00', ...changes,
 })
 
 const projectRow = (changes: Partial<ProjectRow> = {}): ProjectRow => ({
-  id: 'p1', user_id: 'u1', course_id: 'c1', source: 'moodle', title: 'Compiler', description: 'Phases',
+  id: 'p1', user_id: 'u1', course_id: 'c1', title: 'Compiler', description: 'Phases',
   start_date: '2026-11-01T08:00:00+00:00', due_date: '2027-01-10T21:59:00+00:00', status: 'in_progress',
   complexity: 'high', priority: 'medium', weight: 30, estimated_hours: 40, team_members: ['Omar'], max_grade: 100,
   grade: null, created_at: '2026-11-01T08:00:00+00:00', ...changes,
@@ -33,7 +35,7 @@ const milestone = (id: string, sort_order: number, completed = false): Milestone
 })
 
 const examRow = (changes: Partial<ExamRow> = {}): ExamRow => ({
-  id: 'e1', user_id: 'u1', course_id: 'c1', source: 'moodle', title: 'Midterm', type: 'midterm',
+  id: 'e1', user_id: 'u1', course_id: 'c1', title: 'Midterm', type: 'midterm',
   starts_at: '2026-12-22T07:00:00+00:00', duration_minutes: 90, location: 'Hall B', weight: 25, topics: ['Trees'],
   max_grade: 100, grade: null, coverage_from_week: null, coverage_to_week: null, created_at: '2026-11-01T08:00:00+00:00', ...changes,
 })
@@ -41,7 +43,7 @@ const examRow = (changes: Partial<ExamRow> = {}): ExamRow => ({
 describe('toAssignment', () => {
   it('returns the mock shape: ISO times, no empty optional fields', () => {
     expect(toAssignment(assignmentRow())).toEqual({
-      id: 'a1', courseId: 'c1', source: 'student', title: 'Lab 1', description: '', type: 'lab',
+      id: 'a1', courseId: 'c1', title: 'Lab 1', description: '', type: 'lab',
       assignedDate: '2026-12-01T08:00:00.000Z', dueDate: '2026-12-20T21:59:00.000Z', status: 'not_started',
       complexity: 'high', priority: 'high', estimatedHours: 2.5, weight: 5, maxGrade: 100,
     })
@@ -90,6 +92,23 @@ describe('toExam', () => {
     expect(
       examInputToRow({ courseId: 'c1', title: 'Quiz', type: 'quiz', date: '2026-12-22T07:00:00.000Z', durationMinutes: 30, location: '', topics: [] }),
     ).toEqual({ course_id: 'c1', title: 'Quiz', type: 'quiz', starts_at: '2026-12-22T07:00:00.000Z', duration_minutes: 30, location: '', topics: [], weight: 0 })
+  })
+})
+
+describe('the grade of an edit (D-066)', () => {
+  const entered = { grade: 17.5, maxGrade: 20 }
+  it('a grade makes an assignment or project graded; clearing it makes it submitted', () => {
+    expect(taskGradeToRow(entered, 'in_progress')).toEqual({ grade: 17.5, max_grade: 20, status: 'graded' })
+    expect(taskGradeToRow(null, 'graded')).toEqual({ grade: null, status: 'submitted' })
+  })
+  it('leaves ungraded work alone when there is no grade', () => {
+    expect(taskGradeToRow(null, 'in_progress')).toEqual({})
+    expect(taskGradeToRow(undefined, 'graded')).toEqual({})
+  })
+  it('an exam has no status, only the grade', () => {
+    expect(gradeToRow(entered)).toEqual({ grade: 17.5, max_grade: 20 })
+    expect(gradeToRow(null)).toEqual({ grade: null })
+    expect(gradeToRow(undefined)).toEqual({})
   })
 })
 

@@ -1,4 +1,4 @@
-/** Course management (D-059): Add course, Edit course, Delete course, and the Moodle rules (D-030). */
+/** Course management (D-059): Add course, Edit course, Delete course. */
 import { currentPath, hasHorizontalOverflow, navigateInApp, openPage, pageHeading, SIZES, toast } from './support/app'
 import type { Locator } from '@playwright/test'
 import { expect, test, type Page } from './support/fixtures'
@@ -123,17 +123,13 @@ test('the weekly study target: suggested from the credits, shown as the pace, ed
   await study.getByRole('button', { name: 'Cancel' }).click()
 })
 
-test('a Moodle course: colour, class times and weekly target only, and no Delete', async ({ page }) => {
+test('a demo course can be edited like any other (D-066)', async ({ page }) => {
   await openPage(page, '/courses/course-cs301')
-  await expect(page.getByRole('button', { name: 'Delete course' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Delete course' })).toBeVisible()
   await page.getByRole('button', { name: 'Edit course' }).click()
   const edit = page.getByRole('dialog', { name: 'Edit CS301' })
-  await expect(edit).toContainText('From Moodle. Only the colour, class times and weekly target can be changed here.')
-  for (const name of ['Course code', 'Title', 'Instructor (optional)', 'Description (optional)']) {
-    await expect(edit.getByRole('textbox', { name })).toBeDisabled()
-  }
-  await expect(edit.getByRole('spinbutton', { name: 'Credits' })).toBeDisabled()
-  await expect(edit.getByRole('radio', { checked: true })).toBeFocused()
+  await expect(edit.getByRole('textbox', { name: 'Course code' })).toBeFocused()
+  await edit.getByRole('textbox', { name: 'Title' }).fill('Algorithms')
   await swatch(edit, 'Rose').click()
   await edit.getByRole('button', { name: 'Remove class 1' }).click()
   await expect(edit.getByRole('spinbutton', { name: 'Weekly study target (hours)' })).toHaveValue('6') // the demo's
@@ -141,6 +137,7 @@ test('a Moodle course: colour, class times and weekly target only, and no Delete
   await edit.getByRole('button', { name: 'Save changes' }).click()
   await expect(toast(page, 'Course saved.')).toBeVisible()
 
+  await expect(pageHeading(page)).toHaveText('Algorithms')
   await expect(page.getByRole('main')).toContainText('/ 8 hrs')
 
   // The change shows wherever the course does

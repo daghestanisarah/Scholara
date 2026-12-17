@@ -19,7 +19,7 @@ import {
   type NewProjectInput,
 } from '@/services/projectService'
 import { getStudySessions } from '@/services/studySessionService'
-import type { AcademicEvent, Assignment, Course, Exam, ExamCoverage, ID, Project, StudentTaskStatus, StudySession } from '@/types'
+import type { AcademicEvent, Assignment, Course, Exam, ExamCoverage, GradeInput, ID, Project, StudentTaskStatus, StudySession } from '@/types'
 
 export interface AssignmentsData {
   courses: Course[]
@@ -31,11 +31,14 @@ export interface AssignmentsData {
   events: AcademicEvent[]
 }
 
-/** What the form sends (add or edit, D-030): an assignment (incl. online quiz), a project or an exam. */
+/** What the form sends for a new item: an assignment (incl. online quiz), a project or an exam. */
 export type NewAssessmentInput =
   | ({ kind: 'assignment' } & NewAssignmentInput)
   | ({ kind: 'project' } & NewProjectInput)
   | ({ kind: 'exam' } & NewExamInput)
+
+/** What the form sends for an edit: the same, and the grade (null = no grade, D-066). */
+export type AssessmentChanges = NewAssessmentInput & { grade?: GradeInput | null }
 
 /** Any assignment, project or exam. */
 export interface AssessmentRef {
@@ -92,10 +95,10 @@ export function useAssignmentsData() {
   }, [])
 
   /**
-   * Saves new details for an item the student added (its kind can't change), then shows the saved
-   * record. Throws if saving fails (e.g. a Moodle item), so the form can say so.
+   * Saves an item's new details and grade (its kind can't change), then shows the saved record.
+   * Throws if saving fails, so the form can say so.
    */
-  const editItem = useCallback(async (ref: AssessmentRef, input: NewAssessmentInput): Promise<void> => {
+  const editItem = useCallback(async (ref: AssessmentRef, input: AssessmentChanges): Promise<void> => {
     if (input.kind !== ref.type) throw new Error('The kind of an item can’t change')
     if (input.kind === 'assignment') {
       const { kind: _kind, ...fields } = input
@@ -112,7 +115,7 @@ export function useAssignmentsData() {
     }
   }, [])
 
-  /** Deletes an item the student added. Its study sessions stay, unlinked (same as the service, D-030). Throws on failure. */
+  /** Deletes an item. Its study sessions stay, unlinked (same as the service, D-030). Throws on failure. */
   const deleteItem = useCallback(async (ref: AssessmentRef): Promise<void> => {
     if (ref.type === 'assignment') await deleteAssignment(ref.id)
     else if (ref.type === 'project') await deleteProject(ref.id)

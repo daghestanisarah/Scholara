@@ -29,7 +29,7 @@ export function SettingsNav({ className }: { className?: string }) {
     update()
     window.addEventListener('scroll', update, { passive: true })
     window.addEventListener('resize', update)
-    // Section heights change without a scroll event (e.g. Moodle connect/disconnect, field errors,
+    // Section heights change without a scroll event (e.g. removing the calendar, field errors,
     // or a restored scroll position before this mounted), so re-check whenever the page resizes too.
     const observer = new ResizeObserver(update)
     observer.observe(document.body)

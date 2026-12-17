@@ -32,8 +32,8 @@ const GROUPS: { title: string; types: { type: NotificationType; label: string; d
   {
     title: 'Course updates',
     types: [
-      { type: 'new_material', label: 'New materials', description: 'When new slides, readings or lab sheets are added.' },
-      { type: 'grade_posted', label: 'Grades', description: 'When a grade is posted for your work.' },
+      { type: 'new_material', label: 'New materials', description: 'When study materials are added to a course.' },
+      { type: 'grade_posted', label: 'Grades', description: 'When a grade is added to your work.' },
       { type: 'schedule_update', label: 'Schedule changes', description: 'When your study plan changes.' },
     ],
   },

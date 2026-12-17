@@ -12,7 +12,7 @@ export function session(overrides: Partial<StudySession> & Pick<StudySession, 's
 
 export function assignment(overrides: Partial<Assignment> & Pick<Assignment, 'dueDate'>): Assignment {
   return {
-    id: 'a1', courseId: 'c1', source: 'moodle', title: 'Assignment', description: '', type: 'homework',
+    id: 'a1', courseId: 'c1', title: 'Assignment', description: '', type: 'homework',
     assignedDate: overrides.dueDate, status: 'not_started', complexity: 'medium', priority: 'medium',
     estimatedHours: 0, weight: 0, maxGrade: 100, ...overrides,
   }
@@ -20,7 +20,7 @@ export function assignment(overrides: Partial<Assignment> & Pick<Assignment, 'du
 
 export function project(overrides: Partial<Project> & Pick<Project, 'dueDate'>): Project {
   return {
-    id: 'p1', courseId: 'c1', source: 'moodle', title: 'Project', description: '', startDate: overrides.dueDate,
+    id: 'p1', courseId: 'c1', title: 'Project', description: '', startDate: overrides.dueDate,
     status: 'in_progress', complexity: 'high', priority: 'high', weight: 0, estimatedHours: 0, teamMembers: [],
     milestones: [], maxGrade: 100, ...overrides,
   }
@@ -28,7 +28,7 @@ export function project(overrides: Partial<Project> & Pick<Project, 'dueDate'>):
 
 export function exam(overrides: Partial<Exam> & Pick<Exam, 'date'>): Exam {
   return {
-    id: 'e1', courseId: 'c1', source: 'moodle', title: 'Exam', type: 'midterm', durationMinutes: 120,
+    id: 'e1', courseId: 'c1', title: 'Exam', type: 'midterm', durationMinutes: 120,
     location: 'Hall A', weight: 20, topics: [], maxGrade: 100, ...overrides,
   }
 }

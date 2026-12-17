@@ -13,6 +13,19 @@ Template:
 
 ---
 
+## D-066: No LMS connection, by design; every item belongs to the student (2026-12-17)
+**Decision:**
+- **Scholara never connects to Moodle or any other LMS.** Students enter everything themselves, or upload their calendar and materials (the AI reads them later, step 4). The demo connection in Settings, its service, types and mock data are removed.
+- **No record says where it came from.** Without synced items, `source` on assignments, projects, exams and materials had only one value left, so the field and the column are gone, with `moodleCourseId`, `ItemSource`, `MaterialSource` and the "Added by you" badge. `source` stays where it still has a meaning: calendar dates (uploaded or typed in) and chat replies (demo or AI).
+- **Replaces D-030:** every item can be edited and deleted, **graded work included**. The triggers `guard_synced_item` and `guard_milestone` are dropped; row-level security still keeps everyone to their own rows. What stays of D-030: the add and edit form, and that deleting an item keeps its study sessions, unlinked.
+- **The student enters grades** ("Grade" and "Out of", in the Edit form). `graded` stays a status, with its colours and pace rules, but it follows the grade: entering one sets `graded`, clearing it sets `submitted`. The status buttons are hidden meanwhile ("Clear the grade to change the status."). A cleared grade leaves "out of" in the database as it was.
+- **An exam takes a grade once it is over**, by the rule the app already uses for "Completed" (its start time is not after the app's `now`).
+- **The database checks grades too:** "out of" above 0, the grade from 0 to "out of", and for assignments and projects a grade exactly when the status is `graded`. Both directions, because graded work without a grade would have no way back in the app.
+- **Migration `20261217180000_remove_lms.sql`:** only drops and checks, no row is changed. Online the new code goes first: the old code writes the dropped columns, the new code works with and without them.
+
+**Why:** A connection needs every university's cooperation, API access and a different setup per school, and would hold students' university credentials or tokens. Scholara should work for any student anywhere on the first day. With nothing synced, locking items made no sense: it only stopped students from correcting their own data, and graded work could not even be entered.
+**Alternatives considered:** Keeping `source` with the one value `student` (a constant that says nothing). A separate "graded" button next to the status (two things that can contradict each other). Keeping graded work locked (a typo in a grade could never be fixed). Importing from an LMS export file (not needed: the calendar and material uploads cover it).
+
 ## D-065: An error screen, recovery after a deploy, and our own error reports (2026-12-17)
 **Decision:**
 - **Error screen vs 404:** `ErrorPage` is the error element of the root and of every page slot. Only a 404 shows "Page not found"; anything else shows "Something went wrong" with Reload and "Go to Overview", without technical details. A crash inside a page keeps the sidebar and top bar. There is no class `ErrorBoundary`, because `main.tsx` renders nothing outside the router.
@@ -528,6 +541,8 @@ The default plan now stays within the student's target. Each fix is measured, no
 **Known limitation:** after signing up and reloading, the student is still signed in but the profile (and the sign-in email) go back to the demo values, like every other in-memory mock change.
 
 ## D-030: Students manage what they add; Moodle items stay read-only (2026-12-08)
+**Superseded by D-066 (2026-12-17):** there is no LMS connection, so no item is read-only and there is no `source` field or badge; graded work can be edited too. Still valid: the add and edit form, and that deleting keeps study sessions, unlinked.
+
 **Decision:**
 - `Assignment`, `Project` and `Exam` get `source: ItemSource` (`'moodle' | 'student'`, in `types/common.ts`). All mock items are `'moodle'`; everything created in the app is `'student'`. Materials keep their own `MaterialSource`. `Project` also gets `estimatedHours` (0 = not set, like assignments).
 - **Add form (replaces D-021 point 4):** `AssignmentFormModal` adds assignments (incl. an "Online quiz" with a due date), projects and **exams** ("In-class quiz", midterm, final). Assignments/projects ask for optional estimated hours (0.5–100, half-hour steps) and weight (0–100 %); empty = 0 = "not set", priority still follows complexity, `maxGrade` 100. Exams ask for date + start time, duration (30–180 min), optional location, topics (one per line) and weight; `maxGrade` 100; no status, complexity or priority.

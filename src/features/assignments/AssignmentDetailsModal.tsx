@@ -6,11 +6,12 @@ import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { TextLink } from '@/components/ui/TextLink'
-import { ADDED_BY_YOU_LABEL, COMPLEXITY_LABEL, formatHours } from '@/lib/academics'
+import { COMPLEXITY_LABEL, formatHours } from '@/lib/academics'
 import { formatDuration, formatLongDate, formatShortDate, formatTime } from '@/lib/dates'
 import { courseDetailPath } from '@/routes/paths'
 import type { ExamCoverage, ID, StudentTaskStatus, StudySession } from '@/types'
 import { SESSION_TYPE_LABEL } from '@/lib/labels'
+import { formatGrade } from '@/lib/studentItems'
 import { sessionStatusBadge, sessionHours } from '@/lib/sessions'
 import { CourseLabel } from '@/components/course/CourseLabel'
 import { ASSESSMENT_STATUS_BADGE, type AssessmentListItem } from '@/lib/assessments'
@@ -32,7 +33,6 @@ interface AssignmentDetailsModalProps {
   now: Date
   onClose: () => void
   onStatusChange: (ref: TaskRef, status: StudentTaskStatus) => void
-  /** Student-added items only (D-030). */
   onEdit: () => void
   onDelete: () => void
   /** Monday of teaching week 1, for an exam's "Covers" row (D-044). */
@@ -60,7 +60,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 /**
  * Everything about one assignment, project or exam, with a status picker for assignments and projects.
- * Items the student added can be edited and deleted (D-030); Moodle items say why they can't.
+ * Every item can be edited and deleted, graded work too; its status follows its grade (D-066).
  */
 export function AssignmentDetailsModal({
   item,
@@ -73,8 +73,6 @@ export function AssignmentDetailsModal({
   weekOne,
   onCoverageChange,
 }: AssignmentDetailsModalProps) {
-  // Graded work is final, even when the student added it
-  const own = Boolean(item?.addedByStudent) && item?.source.record.grade === undefined
   return (
     <Modal
       open={Boolean(item)}
@@ -84,19 +82,13 @@ export function AssignmentDetailsModal({
       description={item && <CourseLabel course={item.course} />}
       footer={
         <>
-          {own && (
-            <Button variant="ghost" icon={Trash2} onClick={onDelete} className="text-danger hover:bg-danger-soft hover:text-danger sm:mr-auto">
-              Delete
-            </Button>
-          )}
-          {own && (
-            <Button variant="secondary" icon={Pencil} onClick={onEdit}>
-              Edit
-            </Button>
-          )}
-          <Button variant={own ? 'primary' : 'secondary'} onClick={onClose}>
-            Close
+          <Button variant="ghost" icon={Trash2} onClick={onDelete} className="text-danger hover:bg-danger-soft hover:text-danger sm:mr-auto">
+            Delete
           </Button>
+          <Button variant="secondary" icon={Pencil} onClick={onEdit}>
+            Edit
+          </Button>
+          <Button onClick={onClose}>Close</Button>
         </>
       }
     >
@@ -136,12 +128,7 @@ function DetailsBody({
         {/* Overdue is said once, by the red due text below (D-032) */}
         {item.status !== 'overdue' && <Badge tone={status.tone}>{status.label}</Badge>}
         {item.complexity && <ComplexityMeter complexity={item.complexity} className="ml-1" />}
-        {item.addedByStudent && <Badge>{ADDED_BY_YOU_LABEL}</Badge>}
       </div>
-
-      {!item.addedByStudent && (
-        <p className="text-sm text-ink-muted">From Moodle. Only the status can be changed here.</p>
-      )}
 
       <dl className="grid gap-4 sm:grid-cols-2">
         <Detail label="Course">
@@ -175,14 +162,11 @@ function DetailsBody({
           <Detail label="Estimated time">{formatHours(source.record.estimatedHours)} h</Detail>
         )}
         {source.record.weight > 0 && <Detail label="Weight">{source.record.weight}% of the course grade</Detail>}
-        <Detail label="Source">{item.addedByStudent ? ADDED_BY_YOU_LABEL : 'Moodle'}</Detail>
         {source.kind === 'assignment' && source.record.submittedAt && (
           <Detail label="Submitted">{formatShortDate(source.record.submittedAt)}, {formatTime(source.record.submittedAt)}</Detail>
         )}
         {source.record.grade !== undefined && (
-          <Detail label="Grade">
-            {source.record.grade} / {source.record.maxGrade}
-          </Detail>
+          <Detail label="Grade">{formatGrade(source.record.grade, source.record.maxGrade)}</Detail>
         )}
       </dl>
 
@@ -210,7 +194,7 @@ function DetailsBody({
         {source.kind === 'exam' ? (
           <p className="text-ink-muted">An exam’s status follows its date, so it can’t be changed here.</p>
         ) : source.record.status === 'graded' ? (
-          <p className="text-ink-muted">This work has been graded, so its status can’t be changed.</p>
+          <p className="text-ink-muted">Clear the grade to change the status.</p>
         ) : (
           <>
             <SegmentedControl

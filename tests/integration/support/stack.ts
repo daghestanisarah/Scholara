@@ -2,7 +2,7 @@
  * The local Supabase stack for the integration tests (`npm run db:start` first).
  *
  * The service-role key is used ONLY here, to create and delete test accounts and to set up rows a
- * student can't make (e.g. items "from Moodle"). It is read from `supabase status` when the tests
+ * student can't make. It is read from `supabase status` when the tests
  * run, never from a file, and never reaches src/ or the browser (D-053).
  */
 import { execFileSync } from 'node:child_process'

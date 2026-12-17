@@ -1,12 +1,12 @@
 /**
- * Assignment form (add and edit, D-030): field values, validation and conversion to a service input.
+ * Assignment form (add and edit): field values, validation and conversion to a service input.
  * Pure functions, so the rules are easy to read and test.
  */
 import { startOfDay, toDateInputValue } from '@/lib/dates'
-import type { AssignmentType, Complexity, ExamType, ID } from '@/types'
+import type { AssignmentType, Complexity, ExamType, GradeInput, ID } from '@/types'
 import { ASSIGNMENT_TYPE_LABEL, EXAM_TYPE_LABEL } from '@/lib/labels'
 import type { AssessmentListItem } from '@/lib/assessments'
-import type { NewAssessmentInput } from './useAssignmentsData'
+import type { AssessmentChanges, NewAssessmentInput } from './useAssignmentsData'
 
 /**
  * Types a student can add. Assignment types (incl. an online quiz with a due date) become an
@@ -65,6 +65,9 @@ export interface AssignmentFormValues {
   estimatedHours: string
   /** % of the course grade as typed, '' = not set. */
   weight: string
+  /** The grade and what it is out of as typed, both '' = no grade (D-066). Only asked when editing. */
+  grade: string
+  maxGrade: string
   description: string
 }
 
@@ -80,6 +83,8 @@ export const EMPTY_FORM: AssignmentFormValues = {
   complexity: '',
   estimatedHours: '',
   weight: '',
+  grade: '',
+  maxGrade: '',
   description: '',
 }
 
@@ -198,6 +203,16 @@ export function validateAssignmentForm(values: AssignmentFormValues, { now, orig
   const weight = parseOptionalNumber(values.weight)
   if (weight !== undefined && (Number.isNaN(weight) || weight > 100)) errors.weight = 'Enter a percentage from 0 to 100.'
 
+  // Grade: both fields or neither (D-066)
+  const grade = parseOptionalNumber(values.grade)
+  const maxGrade = parseOptionalNumber(values.maxGrade)
+  if (maxGrade !== undefined && !(maxGrade > 0)) errors.maxGrade = 'Enter a number above 0.'
+  else if (grade !== undefined && maxGrade === undefined) errors.maxGrade = 'Enter what the grade is out of.'
+  if (Number.isNaN(grade)) errors.grade = 'Enter a number, 0 or more, e.g. 17.5.'
+  else if (grade === undefined && maxGrade !== undefined) errors.grade = 'Enter the grade, or clear “Out of” too.'
+  else if (grade !== undefined && maxGrade !== undefined && grade > maxGrade) errors.grade = 'The grade can’t be more than “Out of”.'
+  else if (isExam && grade !== undefined && !dateUnchanged) errors.grade = 'A moved exam isn’t over yet. Clear the grade, or keep the old date.'
+
   return errors
 }
 
@@ -235,11 +250,26 @@ export function toAssessmentInput(values: AssignmentFormValues): NewAssessmentIn
   return values.type === 'project' ? { kind: 'project', ...fields } : { kind: 'assignment', type: values.type as AssignmentType, ...fields }
 }
 
+/** Converts valid form values into the changes of an edit: the same fields, and the grade (null = none). */
+export function toAssessmentChanges(values: AssignmentFormValues): AssessmentChanges {
+  const grade = parseOptionalNumber(values.grade)
+  const maxGrade = parseOptionalNumber(values.maxGrade)
+  const entered: GradeInput | null = grade === undefined || maxGrade === undefined ? null : { grade, maxGrade }
+  return { ...toAssessmentInput(values), grade: entered }
+}
+
 /** The form values for editing an existing item. */
 export function valuesFromItem(item: AssessmentListItem): AssignmentFormValues {
   const { source } = item
   const number = (value: number) => (value > 0 ? String(value) : '')
-  const base = { ...EMPTY_FORM, title: source.record.title, courseId: source.record.courseId, weight: number(source.record.weight) }
+  const { record } = source
+  const base = {
+    ...EMPTY_FORM,
+    title: record.title,
+    courseId: record.courseId,
+    weight: number(record.weight),
+    ...(record.grade !== undefined && { grade: String(record.grade), maxGrade: String(record.maxGrade) }),
+  }
 
   if (source.kind === 'exam') {
     const start = new Date(source.record.date)

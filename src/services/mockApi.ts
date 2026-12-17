@@ -1,4 +1,4 @@
-import { studentItemProblem } from '@/lib/studentItems'
+import type { GradeInput, TaskStatus } from '@/types'
 
 /** Simulated network delay so the UI can show realistic loading states. */
 const MOCK_DELAY_MS = 200
@@ -32,18 +32,22 @@ export function courseIdSlug(courseId: string): string {
   return courseId.replace(/^course-/, '')
 }
 
+/** Finds a mock record by id, or returns an Error saying it isn't there. */
+export function findMockItem<T extends { id: string }>(items: T[], id: string, what: string): T | Error {
+  return items.find((candidate) => candidate.id === id) ?? new Error(`${what} ${id} not found`)
+}
+
 /**
- * Finds an item the student may edit or delete (D-030): it must exist, be added by the
- * student (not synced from Moodle) and not be graded. Returns the item, or an Error saying why not.
- * (A real backend will check the same rules.)
+ * Saves the grade part of an edit on a mock record (D-066): `undefined` leaves it as it is, a grade
+ * sets it (an assignment or project becomes "graded"), `null` clears it ("graded" → "submitted").
  */
-export function findStudentItem<T extends { id: string; source: 'moodle' | 'student' }>(
-  items: T[],
-  id: string,
-  what: string,
-  isGraded: (item: T) => boolean,
-): T | Error {
-  const item = items.find((candidate) => candidate.id === id)
-  if (!item) return new Error(`${what} ${id} not found`)
-  return studentItemProblem(item, what, isGraded) ?? item
+export function applyMockGrade(item: { grade?: number; maxGrade: number; status?: TaskStatus }, input: GradeInput | null | undefined) {
+  if (input) {
+    item.grade = input.grade
+    item.maxGrade = input.maxGrade
+    if (item.status) item.status = 'graded'
+  } else if (input === null) {
+    delete item.grade
+    if (item.status === 'graded') item.status = 'submitted'
+  }
 }

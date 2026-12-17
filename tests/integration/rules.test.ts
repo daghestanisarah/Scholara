@@ -1,17 +1,18 @@
 /**
- * The database's rules beyond ownership: D-030 (items from Moodle and graded work are read-only, except
- * the student's planning fields), the course-delete cascade (D-055), cleared links (D-056), session
+ * The database's rules beyond ownership: grades (D-066: the owner edits and deletes graded work, nobody
+ * else does, and a grade has to make sense), the course-delete cascade (D-055), cleared links (D-056), session
  * status from completion only (D-054) and conversation activity.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { toStudySession, type StudySessionRow } from '@/services/supabase/rows'
 import { NOW } from '../now'
-import { adminClient, createStudent, deleteStudents, psql, type TestStudent } from './support/stack'
+import { createStudent, deleteStudents, psql, type TestStudent } from './support/stack'
 
 const DAY = 86_400_000
 const at = (offsetMs: number) => new Date(NOW.getTime() + offsetMs).toISOString()
 
 let student: TestStudent
+let other: TestStudent
 
 async function insert(table: string, row: Record<string, unknown>, db = student.db): Promise<Record<string, unknown>> {
   const { data, error } = await db.from(table).insert(row).select().single()
@@ -19,93 +20,77 @@ async function insert(table: string, row: Record<string, unknown>, db = student.
   return data as Record<string, unknown>
 }
 
-/** A row the Moodle sync (or the university) would write: the service role, in the student's name. */
-const synced = (table: string, row: Record<string, unknown>) => insert(table, { ...row, user_id: student.id }, adminClient())
-
 beforeAll(async () => {
-  student = await createStudent('Rules')
+  ;[student, other] = await Promise.all([createStudent('Rules'), createStudent('Other')])
 })
 
 afterAll(async () => {
-  await deleteStudents(student)
+  await deleteStudents(student, other)
 })
 
-describe('D-030: items from Moodle', () => {
-  let course: Record<string, unknown>
-  let assignment: Record<string, unknown>
-  let project: Record<string, unknown>
-  let milestone: Record<string, unknown>
-  let exam: Record<string, unknown>
-  let material: Record<string, unknown>
+describe('graded work (D-066)', () => {
+  const GRADED = { grade: 17.5, max_grade: 20 }
+  let courseId: unknown
+
+  /** One graded row of each kind, as the student adds them. */
+  const gradedRows = async () => ({
+    assignments: await insert('assignments', { course_id: courseId, title: 'Homework', type: 'homework', due_date: at(-5 * DAY), status: 'graded', ...GRADED }),
+    projects: await insert('projects', { course_id: courseId, title: 'Project', due_date: at(-5 * DAY), status: 'graded', ...GRADED }),
+    exams: await insert('exams', { course_id: courseId, title: 'Quiz', type: 'quiz', starts_at: at(-3 * DAY), duration_minutes: 20, ...GRADED }),
+  })
 
   beforeAll(async () => {
-    course = await synced('courses', { code: 'MD100', title: 'From Moodle', moodle_course_id: 'mdl-1' })
-    assignment = await synced('assignments', { course_id: course.id, source: 'moodle', title: 'Synced lab', type: 'lab', due_date: at(3 * DAY) })
-    project = await synced('projects', { course_id: course.id, source: 'moodle', title: 'Synced project', due_date: at(20 * DAY) })
-    milestone = await synced('project_milestones', { project_id: project.id, title: 'Proposal', due_date: at(5 * DAY) })
-    exam = await synced('exams', { course_id: course.id, source: 'moodle', title: 'Midterm', type: 'midterm', starts_at: at(10 * DAY), duration_minutes: 90 })
-    material = await synced('materials', { course_id: course.id, source: 'moodle', kind: 'file', title: 'Slides', type: 'slides', file_name: 's.pdf', file_type: 'pdf', file_size_kb: 900 })
+    courseId = (await insert('courses', { code: 'GR100', title: 'Graded course' })).id
   })
 
-  const refused = async (promise: PromiseLike<{ error: { code?: string } | null }>) => expect((await promise).error?.code).toBe('42501')
-  const allowed = async (promise: PromiseLike<{ error: unknown }>) => expect((await promise).error).toBeNull()
-
-  it('lets the student change only a course’s colour (meetings stay editable), never delete it', async () => {
-    await allowed(student.db.from('courses').update({ color: 'rose' }).eq('id', course.id))
-    await refused(student.db.from('courses').update({ title: 'Renamed' }).eq('id', course.id))
-    await refused(student.db.from('courses').delete().eq('id', course.id))
-    await allowed(student.db.from('class_meetings').insert({ course_id: course.id, day: 'sunday', start_time: '09:00', end_time: '10:00', type: 'lab' }))
+  it('its owner edits it, its grade and its milestones, and deletes it', async () => {
+    const rows = await gradedRows()
+    const milestone = await insert('project_milestones', { project_id: rows.projects.id, title: 'Proposal', due_date: at(-9 * DAY) })
+    expect((await student.db.from('project_milestones').update({ completed: true }).eq('id', milestone.id).select('completed').single()).data).toEqual({ completed: true })
+    for (const [table, row] of Object.entries(rows)) {
+      const edited = await student.db.from(table).update({ title: 'Renamed', grade: 19 }).eq('id', row.id).select('title, grade').single()
+      expect(edited.data, table).toEqual({ title: 'Renamed', grade: 19 })
+      const deleted = await student.db.from(table).delete().eq('id', row.id).select('id')
+      expect(deleted.data, table).toEqual([{ id: row.id }])
+    }
   })
 
-  it('lets the student set an assignment’s or project’s status, nothing else', async () => {
-    await allowed(student.db.from('assignments').update({ status: 'submitted', submitted_at: NOW.toISOString() }).eq('id', assignment.id))
-    await refused(student.db.from('assignments').update({ title: 'Renamed' }).eq('id', assignment.id))
-    await refused(student.db.from('assignments').delete().eq('id', assignment.id))
-    await allowed(student.db.from('projects').update({ status: 'in_progress' }).eq('id', project.id))
-    await refused(student.db.from('projects').update({ due_date: at(30 * DAY) }).eq('id', project.id))
-    await refused(student.db.from('project_milestones').update({ completed: true }).eq('id', milestone.id))
-    await refused(student.db.from('project_milestones').insert({ project_id: project.id, title: 'Extra', due_date: at(6 * DAY) }))
+  it('another student can’t edit or delete it (RLS)', async () => {
+    for (const [table, row] of Object.entries(await gradedRows())) {
+      expect((await other.db.from(table).update({ title: 'Taken', grade: 1 }).eq('id', row.id).select('id')).data, table).toEqual([])
+      expect((await other.db.from(table).delete().eq('id', row.id).select('id')).data, table).toEqual([])
+      const kept = await student.db.from(table).select('title, grade').eq('id', row.id).single()
+      expect(kept.data, table).toEqual({ title: row.title, grade: 17.5 })
+    }
   })
 
-  it('lets the student set an exam’s coverage and a material’s study plan and estimate, nothing else', async () => {
-    await allowed(student.db.from('exams').update({ coverage_from_week: 1, coverage_to_week: 7 }).eq('id', exam.id))
-    await refused(student.db.from('exams').update({ location: 'Hall B' }).eq('id', exam.id))
-    await allowed(
-      student.db.from('materials')
-        .update({ study_plan: { addedAt: NOW.toISOString() }, estimate_override: { estimatedMinutes: 90, editedAt: NOW.toISOString() } })
-        .eq('id', material.id),
-    )
-    await refused(student.db.from('materials').update({ title: 'Renamed' }).eq('id', material.id))
-    await refused(student.db.from('materials').delete().eq('id', material.id))
+  it('refuses a grade above “out of”, a negative grade and “out of” 0', async () => {
+    for (const [table, row] of Object.entries(await gradedRows())) {
+      for (const change of [{ grade: 20.5 }, { grade: -1 }, { grade: 0, max_grade: 0 }]) {
+        const { error } = await student.db.from(table).update(change).eq('id', row.id)
+        expect(error?.code, `${table} ${JSON.stringify(change)}`).toBe('23514')
+      }
+    }
   })
 
-  it('refuses rows that claim to come from Moodle, and grades from the student', async () => {
-    await refused(student.db.from('courses').insert({ code: 'FAKE1', title: 'Fake', moodle_course_id: 'mdl-2' }))
-    await refused(student.db.from('assignments').insert({ course_id: course.id, source: 'moodle', title: 'Fake', type: 'lab', due_date: at(DAY) }))
-    await refused(student.db.from('assignments').update({ grade: 100 }).eq('id', assignment.id))
-    await refused(student.db.from('assignments').update({ status: 'graded' }).eq('id', assignment.id))
-  })
-})
-
-describe('D-030: graded work', () => {
-  it('can’t be changed or deleted by the student', async () => {
-    const course = await insert('courses', { code: 'GR100', title: 'Graded course' })
-    const graded = await synced('assignments', { course_id: course.id, title: 'Marked homework', type: 'homework', due_date: at(-5 * DAY), status: 'graded', grade: 91 })
-    expect((await student.db.from('assignments').update({ status: 'in_progress' }).eq('id', graded.id)).error?.code).toBe('42501')
-    expect((await student.db.from('assignments').delete().eq('id', graded.id)).error?.code).toBe('42501')
-    const exam = await synced('exams', { course_id: course.id, title: 'Quiz', type: 'quiz', starts_at: at(-3 * DAY), duration_minutes: 20, grade: 8, max_grade: 10 })
-    expect((await student.db.from('exams').update({ coverage_from_week: 2 }).eq('id', exam.id)).error).toBeNull()
-    expect((await student.db.from('exams').update({ title: 'Renamed' }).eq('id', exam.id)).error?.code).toBe('42501')
+  it('an assignment or project has a grade exactly when it is “graded”', async () => {
+    const { assignments, projects } = await gradedRows()
+    for (const [table, row] of Object.entries({ assignments, projects })) {
+      const change = async (values: Record<string, unknown>) => (await student.db.from(table).update(values).eq('id', row.id)).error?.code
+      expect(await change({ status: 'submitted' }), `${table}: a grade without “graded”`).toBe('23514')
+      expect(await change({ grade: null }), `${table}: “graded” without a grade`).toBe('23514')
+      expect(await change({ status: 'submitted', grade: null }), `${table}: cleared`).toBeUndefined()
+    }
   })
 })
 
 describe('deleting', () => {
-  it('a course the student added deletes everything in it, graded work included (D-055)', async () => {
+  it('a course deletes everything in it, graded work included (D-055)', async () => {
     const course = await insert('courses', { code: 'DEL100', title: 'To delete' })
     const id = course.id as string
     await insert('class_meetings', { course_id: id, day: 'monday', start_time: '08:00', end_time: '09:00', type: 'lecture' })
     const assignment = await insert('assignments', { course_id: id, title: 'Homework', type: 'homework', due_date: at(DAY) })
-    await synced('assignments', { course_id: id, title: 'Marked', type: 'quiz', due_date: at(-DAY), status: 'graded', grade: 5 })
+    await insert('assignments', { course_id: id, title: 'Marked', type: 'quiz', due_date: at(-DAY), status: 'graded', grade: 5 })
     const project = await insert('projects', { course_id: id, title: 'Project', due_date: at(9 * DAY) })
     await insert('project_milestones', { project_id: project.id, title: 'Draft', due_date: at(4 * DAY) })
     await insert('exams', { course_id: id, title: 'Final', type: 'final', starts_at: at(30 * DAY), duration_minutes: 120 })

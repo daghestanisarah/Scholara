@@ -16,13 +16,8 @@ export function courseSearchText(course: Course): string {
 
 // ── Course management (part 3, D-055, D-059) ─────────────────────────────
 
-/** A course synced from Moodle: only its colour, class times and weekly target can be changed here (D-030, D-064). */
-export function isMoodleCourse(course: Pick<Course, 'moodleCourseId'>): boolean {
-  return Boolean(course.moodleCourseId)
-}
-
 /** What a student types in for a course (Add course / Edit course). */
-export type CourseInput = Omit<Course, 'id' | 'moodleCourseId'> & {
+export type CourseInput = Omit<Course, 'id'> & {
   /** The weekly study target (D-064), saved in the course's StudyProgress. Absent = leave it as it is. */
   weeklyGoalHours?: number
 }
@@ -107,21 +102,6 @@ export function cleanCourseInput(input: CourseInput): CourseInput {
     ...(input.weeklyGoalHours === undefined ? {} : { weeklyGoalHours: input.weeklyGoalHours }),
   }
 }
-
-/** True when a Moodle course's input changes more than its colour, class times and weekly target (refused, D-030). */
-export function changesMoodleDetails(course: Course, input: CourseInput): boolean {
-  const clean = cleanCourseInput(input)
-  return (
-    clean.code !== course.code ||
-    clean.title !== course.title ||
-    clean.description !== course.description ||
-    clean.instructor !== course.instructor ||
-    clean.credits !== course.credits
-  )
-}
-
-export const MOODLE_COURSE_LOCKED = 'This course comes from Moodle: only its colour, class times and weekly target can be changed here.'
-export const MOODLE_COURSE_UNDELETABLE = 'This course comes from Moodle, so it can’t be deleted here.'
 
 /** What deleting a course takes with it (D-055), for the confirmation. */
 export interface CourseDeletionImpact {

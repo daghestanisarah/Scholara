@@ -129,7 +129,7 @@ export function rateDifficulty(input: { type: MaterialType; title: string; cours
 /**
  * How the length was found. `counted` = read from the file (PDF pages, PowerPoint slides);
  * `document_info` = the page count Word saved in the file; `words` = a note's words;
- * `file_size` = guessed from the file size; `metadata` = given with the material (Moodle mock).
+ * `file_size` = guessed from the file size; `metadata` = known from an earlier estimate (or written by hand for the demo materials).
  */
 export type LengthSource = 'counted' | 'document_info' | 'words' | 'file_size' | 'metadata'
 

@@ -8,7 +8,7 @@ import { isOverdue } from '@/lib/academics'
 import { calendarDaysBetween, formatShortDate, formatTime } from '@/lib/dates'
 import { ASSIGNMENT_TYPE_LABEL, EXAM_TYPE_LABEL } from '@/lib/labels'
 import { searchText } from '@/lib/search'
-import type { Assignment, Complexity, Course, Exam, ID, ISODateString, ItemSource, Project, RelatedItem, TaskStatus } from '@/types'
+import type { Assignment, Complexity, Course, Exam, ID, ISODateString, Project, RelatedItem, TaskStatus } from '@/types'
 
 // ── Categories ────────────────────────────────────────────────────────
 
@@ -82,8 +82,6 @@ export interface AssessmentListItem {
   status: AssessmentStatus
   /** Assignments and projects only; exams have no complexity in the data. */
   complexity?: Complexity
-  /** Added by the student in Scholara: can be edited and deleted (D-030). Moodle items can't. */
-  addedByStudent: boolean
 }
 
 /** Every assignment, project and exam as one list item shape. */
@@ -96,8 +94,7 @@ export function toAssessmentItems(
 ): AssessmentListItem[] {
   const courseById = new Map(courses.map((course) => [course.id, course]))
 
-  const base = (courseId: ID, date: ISODateString, source: ItemSource) => ({
-    addedByStudent: source === 'student',
+  const base = (courseId: ID, date: ISODateString) => ({
     courseId,
     course: courseById.get(courseId),
     date,
@@ -107,7 +104,7 @@ export function toAssessmentItems(
   return [
     ...assignments.map(
       (assignment): AssessmentListItem => ({
-        ...base(assignment.courseId, assignment.dueDate, assignment.source),
+        ...base(assignment.courseId, assignment.dueDate),
         key: `assignment:${assignment.id}`,
         ref: { type: 'assignment', id: assignment.id },
         source: { kind: 'assignment', record: assignment },
@@ -120,7 +117,7 @@ export function toAssessmentItems(
     ),
     ...projects.map(
       (project): AssessmentListItem => ({
-        ...base(project.courseId, project.dueDate, project.source),
+        ...base(project.courseId, project.dueDate),
         key: `project:${project.id}`,
         ref: { type: 'project', id: project.id },
         source: { kind: 'project', record: project },
@@ -133,7 +130,7 @@ export function toAssessmentItems(
     ),
     ...exams.map(
       (exam): AssessmentListItem => ({
-        ...base(exam.courseId, exam.date, exam.source),
+        ...base(exam.courseId, exam.date),
         key: `exam:${exam.id}`,
         ref: { type: 'exam', id: exam.id },
         source: { kind: 'exam', record: exam },

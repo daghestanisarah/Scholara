@@ -123,7 +123,6 @@ export const SETTINGS_ANCHOR = {
   study: 'settings-study',
   calendar: 'settings-calendar',
   notifications: 'settings-notifications',
-  moodle: 'settings-moodle',
 } as const
 
 /** Settings scrolled to (and focused on) one section or control. */

@@ -5,7 +5,7 @@ import { IS_SUPABASE } from './dataSource'
 import { mockResponse } from './mockApi'
 import { supabaseStudentService } from './supabase/studentService'
 
-/** Profile details the student enters in Settings (Moodle may fill them in later). */
+/** Profile details the student enters in Settings. */
 export interface StudentProfilePatch {
   firstName: string
   lastName: string

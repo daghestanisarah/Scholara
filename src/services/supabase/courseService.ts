@@ -1,15 +1,11 @@
 /**
  * Courses and their class times in Supabase (part 3, D-059). Saving goes through the database
- * function `save_course` (one step for the course, its class times and its weekly target); row-level security and the
- * D-030 guard apply to it as to every request. Deleting cascades in the database (D-055).
+ * function `save_course` (one step for the course, its class times and its weekly target); row-level security applies
+ * to it as to every request. Deleting cascades in the database (D-055).
  */
 import {
-  changesMoodleDetails,
   cleanCourseInput,
   courseInputProblem,
-  isMoodleCourse,
-  MOODLE_COURSE_LOCKED,
-  MOODLE_COURSE_UNDELETABLE,
   type CourseDeletionImpact,
 } from '@/lib/courses'
 import type { CourseService } from '@/services/courseService'
@@ -72,15 +68,13 @@ export const supabaseCourseService: CourseService = {
   async updateCourse(courseId, input) {
     const problem = courseInputProblem(input)
     if (problem) throw problem
-    const course = await requireCourse(courseId)
-    if (isMoodleCourse(course) && changesMoodleDetails(course, input)) throw new Error(MOODLE_COURSE_LOCKED)
+    await requireCourse(courseId)
     rowsOrThrow(await supabase().rpc('save_course', { ...courseToSaveArgs(cleanCourseInput(input)), p_id: courseId }))
     return requireCourse(courseId)
   },
 
   async deleteCourse(courseId) {
-    const course = await requireCourse(courseId)
-    if (isMoodleCourse(course)) throw new Error(MOODLE_COURSE_UNDELETABLE)
+    await requireCourse(courseId)
     const deleted = rowsOrThrow(await supabase().from('courses').delete().eq('id', courseId).select('id'))
     if (deleted.length !== 1) throw new Error(`Course ${courseId} could not be deleted`)
   },

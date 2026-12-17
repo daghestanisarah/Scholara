@@ -1,16 +1,14 @@
-import type { ItemSource, ID, ISODateString } from './common'
+import type { ID, ISODateString } from './common'
 
 export type ExamType = 'quiz' | 'midterm' | 'final'
 
 /**
  * Whether an exam is upcoming or finished is derived from `date`.
- * A finished exam may have a `grade`.
+ * A finished exam may have a `grade`, entered by the student.
  */
 export interface Exam {
   id: ID
   courseId: ID
-  /** Moodle item or added by the student (D-030). */
-  source: ItemSource
   title: string
   type: ExamType
   /** Start date-time of the exam. */

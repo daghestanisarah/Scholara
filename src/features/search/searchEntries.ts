@@ -6,7 +6,7 @@
 import { effectiveEstimate, formatEstimate } from '@/lib/materialEstimate'
 import { BookOpen, MessageSquare, Settings, type LucideIcon } from 'lucide-react'
 import { ACADEMIC_CATEGORY_ICON, ACADEMIC_CATEGORY_LABEL, eventDateText, eventTiming, teachingWeekOne } from '@/lib/academicCalendar'
-import { ADDED_BY_YOU_LABEL, pluralize } from '@/lib/academics'
+import { pluralize } from '@/lib/academics'
 import { ASSESSMENT_CATEGORY_ICON, assessmentSearchText, itemDateText, toAssessmentItems } from '@/lib/assessments'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
 import { courseSearchText } from '@/lib/courses'
@@ -125,7 +125,6 @@ export function buildSearchIndex(data: SearchData, now: Date): SearchIndex {
       ]
       if (item.status === 'overdue') meta.push({ text: 'Overdue', tone: 'danger' })
       if (item.status === 'completed') meta.push({ text: 'Completed' })
-      if (item.addedByStudent) meta.push({ text: ADDED_BY_YOU_LABEL })
       return {
         key: item.key,
         title: item.title,
@@ -293,7 +292,6 @@ const SETTINGS_KEYWORDS: Record<(typeof SETTINGS_SECTIONS)[number]['id'], string
   [SETTINGS_ANCHOR.calendar]: ['academic calendar', 'important dates', 'semester', 'replace', 'remove', 'upload', 'import'],
   [SETTINGS_ANCHOR.study]: ['study days', 'daily target', 'hours', 'session length', 'study times', 'goals'],
   [SETTINGS_ANCHOR.notifications]: ['reminders', 'alerts', 'email', 'lead days', 'deadlines'],
-  [SETTINGS_ANCHOR.moodle]: ['sync', 'connect', 'connection', 'lms', 'courses import'],
 }
 
 function pageEntry(key: keyof typeof NAV, item: NavItem): SearchEntry {

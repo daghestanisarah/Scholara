@@ -9,9 +9,6 @@ export type MaterialType = 'slides' | 'notes' | 'reading' | 'lab_sheet' | 'past_
  */
 export type MaterialFileType = 'pdf' | 'pptx' | 'docx'
 
-/** Where the material came from: synced from Moodle or added by the student (upload, link or note). */
-export type MaterialSource = 'moodle' | 'upload'
-
 /** Summary of a material (written by hand in mock data; produced by AI later). */
 export interface MaterialSummary {
   generatedAt: ISODateString
@@ -83,7 +80,6 @@ interface MaterialBase {
   /** Teaching week the material belongs to. Absent = not tied to a week (e.g. a student upload). */
   week?: number
   uploadedAt: ISODateString
-  source: MaterialSource
   /** Absent = no summary generated yet. */
   summary?: MaterialSummary
   /** Absent = not added to the Study Planner. */

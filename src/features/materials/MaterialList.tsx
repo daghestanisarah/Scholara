@@ -81,12 +81,6 @@ export function MaterialList({ materials, courseLookup, statusOf, estimates, onO
                       <span aria-hidden="true">·</span>
                       <span className="tabular-nums">Added {formatDate(material.uploadedAt)}</span>
                     </span>
-                    {material.source === 'moodle' && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span>From Moodle</span>
-                      </>
-                    )}
                     <PlannerBadge status={status} />
                   </span>
                 </span>

@@ -3,7 +3,7 @@ import { Badge } from '@/components/ui/Badge'
 import { Card, CardHeader } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { ComplexityMeter } from '@/components/ui/ComplexityMeter'
-import { ADDED_BY_YOU_LABEL, COUNTDOWN_TEXT_CLASS, countdownTone, pluralize } from '@/lib/academics'
+import { COUNTDOWN_TEXT_CLASS, countdownTone, pluralize } from '@/lib/academics'
 import { cn } from '@/lib/cn'
 import { formatDueIn, formatShortDate, formatTime } from '@/lib/dates'
 import type { AssessmentItem } from './courseDetailSelectors'
@@ -61,7 +61,6 @@ export function AssessmentsCard({ items, className }: { items: AssessmentItem[];
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {!item.overdue && <Badge tone={item.statusTone}>{item.statusLabel}</Badge>}
                     {item.complexity && <ComplexityMeter complexity={item.complexity} className="ml-1" />}
-                    {item.addedByStudent && <Badge>{ADDED_BY_YOU_LABEL}</Badge>}
                   </div>
                 </div>
               </li>

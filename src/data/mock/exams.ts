@@ -6,7 +6,6 @@ export const mockExams: Exam[] = [
   {
     id: 'exam-cs360-quiz2',
     courseId: 'course-cs360',
-    source: 'moodle',
     title: 'Quiz 2: Transport Layer',
     type: 'quiz',
     date: daysFromNow(-10, '10:00'),
@@ -20,7 +19,6 @@ export const mockExams: Exam[] = [
   {
     id: 'exam-cs315-mid',
     courseId: 'course-cs315',
-    source: 'moodle',
     title: 'Midterm Exam',
     type: 'midterm',
     date: daysFromNow(6, '10:00'),
@@ -33,7 +31,6 @@ export const mockExams: Exam[] = [
   {
     id: 'exam-cs301-mid',
     courseId: 'course-cs301',
-    source: 'moodle',
     title: 'Midterm Exam',
     type: 'midterm',
     date: daysFromNow(11, '09:00'),
@@ -46,7 +43,6 @@ export const mockExams: Exam[] = [
   {
     id: 'exam-math250-final',
     courseId: 'course-math250',
-    source: 'moodle',
     title: 'Final Exam',
     type: 'final',
     date: daysFromNow(24, '09:00'),
@@ -59,7 +55,6 @@ export const mockExams: Exam[] = [
   {
     id: 'exam-cs360-final',
     courseId: 'course-cs360',
-    source: 'moodle',
     title: 'Final Exam',
     type: 'final',
     date: daysFromNow(27, '13:00'),
@@ -72,7 +67,6 @@ export const mockExams: Exam[] = [
   {
     id: 'exam-cs340-final',
     courseId: 'course-cs340',
-    source: 'moodle',
     title: 'Final Exam',
     type: 'final',
     date: daysFromNow(29, '13:00'),

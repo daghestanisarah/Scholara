@@ -1,22 +1,24 @@
 /**
- * D-030: which items the student may edit or delete. Shared by the mock and the Supabase services,
- * so both refuse with the same words (the database refuses the same changes in supabase mode).
+ * Rules for the student's assignments, projects and exams. Shared by the mock and the Supabase
+ * services, so both refuse with the same words (the database checks the grade rules too, D-066).
  */
-import type { ItemSource } from '@/types'
+import type { GradeInput } from '@/types'
 
-/** Why an item can't be edited or deleted by the student, or null when it can. */
-export function studentItemProblem<T extends { source: ItemSource }>(
-  item: T,
-  what: string,
-  isGraded: (item: T) => boolean,
-): Error | null {
-  if (item.source === 'moodle') return new Error(`This ${what.toLowerCase()} comes from Moodle, so it can’t be edited or deleted here.`)
-  if (isGraded(item)) return new Error(`This ${what.toLowerCase()} has been graded, so it can’t be edited or deleted.`)
+/** The status of graded work follows its grade (D-066). */
+export const GRADED_STATUS_FOLLOWS_GRADE = 'Clear the grade to change the status.'
+
+/** Why a grade can't be saved, or null (also when there is none to save). */
+export function gradeProblem(input: GradeInput | null | undefined): Error | null {
+  if (!input) return null
+  if (!(input.maxGrade > 0)) return new Error('“Out of” must be more than 0')
+  if (!(input.grade >= 0 && input.grade <= input.maxGrade)) return new Error('A grade is from 0 to “Out of”')
   return null
 }
 
-/** Graded work keeps its status (D-030). */
-export const GRADED_WORK_LOCKED = 'Graded work cannot be changed'
+/** A grade as shown everywhere: "17.5 / 20 (88%)". */
+export function formatGrade(grade: number, maxGrade: number): string {
+  return `${grade} / ${maxGrade} (${Math.round((grade * 100) / maxGrade)}%)`
+}
 
 /** An exam's coverage (D-044): the last week must not be before the first. */
 export function coverageProblem(coverage: { fromWeek: number; toWeek?: number } | null): Error | null {
@@ -25,6 +27,3 @@ export function coverageProblem(coverage: { fromWeek: number; toWeek?: number } 
   }
   return null
 }
-
-/** Materials from Moodle keep their title, link and text; the estimate and study plan are the student's (D-030, D-041). */
-export const MOODLE_MATERIAL_LOCKED = 'Materials from Moodle can’t be changed here'

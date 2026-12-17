@@ -28,7 +28,7 @@ const slides = (count: number, title = 'Week 10: Heaps', courseCode = 'CS301'): 
 function material(analysis: Partial<MaterialAnalysis> | undefined, extra: Partial<CourseMaterial> = {}): CourseMaterial {
   return {
     id: 'm1', kind: 'file', courseId: 'c1', title: 'Material', type: 'slides', fileName: 'm.pdf', fileType: 'pdf',
-    fileSizeKb: 100, uploadedAt: ANALYZED, source: 'upload',
+    fileSizeKb: 100, uploadedAt: ANALYZED,
     ...(analysis && {
       analysis: {
         difficulty: 4, complexity: 'medium', estimatedMinutes: 120, reasons: [], confidence: 'medium',

@@ -1,6 +1,6 @@
 /**
  * Supabase mode, part 4 (D-060): the demo's assignments come from the database, and a new account's
- * own assignment and exam are saved there: they survive reloads, a status change and the search, and
+ * own assignment and exam are saved there: they survive reloads, a status change, a grade and the search, and
  * deleting the course takes what is left with it. Real time, like the other supabase-mode tests.
  */
 import { addDays, dateOnly } from '../dates'
@@ -17,7 +17,7 @@ test('the demo student’s work is read from the database', async ({ page }) => 
   await page.goto('/assignments')
   await page.getByRole('button', { name: /^Lab 6: Implementing a Min-Heap/ }).click()
   const details = page.getByRole('dialog', { name: 'Lab 6: Implementing a Min-Heap' })
-  await expect(details).toContainText('From Moodle. Only the status can be changed here.')
+  await expect(details.getByRole('button', { name: 'Edit' })).toBeVisible()
   await expect(details).toContainText('CS301')
 })
 
@@ -61,7 +61,7 @@ test('a new account adds an assignment and an exam; they are saved, found, compl
   await page.reload()
   await page.getByRole('button', { name: /^Lab 1: Loops/ }).click()
   const details = page.getByRole('dialog', { name: 'Lab 1: Loops' })
-  await expect(details).toContainText('Added by you')
+  await expect(details).toContainText('CS101')
   const statusSaved = rowSaved(page, 'assignments')
   await details.getByRole('group', { name: 'Status' }).getByRole('button', { name: 'Completed' }).click()
   await expect(details.getByRole('group', { name: 'Status' }).getByRole('button', { name: 'Completed' })).toHaveAttribute('aria-pressed', 'true')
@@ -69,7 +69,20 @@ test('a new account adds an assignment and an exam; they are saved, found, compl
   await page.keyboard.press('Escape')
   await page.reload()
   await page.getByRole('button', { name: /^Completed \d+$/ }).click()
-  await expect(page.getByRole('button', { name: /^Lab 1: Loops/ })).toBeVisible()
+
+  // A grade is saved too, and the status follows it (D-066)
+  await page.getByRole('button', { name: /^Lab 1: Loops/ }).click()
+  await details.getByRole('button', { name: 'Edit' }).click()
+  const edit = page.getByRole('dialog', { name: 'Edit assignment' })
+  await edit.getByRole('spinbutton', { name: 'Grade (optional)' }).fill('17.5')
+  await edit.getByRole('spinbutton', { name: 'Out of' }).fill('20')
+  await edit.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.getByText('Saved changes to “Lab 1: Loops”.')).toBeVisible()
+  await page.reload()
+  await page.getByRole('button', { name: /^Lab 1: Loops/ }).click()
+  await expect(details).toContainText('17.5 / 20 (88%)')
+  await expect(details).toContainText('Clear the grade to change the status.')
+  await page.keyboard.press('Escape')
 
   // The top-bar search finds both
   const search = page.getByRole('combobox', { name: 'Search' })

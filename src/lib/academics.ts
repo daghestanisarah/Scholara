@@ -74,6 +74,3 @@ export function pluralize(count: number, singular: string, plural = `${singular}
 export function linkedSessionsText(count: number): string {
   return `${pluralize(count, 'study session')} will stay in your planner without the link.`
 }
-
-/** Label for assignments, projects and exams the student added (D-030), shown as a neutral badge. */
-export const ADDED_BY_YOU_LABEL = 'Added by you'

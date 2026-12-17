@@ -10,7 +10,7 @@ const fixture = (name: string, type = 'application/octet-stream') =>
 
 const upload = (fileName: string, fileType: FileMaterial['fileType'], fileSizeKb = 1): FileMaterial => ({
   id: 'm1', kind: 'file', courseId: 'course-cs301', title: 'Week 5: Trees', type: 'slides', fileName, fileType, fileSizeKb,
-  uploadedAt: '2026-12-09T07:00:00.000Z', source: 'upload',
+  uploadedAt: '2026-12-09T07:00:00.000Z',
 })
 
 describe('analyzeMaterial (demo)', () => {
@@ -30,7 +30,7 @@ describe('analyzeMaterial (demo)', () => {
     expect(analysis).toMatchObject({ pages: 8, confidence: 'low' })
     expect(analysis.reasons[0]).toBe('About 8 pages, estimated from the file size')
   })
-  it('re-estimating without the file keeps the length and structure found before (Moodle)', async () => {
+  it('re-estimating without the file keeps the length and structure found before (demo materials)', async () => {
     const heaps = mockCourseMaterials.find((item) => item.id === 'mat-cs301-w10-slides')!
     const again = await analyzeMaterial(heaps, null, { courseCode: 'CS301' })
     expect(again).toMatchObject({ slides: 42, sections: 4, estimatedMinutes: heaps.analysis!.estimatedMinutes })

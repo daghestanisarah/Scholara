@@ -1,13 +1,13 @@
 import { mockExams } from '@/data/mock/exams'
-import { coverageProblem } from '@/lib/studentItems'
-import type { Exam, ExamCoverage, ExamType, ID, ISODateString } from '@/types'
+import { coverageProblem, gradeProblem } from '@/lib/studentItems'
+import type { Exam, ExamCoverage, ExamType, GradeInput, ID, ISODateString } from '@/types'
 import { announceWrites } from './dataChanges'
 import { IS_SUPABASE } from './dataSource'
-import { courseIdSlug, findStudentItem, mockResponse, nextMockId } from './mockApi'
+import { applyMockGrade, courseIdSlug, findMockItem, mockResponse, nextMockId } from './mockApi'
 import { unlinkSessionsFrom } from './studySessionService'
 import { supabaseExamService } from './supabase/examService'
 
-/** What the student fills in when adding or editing an exam themselves (D-030). */
+/** What the student fills in when adding or editing an exam themselves. */
 export interface NewExamInput {
   courseId: ID
   title: string
@@ -22,30 +22,32 @@ export interface NewExamInput {
   weight?: number
 }
 
-export type ExamChanges = NewExamInput
+/** What an edit can change, with the grade. */
+export type ExamChanges = NewExamInput & {
+  /** null clears the grade; absent = leave it (D-066). */
+  grade?: GradeInput | null
+}
 
 /** The exam functions; each data source implements all of them (D-053, part 4: D-060). */
 export interface ExamService {
   getExams(): Promise<Exam[]>
   getExamsByCourse(courseId: ID): Promise<Exam[]>
   /**
-   * Adds an exam the student created (e.g. a quiz announced in class), marked `source: 'student'`.
+   * Adds an exam the student created (e.g. a quiz announced in class).
    * Exams have no status, complexity or priority: whether they're done follows the date (D-021).
    * `maxGrade` is 100 and an empty weight is stored as 0 ("not set").
    */
   createExam(input: NewExamInput): Promise<Exam>
-  /** Changes the details of an exam the student added (D-030). Moodle and graded exams are refused. */
+  /** Changes the details and the grade, also of a graded exam (D-066). */
   updateExam(examId: ID, changes: ExamChanges): Promise<Exam>
   /**
-   * Sets the teaching weeks an exam covers (D-044); null = back to the default rule. Allowed for
-   * every exam (Moodle ones too): it is the student's own planning input, not exam data.
+   * Sets the teaching weeks an exam covers (D-044); null = back to the default rule. It is the
+   * student's own planning input, so it has its own function.
    */
   setExamCoverage(examId: ID, coverage: ExamCoverage | null): Promise<Exam>
-  /** Deletes an exam the student added (D-030). Its study sessions (e.g. exam prep) stay, unlinked. */
+  /** Deletes an exam. Its study sessions (e.g. exam prep) stay, unlinked. */
   deleteExam(examId: ID): Promise<void>
 }
-
-const isGraded = (exam: Exam) => exam.grade !== undefined
 
 /** Mock: changes the in-memory data, so writes last until the page is reloaded. */
 const mockExamService: ExamService = {
@@ -63,7 +65,6 @@ const mockExamService: ExamService = {
         `exam-${courseIdSlug(input.courseId)}`,
         mockExams.map((item) => item.id),
       ),
-      source: 'student',
       ...input,
       weight: input.weight ?? 0,
       maxGrade: 100,
@@ -73,15 +74,19 @@ const mockExamService: ExamService = {
   },
 
   updateExam(examId, changes) {
-    const exam = findStudentItem(mockExams, examId, 'Exam', isGraded)
+    const exam = findMockItem(mockExams, examId, 'Exam')
     if (exam instanceof Error) return Promise.reject(exam)
-    Object.assign(exam, changes, { weight: changes.weight ?? 0 })
+    const { grade, ...details } = changes
+    const problem = gradeProblem(grade)
+    if (problem) return Promise.reject(problem)
+    Object.assign(exam, details, { weight: changes.weight ?? 0 })
+    applyMockGrade(exam, grade)
     return mockResponse(exam)
   },
 
   setExamCoverage(examId, coverage) {
-    const exam = mockExams.find((item) => item.id === examId)
-    if (!exam) return Promise.reject(new Error(`Exam ${examId} not found`))
+    const exam = findMockItem(mockExams, examId, 'Exam')
+    if (exam instanceof Error) return Promise.reject(exam)
     const problem = coverageProblem(coverage)
     if (problem) return Promise.reject(problem)
     if (coverage) exam.coverage = { ...coverage }
@@ -90,7 +95,7 @@ const mockExamService: ExamService = {
   },
 
   deleteExam(examId) {
-    const exam = findStudentItem(mockExams, examId, 'Exam', isGraded)
+    const exam = findMockItem(mockExams, examId, 'Exam')
     if (exam instanceof Error) return Promise.reject(exam)
     mockExams.splice(mockExams.indexOf(exam), 1)
     unlinkSessionsFrom({ type: 'exam', id: examId })

@@ -6,7 +6,6 @@ export const mockProjects: Project[] = [
   {
     id: 'proj-cs340-1',
     courseId: 'course-cs340',
-    source: 'moodle',
     title: 'Team Project: Campus Event Booking App',
     description:
       'Design and build a web application that lets students discover and book campus events, following an agile process with two-week sprints.',
@@ -30,7 +29,6 @@ export const mockProjects: Project[] = [
   {
     id: 'proj-cs315-1',
     courseId: 'course-cs315',
-    source: 'moodle',
     title: 'Database Project: Clinic Management System',
     description:
       'Individually design, normalize and implement a PostgreSQL database for a small clinic (patients, doctors, appointments, prescriptions), with 15 reporting queries.',
@@ -52,7 +50,6 @@ export const mockProjects: Project[] = [
   {
     id: 'proj-cs360-1',
     courseId: 'course-cs360',
-    source: 'moodle',
     title: 'Network Design Project: Small Office Network',
     description:
       'In pairs, design and simulate a small-office network in Cisco Packet Tracer with VLANs, subnetting, DHCP and inter-VLAN routing.',

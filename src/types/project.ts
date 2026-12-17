@@ -1,4 +1,4 @@
-import type { ItemSource, Complexity, ID, ISODateString, Priority, TaskStatus } from './common'
+import type { Complexity, ID, ISODateString, Priority, TaskStatus } from './common'
 
 export interface ProjectMilestone {
   id: ID
@@ -14,8 +14,6 @@ export interface ProjectMilestone {
 export interface Project {
   id: ID
   courseId: ID
-  /** Moodle item or added by the student (D-030). */
-  source: ItemSource
   title: string
   description: string
   startDate: ISODateString
@@ -31,5 +29,6 @@ export interface Project {
   teamMembers: string[]
   milestones: ProjectMilestone[]
   maxGrade: number
+  /** Entered by the student. Present exactly when status is "graded" (D-066). */
   grade?: number
 }

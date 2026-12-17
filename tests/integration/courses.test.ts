@@ -1,13 +1,12 @@
 /**
  * Courses in Supabase (part 3, D-059): the Supabase course service, called as the app calls it
  * (the app's client, public key, signed in), must read like the mock and keep the same rules:
- * Moodle courses only change colour, class times and weekly target and can't be deleted (D-030), deleting a
- * student's course cascades (D-055), and `save_course` only ever reaches the caller's own rows.
+ * every course can be edited (D-066), deleting one cascades (D-055), and `save_course` only ever reaches the caller's own rows.
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { mockCourses } from '@/data/mock/courses'
 import { mockStudent } from '@/data/mock/student'
-import { MOODLE_COURSE_LOCKED, MOODLE_COURSE_UNDELETABLE, type CourseInput } from '@/lib/courses'
+import type { CourseInput } from '@/lib/courses'
 import { getCourseDeletionImpact as mockImpact } from '@/services/courseService'
 import { supabase } from '@/services/supabase/client'
 import { supabaseCourseService as courses } from '@/services/supabase/courseService'
@@ -68,26 +67,16 @@ describe('the demo student (seed)', () => {
     expect(await courses.getCourseDeletionImpact(cs301.id)).toEqual(await mockImpact('course-cs301'))
   })
 
-  it('a Moodle course takes a new colour, class times and weekly target, nothing else, and stays', async () => {
+  it('a demo course is the student’s to edit: details, class times and weekly target (D-066)', async () => {
     const cs301 = (await courses.getCourses()).find((course) => course.code === 'CS301')!
-    const { id, moodleCourseId: _moodle, ...details } = cs301
+    const { id, ...details } = cs301
     const studied = (await progress.getStudyProgressByCourse(id))!
     try {
-      const saved = await courses.updateCourse(id, { ...details, color: 'rose', meetings: details.meetings.slice(0, 1), weeklyGoalHours: 8 })
+      const changes = { title: 'Renamed', credits: 4, color: 'rose' as const, meetings: details.meetings.slice(0, 1) }
+      expect(await courses.updateCourse(id, { ...details, ...changes, weeklyGoalHours: 8 })).toEqual({ ...cs301, ...changes })
       expect(await progress.getStudyProgressByCourse(id)).toEqual({ ...studied, weeklyGoalHours: 8 }) // the rest stays
-      expect(saved).toMatchObject({ color: 'rose', meetings: details.meetings.slice(0, 1), moodleCourseId: cs301.moodleCourseId })
-      await expect(courses.updateCourse(id, { ...details, title: 'Renamed' })).rejects.toThrow(MOODLE_COURSE_LOCKED)
-      await expect(courses.deleteCourse(id)).rejects.toThrow(MOODLE_COURSE_UNDELETABLE)
-
-      // The database refuses the same, whatever the browser sends (D-030)
-      const renamed = await supabase().rpc('save_course', { ...courseToSaveArgs({ ...details, title: 'Renamed' }), p_id: id })
-      expect(renamed.error?.code).toBe('42501')
-      const deleted = await supabase().from('courses').delete().eq('id', id).select('id')
-      expect(deleted.error?.code).toBe('42501')
-      expect((await courses.getCourseById(id))?.title).toBe(cs301.title)
     } finally {
-      const { id: _id, moodleCourseId: _m, ...original } = cs301
-      await courses.updateCourse(id, { ...original, weeklyGoalHours: studied.weeklyGoalHours })
+      await courses.updateCourse(id, { ...details, weeklyGoalHours: studied.weeklyGoalHours })
     }
     expect(await courses.getCourseById(id)).toEqual(cs301)
   })

@@ -19,7 +19,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 /** Values of the demo student that must never reach a real account. */
-const DEMO_DATA = /Lina|Haddad|Northbridge|CS301|CS315|MATH250|moodle\.example\.edu|Fall 2026\b(?!”)/
+const DEMO_DATA = /Lina|Haddad|Northbridge|CS301|CS315|MATH250|Fall 2026\b(?!”)/
 /** What a missing value looks like when it slips into a text. */
 const BROKEN_TEXT = /undefined|\bnull\b|NaN|Infinity|Invalid Date|\bfor \.|Unknown course/
 
@@ -97,19 +97,7 @@ test('the bell, the search, the AI Assistant and Settings', async ({ page }) => 
   await expect(main.getByText(/^Demo response: no AI provider is connected yet/)).toBeVisible()
 
   await openAppPage(page, '/settings', 'Settings')
-  const moodle = section(page, 'Moodle connection')
-  await expect(moodle).toContainText('Not connected')
-  await expect(moodle).toContainText('Not set')
   await expect(section(page, 'Semester calendar')).toContainText('No calendar yet.')
-  // The Moodle demo counts this student's own courses: none came from Moodle
-  await moodle.getByRole('button', { name: 'Connect Moodle' }).click()
-  const connect = page.getByRole('dialog', { name: 'Connect Moodle' })
-  await connect.getByLabel('Moodle site address').fill('moodle.university.edu')
-  await connect.getByLabel('Moodle username').fill('nour')
-  await connect.getByRole('button', { name: 'Connect', exact: true }).click()
-  await expect(moodle).toContainText('Never · 0 courses')
-  await moodle.getByRole('button', { name: 'Sync now' }).click()
-  await expect(moodle).toContainText('Just now · 0 courses')
 })
 
 test('importing a semester calendar: the dates and the current week are still there after a reload', async ({ page }) => {

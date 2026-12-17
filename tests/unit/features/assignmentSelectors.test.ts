@@ -11,7 +11,6 @@ function item(key: string, daysRemaining: number, status: AssessmentStatus = 'no
   return {
     key, ref: { type: 'assignment', id: key }, source: { kind: 'assignment', record: assignment({ id: key, dueDate: DUE }) },
     category: 'assignment', typeLabel: 'Lab', title: key, courseId: 'c1', course: undefined, date: DUE, daysRemaining, status,
-    addedByStudent: false,
   }
 }
 

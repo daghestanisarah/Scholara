@@ -31,7 +31,7 @@ const PREFS: StudyPreferences = { dailyStudyHours: 3, preferredStudyTimes: ['eve
 function material(id: string, week: number | undefined, minutes: number, extra: Partial<CourseMaterial> = {}): CourseMaterial {
   return {
     id, kind: 'file', courseId: 'c1', title: `Material ${id}`, type: 'slides', fileName: `${id}.pdf`, fileType: 'pdf',
-    fileSizeKb: 100, uploadedAt: at(2026, 10, 1), source: 'moodle', ...(week !== undefined && { week }),
+    fileSizeKb: 100, uploadedAt: at(2026, 10, 1), ...(week !== undefined && { week }),
     analysis: {
       difficulty: 5, complexity: 'medium', estimatedMinutes: minutes, reasons: [], confidence: 'medium',
       analyzedAt: at(2026, 10, 1), demo: true,

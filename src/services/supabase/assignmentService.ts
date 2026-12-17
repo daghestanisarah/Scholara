@@ -1,16 +1,14 @@
 /**
- * Assignments in Supabase (part 4, D-060). Row-level security keeps them to the student's own, and
- * the D-030 trigger refuses changes to Moodle and graded work whatever the browser sends; the checks
- * here only give the same messages as the mock. A deleted assignment's sessions are unlinked by the
+ * Assignments in Supabase (part 4, D-060). Row-level security keeps them to the student's own,
+ * and the table checks the grade rules whatever the browser sends (D-066); the checks here only give
+ * the same messages as the mock. A deleted assignment's sessions are unlinked by the
  * database (`on delete set null`, D-056).
  */
-import { GRADED_WORK_LOCKED, studentItemProblem } from '@/lib/studentItems'
+import { GRADED_STATUS_FOLLOWS_GRADE, gradeProblem } from '@/lib/studentItems'
 import type { AssignmentService } from '@/services/assignmentService'
 import type { Assignment, ID } from '@/types'
 import { isUuid, rowsOrThrow, supabase } from './client'
-import { assignmentInputToRow, toAssignment } from './rows'
-
-const isGraded = (assignment: Assignment) => assignment.status === 'graded'
+import { assignmentInputToRow, taskGradeToRow, toAssignment } from './rows'
 
 async function requireAssignment(assignmentId: ID): Promise<Assignment> {
   if (isUuid(assignmentId)) {
@@ -19,14 +17,6 @@ async function requireAssignment(assignmentId: ID): Promise<Assignment> {
     if (data) return toAssignment(data)
   }
   throw new Error(`Assignment ${assignmentId} not found`)
-}
-
-/** An assignment the student may edit or delete (D-030), or the mock's error saying why not. */
-async function requireStudentAssignment(assignmentId: ID): Promise<Assignment> {
-  const assignment = await requireAssignment(assignmentId)
-  const problem = studentItemProblem(assignment, 'Assignment', isGraded)
-  if (problem) throw problem
-  return assignment
 }
 
 export const supabaseAssignmentService: AssignmentService = {
@@ -49,21 +39,23 @@ export const supabaseAssignmentService: AssignmentService = {
   },
 
   async updateAssignment(assignmentId, changes) {
-    await requireStudentAssignment(assignmentId)
+    const problem = gradeProblem(changes.grade)
+    if (problem) throw problem
+    const assignment = await requireAssignment(assignmentId)
     const row = rowsOrThrow(
-      await supabase().from('assignments').update(assignmentInputToRow(changes)).eq('id', assignmentId).select('*').single(),
+      await supabase().from('assignments').update({ ...assignmentInputToRow(changes), ...taskGradeToRow(changes.grade, assignment.status) }).eq('id', assignmentId).select('*').single(),
     )
     return toAssignment(row)
   },
 
   async deleteAssignment(assignmentId) {
-    await requireStudentAssignment(assignmentId)
+    await requireAssignment(assignmentId)
     rowsOrThrow(await supabase().from('assignments').delete().eq('id', assignmentId).select('id').single())
   },
 
   async updateAssignmentStatus(assignmentId, status) {
     const assignment = await requireAssignment(assignmentId)
-    if (isGraded(assignment)) throw new Error(GRADED_WORK_LOCKED)
+    if (assignment.status === 'graded') throw new Error(GRADED_STATUS_FOLLOWS_GRADE)
     const submittedAt = status === 'submitted' ? new Date().toISOString() : null
     const row = rowsOrThrow(
       await supabase()

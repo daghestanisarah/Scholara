@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { Check, Info, Plus, Trash2 } from 'lucide-react'
+import { Check, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
@@ -7,7 +7,7 @@ import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
 import { cn } from '@/lib/cn'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
-import { COURSE_COLORS, COURSE_LIMITS, isMoodleCourse, MOODLE_COURSE_LOCKED, WEEKLY_GOAL, type CourseInput } from '@/lib/courses'
+import { COURSE_COLORS, COURSE_LIMITS, WEEKLY_GOAL, type CourseInput } from '@/lib/courses'
 import { WEEKDAY_LABEL, WEEKDAYS } from '@/lib/studyTimes'
 import { CLASS_TYPE_LABEL } from '@/lib/timetable'
 import type { ClassMeetingType, Course, Weekday } from '@/types'
@@ -44,8 +44,7 @@ interface CourseFormModalProps {
 
 /**
  * Add course / Edit course (D-059): code, title, instructor, credits, weekly study target
- * (D-064), colour, description and the weekly class times. A Moodle course only lets the colour, class
- * times and target change (D-030).
+ * (D-064), colour, description and the weekly class times.
  * Remount with `key` to start from fresh values.
  */
 export function CourseFormModal({ open, onClose, courses, course, weeklyGoalHours, focusWeeklyGoal = false, onSubmit }: CourseFormModalProps) {
@@ -56,7 +55,6 @@ export function CourseFormModal({ open, onClose, courses, course, weeklyGoalHour
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [focusRequest, setFocusRequest] = useState(0)
-  const locked = course ? isMoodleCourse(course) : false
 
   const otherCodes = courses.filter((other) => other.id !== course?.id).map((other) => other.code)
   const errors = showErrors ? validateCourse(values, otherCodes) : { fields: {}, meetings: {} }
@@ -94,8 +92,8 @@ export function CourseFormModal({ open, onClose, courses, course, weeklyGoalHour
     setSaveError(null)
     try {
       await onSubmit(toCourseInput(values))
-    } catch (caught) {
-      setSaveError(caught instanceof Error && caught.message === MOODLE_COURSE_LOCKED ? caught.message : 'This course could not be saved. Please try again.')
+    } catch {
+      setSaveError('This course could not be saved. Please try again.')
       setSaving(false)
     }
   }
@@ -106,7 +104,6 @@ export function CourseFormModal({ open, onClose, courses, course, weeklyGoalHour
       value={values[field]}
       onChange={(event) => set(field, event.target.value)}
       error={errors.fields[field]}
-      disabled={locked}
       maxLength={extra.maxLength}
       placeholder={extra.placeholder}
       data-autofocus={extra.autoFocus || undefined}
@@ -132,15 +129,8 @@ export function CourseFormModal({ open, onClose, courses, course, weeklyGoalHour
       }
     >
       <form id={formId} ref={formRef} noValidate onSubmit={handleSubmit} className="space-y-5">
-        {locked && (
-          <p className="flex items-start gap-2 rounded-control bg-primary-50 px-3 py-2 text-xs text-primary-700">
-            <Info aria-hidden="true" className="mt-px size-3.5 shrink-0" />
-            From Moodle. Only the colour, class times and weekly target can be changed here.
-          </p>
-        )}
-
         <div className="grid gap-4 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)]">
-          {text('code', 'Course code', { maxLength: COURSE_LIMITS.code, placeholder: 'e.g. CS301', autoFocus: !locked && !focusWeeklyGoal })}
+          {text('code', 'Course code', { maxLength: COURSE_LIMITS.code, placeholder: 'e.g. CS301', autoFocus: !focusWeeklyGoal })}
           {text('title', 'Title', { maxLength: COURSE_LIMITS.title, placeholder: 'e.g. Data Structures and Algorithms' })}
         </div>
         <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,10rem)]">
@@ -155,10 +145,8 @@ export function CourseFormModal({ open, onClose, courses, course, weeklyGoalHour
             value={values.credits}
             onChange={(event) => setValues((current) => withCredits(current, event.target.value))}
             error={errors.fields.credits}
-            disabled={locked}
           />
         </div>
-        {/* The student's own planning, so also editable for a Moodle course */}
         <Input
           label="Weekly study target (hours)"
           type="number"
@@ -195,7 +183,6 @@ export function CourseFormModal({ open, onClose, courses, course, weeklyGoalHour
                     checked={checked}
                     onChange={() => set('color', value)}
                     className="sr-only"
-                    data-autofocus={locked && checked && !focusWeeklyGoal ? true : undefined}
                   />
                   <span aria-hidden="true" className={cn('flex size-7 items-center justify-center rounded-full', COURSE_ACCENT[value].line)}>
                     {checked && <Check className="size-4 text-surface" />}
@@ -213,7 +200,6 @@ export function CourseFormModal({ open, onClose, courses, course, weeklyGoalHour
           value={values.description}
           onChange={(event) => set('description', event.target.value)}
           error={errors.fields.description}
-          disabled={locked}
           maxLength={COURSE_LIMITS.description}
         />
 

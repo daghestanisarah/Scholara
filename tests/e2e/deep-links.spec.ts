@@ -49,7 +49,7 @@ test.describe('Assignments ?item=', () => {
     await dialog(page).getByRole('button', { name: 'Close' }).first().click()
     await expect(page).toHaveURL(/\/assignments$/)
 
-    await openFromBell(page, 'Grade posted')
+    await openFromBell(page, 'Grade added')
     await expect(page).toHaveURL(/\?item=asg-cs360-3$/)
     await expect(dialog(page)).toContainText('Routing Algorithms')
     await page.goBack()
@@ -173,7 +173,7 @@ test.describe('Settings anchors', () => {
     ['settings-profile', 'Profile'],
     ['settings-notifications', 'Notifications'],
     ['settings-calendar', 'Semester calendar'],
-    ['settings-moodle', 'Moodle'],
+    ['settings-study', 'Study preferences'],
   ] as const) {
     test(`#${anchor} scrolls to ${heading}`, async ({ page }) => {
       await openPage(page, `/settings#${anchor}`)

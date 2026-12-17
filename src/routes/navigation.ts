@@ -39,7 +39,7 @@ export const NAV = {
     label: 'My Courses',
     path: ROUTES.COURSES,
     icon: BookOpen,
-    description: 'All your enrolled courses, synced from Moodle, with progress and grades.',
+    description: 'All your courses, with progress and grades.',
     section: 'workspace',
   },
   planner: {
@@ -81,7 +81,7 @@ export const NAV = {
     label: 'Settings',
     path: ROUTES.SETTINGS,
     icon: Settings,
-    description: 'Your profile, study preferences, notifications and Moodle connection.',
+    description: 'Your profile, study preferences, semester calendar and notifications.',
     section: 'account',
   },
 } as const satisfies Record<string, NavItem>

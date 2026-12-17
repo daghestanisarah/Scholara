@@ -1,6 +1,6 @@
 import { Badge } from '@/components/ui/Badge'
 import { ComplexityMeter } from '@/components/ui/ComplexityMeter'
-import { ADDED_BY_YOU_LABEL, COUNTDOWN_TEXT_CLASS, countdownTone } from '@/lib/academics'
+import { COUNTDOWN_TEXT_CLASS, countdownTone } from '@/lib/academics'
 import { cn } from '@/lib/cn'
 import { CourseLabel } from '@/components/course/CourseLabel'
 import { ASSESSMENT_STATUS_BADGE, itemDateText, type AssessmentListItem } from '@/lib/assessments'
@@ -70,7 +70,6 @@ export function AssignmentList({ items, onSelect }: AssignmentListProps) {
                     {/* Overdue is already said by the red countdown above: one signal per fact (D-032) */}
                     {item.status !== 'overdue' && <Badge tone={status.tone}>{status.label}</Badge>}
                     {item.complexity && <ComplexityMeter complexity={item.complexity} className="ml-1" />}
-                    {item.addedByStudent && <Badge>{ADDED_BY_YOU_LABEL}</Badge>}
                   </div>
                 </div>
               </button>

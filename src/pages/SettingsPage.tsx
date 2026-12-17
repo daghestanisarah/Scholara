@@ -9,8 +9,6 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { Toast } from '@/components/ui/Toast'
 import { AppearanceSection } from '@/features/settings/AppearanceSection'
 import { CalendarSection } from '@/features/settings/CalendarSection'
-import { ConnectMoodleModal } from '@/features/settings/ConnectMoodleModal'
-import { MoodleSection } from '@/features/settings/MoodleSection'
 import { NotificationsSection } from '@/features/settings/NotificationsSection'
 import { ProfileSection } from '@/features/settings/ProfileSection'
 import { SettingsNav } from '@/features/settings/SettingsNav'
@@ -29,12 +27,12 @@ import { isAuthFailure } from '@/services/authErrors'
 import type { NotificationSettingsPatch } from '@/services/notificationSettingsService'
 
 /**
- * Settings: profile, appearance, study preferences, the semester calendar, notifications and the (demo) Moodle connection.
+ * Settings: profile, appearance, study preferences, the semester calendar and notifications.
  * Save rule (D-026): switches and single-choice controls apply at once with a "Saved" toast;
  * Profile and Study preferences save with "Save changes" (Cancel restores the saved values).
  */
 export default function SettingsPage() {
-  const { data, error: settingsError, retry: retrySettings, saveProfile, savePreferences, saveAvatar, removeAvatar, syncNow, connect, disconnect, removeCalendar } =
+  const { data, error: settingsError, retry: retrySettings, saveProfile, savePreferences, saveAvatar, removeAvatar, removeCalendar } =
     useSettingsData()
   // Notification settings come from the shared store, so a switch here updates the bell and the Overview at once
   const { settings: notificationSettings, error: notificationsError } = useNotificationStore()
@@ -49,9 +47,7 @@ export default function SettingsPage() {
   const { toast, showToast, dismissToast } = useToast()
   const [profileDirty, setProfileDirty] = useState(false)
   const [studyDirty, setStudyDirty] = useState(false)
-  const [syncing, setSyncing] = useState(false)
-  const [dialog, setDialog] = useState<'connect' | 'disconnect' | 'removeCalendar' | null>(null)
-  const [connectKey, setConnectKey] = useState(0)
+  const [dialog, setDialog] = useState<'removeCalendar' | null>(null)
   const dirty = profileDirty || studyDirty
 
   // Warn before leaving the page (in-app links) or the site (reload, close) with unsaved changes
@@ -69,7 +65,7 @@ export default function SettingsPage() {
     focusTarget.focus({ preventScroll: true })
   }, [ready, location.hash, location.key])
 
-  const header = <PageHeader title={NAV.settings.label} description="Your profile, study preferences, semester calendar, notifications and Moodle connection." />
+  const header = <PageHeader title={NAV.settings.label} description="Your profile, study preferences, semester calendar and notifications." />
 
   if (error) {
     return (
@@ -178,62 +174,8 @@ export default function SettingsPage() {
           <CalendarSection calendar={data.calendar} semester={data.student.semester} now={now} onRemove={() => setDialog('removeCalendar')} />
 
           <NotificationsSection settings={notificationSettings} now={now} onChange={handleNotifications} />
-
-          <MoodleSection
-            moodle={data.moodle}
-            now={now}
-            syncing={syncing}
-            onSync={async () => {
-              setSyncing(true)
-              try {
-                await syncNow()
-                saved('Sync finished. Demo: no data was downloaded.')
-              } catch {
-                failed('Moodle could not be synced. Please try again.')
-              } finally {
-                setSyncing(false)
-              }
-            }}
-            onDisconnect={() => setDialog('disconnect')}
-            onConnect={() => {
-              setConnectKey((key) => key + 1)
-              setDialog('connect')
-            }}
-          />
         </div>
       </div>
-
-      <ConnectMoodleModal
-        key={connectKey}
-        open={dialog === 'connect'}
-        defaultSiteUrl={data.moodle.siteUrl}
-        onClose={() => setDialog(null)}
-        onSubmit={async (input) => {
-          await connect(input)
-          setDialog(null)
-          saved('Moodle connected (demo).')
-        }}
-      />
-
-      <ConfirmModal
-        open={dialog === 'disconnect'}
-        title="Disconnect Moodle?"
-        confirmLabel="Disconnect"
-        confirmVariant="danger"
-        onCancel={() => setDialog(null)}
-        onConfirm={async () => {
-          try {
-            await disconnect()
-            saved('Moodle disconnected.')
-          } catch {
-            failed('Moodle could not be disconnected. Please try again.')
-          }
-          setDialog(null)
-        }}
-      >
-        <p>Scholara will stop syncing your courses, assignments and materials from Moodle.</p>
-        <p>Everything already in Scholara stays, including your own notes and uploads. You can connect again at any time.</p>
-      </ConfirmModal>
 
       <ConfirmModal
         open={dialog === 'removeCalendar'}

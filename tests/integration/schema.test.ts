@@ -60,3 +60,29 @@ it('checks every policy against auth.uid()', () => {
       and coalesce(qual, '') not like '%auth.uid()%' and coalesce(with_check, '') not like '%auth.uid()%'`)
   expect(loose).toBeNull()
 })
+
+it('has no trace of an LMS connection: no column, domain, constraint, function, trigger, policy or comment (D-066)', () => {
+  const traces = psqlJson<string[] | null>(`
+    with names(kind, text) as (
+      select 'table or column', c.relname || '.' || a.attname from pg_attribute a join pg_class c on c.oid = a.attrelid
+        join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('public', 'private') and not a.attisdropped
+      union all select 'type', t.typname from pg_type t join pg_namespace n on n.oid = t.typnamespace where n.nspname in ('public', 'private')
+      union all select 'constraint', k.conname || ' ' || pg_get_constraintdef(k.oid) from pg_constraint k
+        join pg_namespace n on n.oid = k.connamespace where n.nspname in ('public', 'private')
+      union all select 'index', i.indexdef from pg_indexes i where i.schemaname in ('public', 'private')
+      union all select 'function', p.proname || ' ' || p.prosrc from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public', 'private')
+      union all select 'trigger', pg_get_triggerdef(t.oid) from pg_trigger t join pg_class c on c.oid = t.tgrelid
+        join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('public', 'private')
+      union all select 'policy', concat_ws(' ', policyname, qual, with_check) from pg_policies where schemaname in ('public', 'private')
+      union all select 'comment', description from pg_description
+    )
+    select json_agg(kind || ': ' || left(text, 120)) from names
+    where text ~* 'moodle|item_source|guard_synced_item|guard_milestone'`)
+  expect(traces).toBeNull()
+})
+
+it('keeps where an item came from only for calendar dates and chat replies', () => {
+  const withSource = psqlJson<string[]>(`
+    select json_agg(table_name order by table_name) from information_schema.columns where table_schema = 'public' and column_name = 'source'`)
+  expect(withSource).toEqual(['academic_events', 'messages'])
+})

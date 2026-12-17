@@ -195,7 +195,7 @@ test('materials: a link, a note and the estimate edit survive a reload; an uploa
   await row('Week 12: Induction').getByRole('button', { name: /^Week 12: Induction/ }).click()
   await expect(estimate).toContainText('Edited by you')
   await expect(estimate).toContainText('12 pages')
-  // The file itself isn't stored yet (backend step 2): a calm note, no Open or Download
+  // The file itself isn't stored yet (backend step 3): a calm note, no Open or Download
   await expect(details).toContainText('File not stored yet. Upload again to open it.')
   await expect(details.getByRole('link', { name: /^(Open|Download)/ })).toHaveCount(0)
 })

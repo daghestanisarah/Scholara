@@ -1,15 +1,12 @@
 /**
- * Exams in Supabase (part 4, D-060). The coverage (D-044) is two columns the student may set on any
- * exam, Moodle ones too (the D-030 trigger allows exactly those). Row-level security and the trigger
- * guard every change; the checks here only give the mock's messages.
+ * Exams in Supabase (part 4, D-060). The coverage (D-044) is two columns. Row-level security and
+ * the table's grade rules (D-066) guard every change; the checks here only give the mock's messages.
  */
-import { coverageProblem, studentItemProblem } from '@/lib/studentItems'
+import { coverageProblem, gradeProblem } from '@/lib/studentItems'
 import type { ExamService } from '@/services/examService'
 import type { Exam, ID } from '@/types'
 import { isUuid, rowsOrThrow, supabase } from './client'
-import { examInputToRow, toExam } from './rows'
-
-const isGraded = (exam: Exam) => exam.grade !== undefined
+import { examInputToRow, gradeToRow, toExam } from './rows'
 
 async function requireExam(examId: ID): Promise<Exam> {
   if (isUuid(examId)) {
@@ -18,13 +15,6 @@ async function requireExam(examId: ID): Promise<Exam> {
     if (data) return toExam(data)
   }
   throw new Error(`Exam ${examId} not found`)
-}
-
-async function requireStudentExam(examId: ID): Promise<Exam> {
-  const exam = await requireExam(examId)
-  const problem = studentItemProblem(exam, 'Exam', isGraded)
-  if (problem) throw problem
-  return exam
 }
 
 export const supabaseExamService: ExamService = {
@@ -44,8 +34,10 @@ export const supabaseExamService: ExamService = {
   },
 
   async updateExam(examId, changes) {
-    await requireStudentExam(examId)
-    return toExam(rowsOrThrow(await supabase().from('exams').update(examInputToRow(changes)).eq('id', examId).select('*').single()))
+    const problem = gradeProblem(changes.grade)
+    if (problem) throw problem
+    await requireExam(examId)
+    return toExam(rowsOrThrow(await supabase().from('exams').update({ ...examInputToRow(changes), ...gradeToRow(changes.grade) }).eq('id', examId).select('*').single()))
   },
 
   async setExamCoverage(examId, coverage) {
@@ -57,7 +49,7 @@ export const supabaseExamService: ExamService = {
   },
 
   async deleteExam(examId) {
-    await requireStudentExam(examId)
+    await requireExam(examId)
     rowsOrThrow(await supabase().from('exams').delete().eq('id', examId).select('id').single())
   },
 }

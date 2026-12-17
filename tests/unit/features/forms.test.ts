@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { validateNewPassword, validateResetEmail, validateSignIn, validateSignUp, type SignUpValues } from '@/features/auth/authForm'
 import { newSessionValues, sessionToValues, startRepeating, validateSessionForm, valuesToRule, valuesToTimes, withDate, type SessionFormValues } from '@/features/planner/sessionForm'
 import {
-  courseHoursNote, normalizeSiteUrl, samePreferences, sameProfile, toPreferences, validateConnectMoodle, validatePreferences, validateProfile,
+  courseHoursNote, samePreferences, sameProfile, toPreferences, validatePreferences, validateProfile,
   type PreferencesValues, type ProfileValues,
 } from '@/features/settings/settingsForm'
 import { EMAIL_PATTERN, normalizeUrl } from '@/lib/validation'
@@ -12,8 +12,8 @@ import { at, session } from '../factories'
 describe('normalizeUrl / EMAIL_PATTERN', () => {
   it.each([
     ['example.com/page', 'https://example.com/page'],
-    ['  http://moodle.uni.edu  ', 'http://moodle.uni.edu/'],
-    ['https://Moodle.Uni.edu/course?id=1', 'https://moodle.uni.edu/course?id=1'],
+    ['  http://portal.uni.edu  ', 'http://portal.uni.edu/'],
+    ['https://Portal.Uni.edu/course?id=1', 'https://portal.uni.edu/course?id=1'],
   ])('accepts %j', (input, expected) => expect(normalizeUrl(input)).toBe(expected))
   it.each([[''], ['notes'], ['two words.com'], ['ftp://files.uni.edu'], ['javascript:alert(1)'], ['.uni.edu'], ['uni.']])(
     'rejects %j',
@@ -172,21 +172,7 @@ describe('Settings forms', () => {
     expect(samePreferences({ ...preferences, dailyStudyHours: '3' }, { ...preferences, dailyStudyHours: '3.0' })).toBe(true)
     expect(samePreferences(preferences, { ...preferences, studyDays: ['monday', 'friday'] })).toBe(true)
     expect(samePreferences(preferences, { ...preferences, dailyStudyHours: '' })).toBe(false)
-  })
-  it('validates the Moodle connection', () => {
-    expect(validateConnectMoodle({ siteUrl: 'moodle.uni.edu', username: 'lina.h' })).toEqual({})
-    expect(validateConnectMoodle({ siteUrl: '', username: '' })).toEqual({
-      siteUrl: 'Enter your university’s Moodle address.',
-      username: 'Enter your Moodle username.',
-    })
-    expect(validateConnectMoodle({ siteUrl: 'moodle', username: 'lina h' })).toEqual({
-      siteUrl: 'Enter a web address, e.g. moodle.university.edu.',
-      username: 'A username can’t contain spaces.',
-    })
-    expect(normalizeSiteUrl('https://moodle.example.edu/')).toBe('https://moodle.example.edu')
-    expect(normalizeSiteUrl('moodle.example.edu')).toBe('https://moodle.example.edu')
-  })
-})
+  })})
 
 describe('sign-in, sign-up and reset forms', () => {
   it('sign-in only checks presence and email format', () => {

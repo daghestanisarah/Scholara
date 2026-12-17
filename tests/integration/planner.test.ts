@@ -105,13 +105,11 @@ describe('the demo student (seeded at NOW) reads like the mock at NOW', () => {
     await expect(sessions.deleteStudySession('ss-01')).rejects.toThrow('Study session ss-01 not found')
   })
 
-  it('Moodle materials: the estimate and the study plan are the student’s, the details are not (D-030)', async () => {
-    const moodle = mock.materials.find((item) => item.source === 'moodle')!
-    const id = seedId(moodle.id)
-    await expect(materials.updateMaterial(id, { title: 'Mine' })).rejects.toThrow('Materials from Moodle can’t be changed here')
-    await expect(materials.deleteMaterial(id)).rejects.toThrow('Materials from Moodle can’t be changed here')
-    const direct = await supabase().from('materials').update({ title: 'Mine' }).eq('id', id).select('id')
-    expect(direct.error?.code).toBe('42501')
+  it('a seeded material: its details, estimate and study plan are the student’s to change (D-066)', async () => {
+    const material = mock.materials[0]!
+    const id = seedId(material.id)
+    expect((await materials.updateMaterial(id, { title: 'Mine' })).title).toBe('Mine')
+    await materials.updateMaterial(id, { title: material.title })
 
     expect((await materials.setEstimateOverride(id, { complexity: 'high', estimatedMinutes: 210 })).estimateOverride).toEqual({
       complexity: 'high', estimatedMinutes: 210, editedAt: NOW.toISOString(),
@@ -120,8 +118,8 @@ describe('the demo student (seeded at NOW) reads like the mock at NOW', () => {
     expect(planned.studyPlan).toMatchObject({ estimatedMinutes: 45, priority: 'high' })
     // Back to how it was, for the plan below
     await materials.setEstimateOverride(id, null)
-    await materials.setMaterialStudyPlan(id, moodle.studyPlan ?? null)
-    if (!moodle.studyPlan) expect((await materials.getCourseMaterials()).find((item) => item.id === id)).toEqual(seededMaterial(moodle))
+    await materials.setMaterialStudyPlan(id, material.studyPlan ?? null)
+    if (!material.studyPlan) expect((await materials.getCourseMaterials()).find((item) => item.id === id)).toEqual(seededMaterial(material))
   })
 
   describe('Plan for me', () => {
@@ -501,7 +499,7 @@ describe('a new student plans their own work', () => {
 
     it('a link and a note: saved, edited, deleted', async () => {
       const link = await materials.createLinkMaterial({ courseId, title: 'Loops video', type: 'reading', url: 'https://example.edu/loops' })
-      expect(link).toEqual({ id: expect.any(String), kind: 'link', courseId, title: 'Loops video', type: 'reading', url: 'https://example.edu/loops', uploadedAt: expect.any(String), source: 'upload' })
+      expect(link).toEqual({ id: expect.any(String), kind: 'link', courseId, title: 'Loops video', type: 'reading', url: 'https://example.edu/loops', uploadedAt: expect.any(String) })
       const note = await materials.createNoteMaterial({ courseId, title: 'My note', body: 'Line 1\nLine 2' })
       expect(note).toMatchObject({ kind: 'note', type: 'notes', body: 'Line 1\nLine 2' })
       expect(byId(await materials.getMaterialsByCourse(courseId))).toEqual(byId([link, note]))
@@ -544,7 +542,7 @@ describe('a new student plans their own work', () => {
     it('an upload: its details are saved, the file stays in this tab’s memory; a wrong file saves nothing', async () => {
       const file = new File(['%PDF-1.7 test'], 'Lecture 1.pdf', { type: 'application/pdf' })
       const material = await materials.uploadMaterialFile({ courseId, title: 'Lecture 1', type: 'slides', file })
-      expect(material).toMatchObject({ kind: 'file', fileName: 'Lecture 1.pdf', fileType: 'pdf', fileSizeKb: 1, source: 'upload' })
+      expect(material).toMatchObject({ kind: 'file', fileName: 'Lecture 1.pdf', fileType: 'pdf', fileSizeKb: 1 })
       expect(await materials.getMaterialFile(material.id)).toBe(file)
       expect(await saved(material.id)).toEqual(material)
       await expect(

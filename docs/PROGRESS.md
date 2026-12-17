@@ -6,13 +6,26 @@ Update this file after completing each major task. Newest entries at the top of 
 
 **Phase:** All 4 planning work phases are **done**: 1 (the semester calendar, D-037 to D-039), 2 (study estimates for course materials, D-041, D-042), 3 ("Plan for me", the study-plan generator, D-043 to D-047) and 4 (repeating sessions, touch drag, Move, planner deep links and study sessions in search, D-048 to D-051; Inter self-hosted, D-052). All tests live in `tests/` (Vitest + Playwright, D-040); `npm test` runs them.
 
-**Backend step 1 (Supabase) is done** (2026-12-17, parts 1–6, D-053 to D-063): in supabase mode the sign-in and everything the student enters is saved in the database, protected by row-level security. Still demos or not stored there: uploaded files, the Moodle connection and the AI features. The app is ready to go online but **not deployed yet**; the steps are in ARCHITECTURE → "Putting Scholara online".
+**Backend step 1 (Supabase) is done** (2026-12-17, parts 1–6, D-053 to D-063): in supabase mode the sign-in and everything the student enters is saved in the database, protected by row-level security. Still demos or not stored there: uploaded files and the AI features. **Scholara has no LMS connection, by design** (D-066): students enter or upload everything themselves, and every item is theirs to edit. The app is ready to go online but **not deployed yet**; the steps are in ARCHITECTURE → "Putting Scholara online".
 
 ## Next up
 
-- [ ] **Backend step 2: files in Supabase Storage and time zones.** Uploads and the profile photo go to Storage (until then a material whose file isn't in this tab says "File not stored yet. Upload again to open it.", and uploading again adds a new material). Per-student time zones (the seed and `teaching_week_one` use Asia/Amman for now)
+**The backend plan** (the step numbers used in the docs):
+
+1. Accounts and database: **done** (D-053 to D-064)
+2. Reliability basics: **done** (D-065)
+3. Files, time zones and global basics (credit system, week start, "Set up your semester" form)
+4. Real AI
+5. Reminders
+6. Privacy and account tools
+7. Full reliability
+
+Then a beta with 20–50 students, then Launch (domain, real email, Arabic right-to-left). Later: study profiles per major, a personal development journey, a moderated question-and-answer community.
+
+- [ ] **Step 3: files in Supabase Storage, time zones and global basics.** Uploads and the profile photo go to Storage (until then a material whose file isn't in this tab says "File not stored yet. Upload again to open it.", and uploading again adds a new material). Per-student time zones (the seed and `teaching_week_one` use Asia/Amman for now)
 - [ ] **Error reports:** run the 90-day cleanup on a schedule (`pg_cron`), and mention the reports in the privacy text: they stay, without an owner, after an account is deleted (D-065)
 - [ ] **Google sign-in** (a second way to sign in next to email and password)
+- [ ] **Apply `20261217180000_remove_lms.sql` to the hosted project**, if it already runs an older version: first put the new code online, then `npx supabase db push --remote --dry-run` and `npx supabase db push --remote` (D-066)
 - [ ] **First deploy** (you, in the dashboards): ARCHITECTURE → "Putting Scholara online", steps 1–7. Real emails (step 6) before real students sign up
 - [ ] Repeating-session follow-ups (suggestions, not started): "Doesn't repeat" for a whole series (today: delete the following sessions); a series' details could list its occurrences; Plan for me could suggest a weekly series instead of single sessions
 - [ ] Touch follow-ups (suggestions): dragging a To Schedule item by touch (today it has Schedule); a short vibration when a block is picked up, where the device supports it
@@ -22,16 +35,15 @@ Update this file after completing each major task. Newest entries at the top of 
   - On the narrowest ghost blocks (a 7-letter code like MATH250 at 1188px) the corner `Sparkles` gives way to the code; the dashed outline still marks them.
   - Switching the horizon in the dialog plans again with each fix: about 250 ms in the browser with the mock data. Memoising the per-day free slots would make it faster if real data is bigger.
 - [ ] The study estimate is a demo until the backend exists (`POST /ai/material-analyze`, contract in `services/aiService.ts`, D-042): lengths are real where the browser can read them, difficulty comes from the type, course level and title words. Saved in supabase mode
-- [ ] Material row follow-ups (suggestions, not started): with the file size hidden on narrow lists (2026-12-15), 1024px rows are all one height again, but on phones the meta line still takes 3 lines (format, category, estimate, "From Moodle", planner badge), so rows are 113–157px. In the Course Details card at 1188px two CS301 rows stay taller because a title and the "Summary ready" badge wrap; the badge could move to the title line
+- [ ] Material row follow-ups (suggestions, not started): with the file size hidden on narrow lists (2026-12-15), 1024px rows are all one height again, but on phones the meta line still takes 3 lines (format, category, estimate, planner badge), so rows are 113–157px. In the Course Details card at 1188px two CS301 rows stay taller because a title and the "Summary ready" badge wrap; the badge could move to the title line
 - [ ] The calendar extraction for PDF, Word and photos is a demo (sample calendar) until the backend exists (`POST /ai/calendar-extract`, contract in `services/aiService.ts`)
 - [ ] **Logo in dark mode:** the logo PNG has a white background and shows as a white box in the dark sidebar. Get a transparent/dark-background variant from the designer (the logo and its container were deliberately not changed)
 - [ ] Get logo variants from the designer (transparent bg, horizontal, icon-only for the favicon)
-- [ ] Make reminders actually use the lead days per complexity (enabled types already hide notifications in the bell and Overview); nothing creates notifications yet, so the bell of a real account stays empty (backend step 4)
-- [ ] Real Moodle connection (backend + Moodle token/OAuth flow; never a password in the frontend), then fill the profile from Moodle
+- [ ] Make reminders actually use the lead days per complexity (enabled types already hide notifications in the bell and Overview); nothing creates notifications yet, so the bell of a real account stays empty (step 5)
 - [ ] Add further UI components as pages need them and document them
 - [ ] At 1024–1183px the To Schedule panel stays under the calendar (D-034); a side sheet was rejected because dragging from it would cover the drop target. Revisit only with a different drag design
-- [ ] Study Materials follow-ups (suggestions, not started): summaries for uploads (needs the AI feature); Moodle sync for real files; sort options (name, course, size); upload several files at once
-- [ ] **Connect a real AI provider** (needs the backend; the key must stay on the server): replace `requestAssistantReply()`/`getAssistantStatus()` in `services/assistantService.ts` (steps in ARCHITECTURE → "Connecting a real AI provider"). The backend also needs the materials' real content (mock Moodle materials have no file) to answer about them.
+- [ ] Study Materials follow-ups (suggestions, not started): summaries for uploads (needs the AI feature); sort options (name, course, size); upload several files at once
+- [ ] **Connect a real AI provider** (needs the backend; the key must stay on the server): replace `requestAssistantReply()`/`getAssistantStatus()` in `services/assistantService.ts` (steps in ARCHITECTURE → "Connecting a real AI provider"). The backend also needs the materials' real content (the demo materials have no file) to answer about them.
 - [ ] AI Assistant follow-ups (suggestions, not started): an "Ask AI" button on Study Materials / Course Details that opens the assistant with that material selected (e.g. `?material=` in the URL); streaming replies; copy/regenerate a reply; search in the history
 - [ ] Search follow-ups (suggestions): show which message matched in a conversation result; a backend search endpoint could replace `useSearchIndex` once there is a real API
 - [ ] Replace the default favicon once an icon-only logo file exists
@@ -40,6 +52,15 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] Overview height: 1.97 screens at 1440×900 while the "Set up your semester" checklist shows (D-046; it goes away once done or hidden). "Coming up" now only shows when today is free or done (2026-12-15)
 
 ## Done
+
+### 2026-12-17: No LMS connection; every item is the student's; grades (D-066)
+
+- **Moodle is gone** from the app, the data model, the database and the demo: Settings has no such section, and no label or rule says where an item came from. The demo student has the same courses, work and materials, as their own.
+- **Nothing is read-only:** every course, assignment, project, exam and material can be edited and deleted, graded work too.
+- **Grades:** the Edit form has "Grade" and "Out of". Entering a grade marks work as graded, clearing it marks it as completed; an exam's grade can be entered once it is over. Shown as "17.5 / 20 (88%)". The database checks the same rules.
+- **Migration** `20261217180000_remove_lms.sql` drops four `source` columns, `moodle_course_id`, the `item_source` domain and the read-only triggers, and adds the grade checks. No row is changed or deleted. Online: new code first, then the migration.
+- **Wording:** demo notifications and two notification settings no longer suggest that a university posts things in Scholara.
+- Tests: unit 542 → 591, e2e 173 → 175, integration 165 → 167, supabase-mode e2e 23 → 23.
 
 ### 2026-12-17: Reliability basics: error screen, recovery after a deploy, error reports (D-065)
 

@@ -11,12 +11,8 @@ import { mockStudySessions } from '@/data/mock/studySessions'
 import { mockStudyTasks } from '@/data/mock/studyTasks'
 import { mockUploadedFiles } from '@/data/mock/uploadedFiles'
 import {
-  changesMoodleDetails,
   cleanCourseInput,
   courseInputProblem,
-  isMoodleCourse,
-  MOODLE_COURSE_LOCKED,
-  MOODLE_COURSE_UNDELETABLE,
   withWeeklyGoal,
   type CourseDeletionImpact,
   type CourseInput,
@@ -31,17 +27,16 @@ export type { CourseDeletionImpact, CourseInput } from '@/lib/courses'
 
 /** The course functions; each data source implements all of them (D-053). */
 export interface CourseService {
-  /** The student's courses, in the order they were added (Moodle's first, as synced). */
+  /** The student's courses, in the order they were added. */
   getCourses(): Promise<Course[]>
   getCourseById(courseId: ID): Promise<Course | undefined>
   /** Adds a course the student takes (D-059). */
   createCourse(input: CourseInput): Promise<Course>
   /**
-   * Saves a course's details, class times (they replace the stored ones) and weekly target (D-064). A
-   * Moodle course only takes its colour, class times and target; other changes are refused (D-030).
+   * Saves a course's details, class times (they replace the stored ones) and weekly target (D-064).
    */
   updateCourse(courseId: ID, input: CourseInput): Promise<Course>
-  /** Deletes a course the student added, with everything that belongs to it (D-055). Refuses Moodle courses. */
+  /** Deletes a course with everything that belongs to it (D-055). */
   deleteCourse(courseId: ID): Promise<void>
   /** What `deleteCourse` would take with it, for the confirmation. */
   getCourseDeletionImpact(courseId: ID): Promise<CourseDeletionImpact>
@@ -139,7 +134,6 @@ const mockCourseService: CourseService = {
     if (course instanceof Error) return Promise.reject(course)
     const problem = courseInputProblem(input)
     if (problem) return Promise.reject(problem)
-    if (isMoodleCourse(course) && changesMoodleDetails(course, input)) return Promise.reject(new Error(MOODLE_COURSE_LOCKED))
     const { weeklyGoalHours, ...details } = cleanCourseInput(input)
     Object.assign(course, details)
     saveWeeklyGoal(courseId, weeklyGoalHours)
@@ -149,7 +143,6 @@ const mockCourseService: CourseService = {
   deleteCourse(courseId) {
     const course = findCourse(courseId)
     if (course instanceof Error) return Promise.reject(course)
-    if (isMoodleCourse(course)) return Promise.reject(new Error(MOODLE_COURSE_UNDELETABLE))
     mockDeleteCourseData(courseId)
     mockCourses.splice(mockCourses.indexOf(course), 1)
     return mockResponse(undefined)

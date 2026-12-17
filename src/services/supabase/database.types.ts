@@ -47,14 +47,14 @@ isOneToOne: false
                   ]
                 },"assignments": {
                   Row: {
-                    "assigned_date": string,"complexity": string,"course_id": string,"created_at": string,"description": string,"due_date": string,"estimated_hours": number,"grade": number | null,"id": string,"max_grade": number,"priority": string,"source": string,"status": string,"submitted_at": string | null,"title": string,"type": string,"user_id": string,"weight": number
+                    "assigned_date": string,"complexity": string,"course_id": string,"created_at": string,"description": string,"due_date": string,"estimated_hours": number,"grade": number | null,"id": string,"max_grade": number,"priority": string,"status": string,"submitted_at": string | null,"title": string,"type": string,"user_id": string,"weight": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "assigned_date"?: string,"complexity"?: string,"course_id": string,"created_at"?: string,"description"?: string,"due_date": string,"estimated_hours"?: number,"grade"?: number | null,"id"?: string,"max_grade"?: number,"priority"?: string,"source"?: string,"status"?: string,"submitted_at"?: string | null,"title": string,"type": string,"user_id"?: string,"weight"?: number
+                    "assigned_date"?: string,"complexity"?: string,"course_id": string,"created_at"?: string,"description"?: string,"due_date": string,"estimated_hours"?: number,"grade"?: number | null,"id"?: string,"max_grade"?: number,"priority"?: string,"status"?: string,"submitted_at"?: string | null,"title": string,"type": string,"user_id"?: string,"weight"?: number
                   }
                   Update: {
-                    "assigned_date"?: string,"complexity"?: string,"course_id"?: string,"created_at"?: string,"description"?: string,"due_date"?: string,"estimated_hours"?: number,"grade"?: number | null,"id"?: string,"max_grade"?: number,"priority"?: string,"source"?: string,"status"?: string,"submitted_at"?: string | null,"title"?: string,"type"?: string,"user_id"?: string,"weight"?: number
+                    "assigned_date"?: string,"complexity"?: string,"course_id"?: string,"created_at"?: string,"description"?: string,"due_date"?: string,"estimated_hours"?: number,"grade"?: number | null,"id"?: string,"max_grade"?: number,"priority"?: string,"status"?: string,"submitted_at"?: string | null,"title"?: string,"type"?: string,"user_id"?: string,"weight"?: number
                   }
                   Relationships: [
                     {
@@ -113,14 +113,14 @@ isOneToOne: false
                   ]
                 },"courses": {
                   Row: {
-                    "code": string,"color": string,"created_at": string,"credits": number,"description": string,"id": string,"instructor": string,"moodle_course_id": string | null,"title": string,"user_id": string
+                    "code": string,"color": string,"created_at": string,"credits": number,"description": string,"id": string,"instructor": string,"title": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "code": string,"color"?: string,"created_at"?: string,"credits"?: number,"description"?: string,"id"?: string,"instructor"?: string,"moodle_course_id"?: string | null,"title": string,"user_id"?: string
+                    "code": string,"color"?: string,"created_at"?: string,"credits"?: number,"description"?: string,"id"?: string,"instructor"?: string,"title": string,"user_id"?: string
                   }
                   Update: {
-                    "code"?: string,"color"?: string,"created_at"?: string,"credits"?: number,"description"?: string,"id"?: string,"instructor"?: string,"moodle_course_id"?: string | null,"title"?: string,"user_id"?: string
+                    "code"?: string,"color"?: string,"created_at"?: string,"credits"?: number,"description"?: string,"id"?: string,"instructor"?: string,"title"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -141,14 +141,14 @@ isOneToOne: false
                   ]
                 },"exams": {
                   Row: {
-                    "course_id": string,"coverage_from_week": number | null,"coverage_to_week": number | null,"created_at": string,"duration_minutes": number,"grade": number | null,"id": string,"location": string,"max_grade": number,"source": string,"starts_at": string,"title": string,"topics": (string)[],"type": string,"user_id": string,"weight": number
+                    "course_id": string,"coverage_from_week": number | null,"coverage_to_week": number | null,"created_at": string,"duration_minutes": number,"grade": number | null,"id": string,"location": string,"max_grade": number,"starts_at": string,"title": string,"topics": (string)[],"type": string,"user_id": string,"weight": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "course_id": string,"coverage_from_week"?: number | null,"coverage_to_week"?: number | null,"created_at"?: string,"duration_minutes": number,"grade"?: number | null,"id"?: string,"location"?: string,"max_grade"?: number,"source"?: string,"starts_at": string,"title": string,"topics"?: (string)[],"type": string,"user_id"?: string,"weight"?: number
+                    "course_id": string,"coverage_from_week"?: number | null,"coverage_to_week"?: number | null,"created_at"?: string,"duration_minutes": number,"grade"?: number | null,"id"?: string,"location"?: string,"max_grade"?: number,"starts_at": string,"title": string,"topics"?: (string)[],"type": string,"user_id"?: string,"weight"?: number
                   }
                   Update: {
-                    "course_id"?: string,"coverage_from_week"?: number | null,"coverage_to_week"?: number | null,"created_at"?: string,"duration_minutes"?: number,"grade"?: number | null,"id"?: string,"location"?: string,"max_grade"?: number,"source"?: string,"starts_at"?: string,"title"?: string,"topics"?: (string)[],"type"?: string,"user_id"?: string,"weight"?: number
+                    "course_id"?: string,"coverage_from_week"?: number | null,"coverage_to_week"?: number | null,"created_at"?: string,"duration_minutes"?: number,"grade"?: number | null,"id"?: string,"location"?: string,"max_grade"?: number,"starts_at"?: string,"title"?: string,"topics"?: (string)[],"type"?: string,"user_id"?: string,"weight"?: number
                   }
                   Relationships: [
                     {
@@ -161,14 +161,14 @@ isOneToOne: false
                   ]
                 },"materials": {
                   Row: {
-                    "analysis": Json | null,"body": string | null,"course_id": string,"estimate_override": Json | null,"file_name": string | null,"file_size_kb": number | null,"file_type": string | null,"id": string,"kind": string,"source": string,"study_plan": Json | null,"summary": Json | null,"title": string,"type": string,"uploaded_at": string,"url": string | null,"user_id": string,"week": number | null
+                    "analysis": Json | null,"body": string | null,"course_id": string,"estimate_override": Json | null,"file_name": string | null,"file_size_kb": number | null,"file_type": string | null,"id": string,"kind": string,"study_plan": Json | null,"summary": Json | null,"title": string,"type": string,"uploaded_at": string,"url": string | null,"user_id": string,"week": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "analysis"?: Json | null,"body"?: string | null,"course_id": string,"estimate_override"?: Json | null,"file_name"?: string | null,"file_size_kb"?: number | null,"file_type"?: string | null,"id"?: string,"kind": string,"source"?: string,"study_plan"?: Json | null,"summary"?: Json | null,"title": string,"type": string,"uploaded_at"?: string,"url"?: string | null,"user_id"?: string,"week"?: number | null
+                    "analysis"?: Json | null,"body"?: string | null,"course_id": string,"estimate_override"?: Json | null,"file_name"?: string | null,"file_size_kb"?: number | null,"file_type"?: string | null,"id"?: string,"kind": string,"study_plan"?: Json | null,"summary"?: Json | null,"title": string,"type": string,"uploaded_at"?: string,"url"?: string | null,"user_id"?: string,"week"?: number | null
                   }
                   Update: {
-                    "analysis"?: Json | null,"body"?: string | null,"course_id"?: string,"estimate_override"?: Json | null,"file_name"?: string | null,"file_size_kb"?: number | null,"file_type"?: string | null,"id"?: string,"kind"?: string,"source"?: string,"study_plan"?: Json | null,"summary"?: Json | null,"title"?: string,"type"?: string,"uploaded_at"?: string,"url"?: string | null,"user_id"?: string,"week"?: number | null
+                    "analysis"?: Json | null,"body"?: string | null,"course_id"?: string,"estimate_override"?: Json | null,"file_name"?: string | null,"file_size_kb"?: number | null,"file_type"?: string | null,"id"?: string,"kind"?: string,"study_plan"?: Json | null,"summary"?: Json | null,"title"?: string,"type"?: string,"uploaded_at"?: string,"url"?: string | null,"user_id"?: string,"week"?: number | null
                   }
                   Relationships: [
                     {
@@ -311,14 +311,14 @@ isOneToOne: false
                   ]
                 },"projects": {
                   Row: {
-                    "complexity": string,"course_id": string,"created_at": string,"description": string,"due_date": string,"estimated_hours": number,"grade": number | null,"id": string,"max_grade": number,"priority": string,"source": string,"start_date": string,"status": string,"team_members": (string)[],"title": string,"user_id": string,"weight": number
+                    "complexity": string,"course_id": string,"created_at": string,"description": string,"due_date": string,"estimated_hours": number,"grade": number | null,"id": string,"max_grade": number,"priority": string,"start_date": string,"status": string,"team_members": (string)[],"title": string,"user_id": string,"weight": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "complexity"?: string,"course_id": string,"created_at"?: string,"description"?: string,"due_date": string,"estimated_hours"?: number,"grade"?: number | null,"id"?: string,"max_grade"?: number,"priority"?: string,"source"?: string,"start_date"?: string,"status"?: string,"team_members"?: (string)[],"title": string,"user_id"?: string,"weight"?: number
+                    "complexity"?: string,"course_id": string,"created_at"?: string,"description"?: string,"due_date": string,"estimated_hours"?: number,"grade"?: number | null,"id"?: string,"max_grade"?: number,"priority"?: string,"start_date"?: string,"status"?: string,"team_members"?: (string)[],"title": string,"user_id"?: string,"weight"?: number
                   }
                   Update: {
-                    "complexity"?: string,"course_id"?: string,"created_at"?: string,"description"?: string,"due_date"?: string,"estimated_hours"?: number,"grade"?: number | null,"id"?: string,"max_grade"?: number,"priority"?: string,"source"?: string,"start_date"?: string,"status"?: string,"team_members"?: (string)[],"title"?: string,"user_id"?: string,"weight"?: number
+                    "complexity"?: string,"course_id"?: string,"created_at"?: string,"description"?: string,"due_date"?: string,"estimated_hours"?: number,"grade"?: number | null,"id"?: string,"max_grade"?: number,"priority"?: string,"start_date"?: string,"status"?: string,"team_members"?: (string)[],"title"?: string,"user_id"?: string,"weight"?: number
                   }
                   Relationships: [
                     {

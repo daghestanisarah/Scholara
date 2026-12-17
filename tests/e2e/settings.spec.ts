@@ -1,4 +1,4 @@
-/** Settings: profile, appearance, study preferences, notifications, Moodle (demo), unsaved changes, keyboard. */
+/** Settings: profile, appearance, study preferences, notifications, unsaved changes, keyboard. */
 import { asksBeforeClosing, navigateInApp, openPage, pageHeading, toast } from './support/app'
 import { expect, test, type Page } from './support/fixtures'
 
@@ -147,44 +147,13 @@ test.describe('appearance', () => {
   })
 })
 
-test.describe('Moodle (demo)', () => {
-  test('sync, disconnect and connect again, never asking for a password', async ({ page }) => {
-    await openPage(page, '/settings#settings-moodle')
-    const moodle = section(page, 'Moodle connection')
-    await moodle.getByRole('button', { name: 'Sync now' }).click()
-    await expect(toast(page, 'Sync finished. Demo: no data was downloaded.')).toBeVisible()
-    await expect(moodle.getByRole('definition').filter({ hasText: /^Just now|^\d+ min ago|^Now/ })).toBeVisible()
-
-    await moodle.getByRole('button', { name: 'Disconnect' }).click()
-    await page.getByRole('dialog', { name: 'Disconnect Moodle?' }).getByRole('button', { name: 'Disconnect' }).click()
-    await expect(toast(page, 'Moodle disconnected.')).toBeVisible()
-
-    await moodle.getByRole('button', { name: /^Connect/ }).click()
-    const connect = page.getByRole('dialog', { name: 'Connect Moodle' })
-    await expect(connect).toContainText('Demo mode.')
-    await expect(connect.getByRole('textbox', { name: 'Moodle site address' })).toHaveValue(/moodle\.example\.edu/)
-    await expect(page.locator('input[type=password]')).toHaveCount(0)
-
-    await connect.getByRole('textbox', { name: 'Moodle site address' }).fill('moodle')
-    await connect.getByRole('button', { name: 'Connect' }).click()
-    await expect(connect.getByText('Enter a web address, e.g. moodle.university.edu.')).toBeVisible()
-    await expect(connect.getByText('Enter your Moodle username.')).toBeVisible()
-    await connect.getByRole('textbox', { name: 'Moodle site address' }).fill('https://lms.uni.example.edu/')
-    await connect.getByRole('textbox', { name: 'Moodle username' }).fill('lina.h')
-    await connect.getByRole('button', { name: 'Connect' }).click()
-    await expect(toast(page, 'Moodle connected (demo).')).toBeVisible()
-    await expect(moodle).toContainText('lms.uni.example.edu')
-    await expect(moodle).toContainText('lina.h')
-  })
-})
-
 test.describe('navigation and keyboard', () => {
   test('the section nav jumps to a section', async ({ page }) => {
     await openPage(page, '/settings')
     const nav = page.getByRole('navigation', { name: 'Settings sections' })
-    await nav.getByRole('link', { name: 'Moodle' }).click()
-    await expect(section(page, 'Moodle connection').getByRole('heading', { level: 2 })).toBeInViewport()
-    await expect(nav.getByRole('link', { name: 'Moodle' })).toHaveAttribute('aria-current', /.+/)
+    await nav.getByRole('link', { name: 'Semester calendar' }).click()
+    await expect(section(page, 'Semester calendar').getByRole('heading', { level: 2 })).toBeInViewport()
+    await expect(nav.getByRole('link', { name: 'Semester calendar' })).toHaveAttribute('aria-current', /.+/)
   })
 
   test('every control is reachable by Tab with a visible focus ring', async ({ page }) => {

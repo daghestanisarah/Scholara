@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarPlus, Download, ExternalLink, Info, Pencil, Sparkles, Trash2 } from 'lucide-react'
+import { CalendarPlus, Download, ExternalLink, Pencil, Sparkles, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { COMPLEXITY_LABEL } from '@/lib/academics'
@@ -13,7 +13,7 @@ import { CourseLabel } from '@/components/course/CourseLabel'
 import { MATERIAL_TYPE_LABEL } from '@/lib/labels'
 import { linkHost, MATERIAL_FORMAT_ICON, MATERIAL_FORMAT_LABEL, materialFormat } from '@/lib/materials'
 import { PlannerBadge } from './MaterialList'
-import { isOwnMaterial, materialDetailText, plannerStatus } from './materialSelectors'
+import { materialDetailText, plannerStatus } from './materialSelectors'
 import { StudyEstimateSection } from './StudyEstimateSection'
 import type { EstimateState } from './useMaterialsData'
 
@@ -52,7 +52,6 @@ export function MaterialDetailsModal({
 
   const format = materialFormat(material)
   const Icon = MATERIAL_FORMAT_ICON[format]
-  const own = isOwnMaterial(material)
   const status = plannerStatus(material, sessions)
   const detail = materialDetailText(material)
   const editLabel = material.kind === 'file' ? 'Rename' : 'Edit'
@@ -66,17 +65,13 @@ export function MaterialDetailsModal({
       description={<CourseLabel course={course} />}
       footer={
         <>
-          {own && (
-            <Button variant="ghost" icon={Trash2} onClick={onDelete} className="text-danger hover:bg-danger-soft hover:text-danger sm:mr-auto">
-              Delete
-            </Button>
-          )}
-          {own && (
-            <Button variant="secondary" icon={Pencil} onClick={onEdit}>
-              {editLabel}
-            </Button>
-          )}
-          <Button variant={own ? 'primary' : 'secondary'} onClick={onClose} data-autofocus>
+          <Button variant="ghost" icon={Trash2} onClick={onDelete} className="text-danger hover:bg-danger-soft hover:text-danger sm:mr-auto">
+            Delete
+          </Button>
+          <Button variant="secondary" icon={Pencil} onClick={onEdit}>
+            {editLabel}
+          </Button>
+          <Button onClick={onClose} data-autofocus>
             Close
           </Button>
         </>
@@ -110,7 +105,7 @@ export function MaterialDetailsModal({
                 <span className="sr-only">(opens in a new tab)</span>
               </a>
             ) : (
-              <FileActions key={material.id} materialId={material.id} fileName={material.fileName} isPdf={format === 'pdf'} source={material.source} />
+              <FileActions key={material.id} materialId={material.id} fileName={material.fileName} isPdf={format === 'pdf'} />
             )}
           </div>
         )}
@@ -120,7 +115,6 @@ export function MaterialDetailsModal({
           <Fact label="Category">{MATERIAL_TYPE_LABEL[material.type]}</Fact>
           <Fact label="Added">{formatDate(material.uploadedAt)}</Fact>
           {material.week !== undefined && <Fact label="Teaching week">Week {material.week}</Fact>}
-          <Fact label="Source">{material.source === 'moodle' ? 'Moodle' : 'Added by you'}</Fact>
           {material.kind === 'file' && <Fact label="Size">{detail}</Fact>}
         </dl>
 
@@ -194,13 +188,6 @@ export function MaterialDetailsModal({
             </Link>
           )}
         </section>
-
-        {!own && (
-          <p className="flex gap-1.5 text-xs text-ink-muted">
-            <Info aria-hidden="true" className="mt-px size-3.5 shrink-0" />
-            Materials from Moodle are managed by your course, so they can’t be renamed or deleted here.
-          </p>
-        )}
       </div>
     </Modal>
   )
@@ -237,14 +224,13 @@ interface FileActionsProps {
   materialId: string
   fileName: string
   isPdf: boolean
-  source: CourseMaterial['source']
 }
 
 /**
  * Open/download for a file uploaded in this browser tab (a temporary object URL),
  * or an honest note when there is no real file to open.
  */
-function FileActions({ materialId, fileName, isPdf, source }: FileActionsProps) {
+function FileActions({ materialId, fileName, isPdf }: FileActionsProps) {
   const [fileUrl, setFileUrl] = useState<string | null | undefined>(undefined)
 
   useEffect(() => {
@@ -264,11 +250,7 @@ function FileActions({ materialId, fileName, isPdf, source }: FileActionsProps) 
   if (fileUrl === undefined) return null
   if (fileUrl === null) {
     return (
-      <p className="text-xs text-ink-muted sm:max-w-56 sm:text-right">
-        {source === 'moodle'
-          ? 'Opens once Moodle is connected. This demo has no copy of the file.'
-          : 'File not stored yet. Upload again to open it.'}
-      </p>
+      <p className="text-xs text-ink-muted sm:max-w-56 sm:text-right">File not stored yet. Upload again to open it.</p>
     )
   }
   return (

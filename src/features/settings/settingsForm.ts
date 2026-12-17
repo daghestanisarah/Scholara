@@ -7,7 +7,7 @@ import { ACADEMIC_YEARS } from '@/lib/student'
 import { STUDY_TIMES, WEEKDAYS } from '@/lib/studyTimes'
 import type { StudentProfilePatch } from '@/services/studentService'
 import type { AcademicYear, Student, StudyPreferences, StudyTimeOfDay, Weekday } from '@/types'
-import { EMAIL_MAX_LENGTH, EMAIL_PATTERN, NAME_MAX_LENGTH, normalizeUrl } from '@/lib/validation'
+import { EMAIL_MAX_LENGTH, EMAIL_PATTERN, NAME_MAX_LENGTH } from '@/lib/validation'
 
 // ── Profile ───────────────────────────────────────────────────────────
 
@@ -192,31 +192,4 @@ export function samePreferences(a: PreferencesValues, b: PreferencesValues): boo
     sameSet(a.preferredStudyTimes, b.preferredStudyTimes) &&
     sameSet(a.studyDays, b.studyDays)
   )
-}
-
-// ── Moodle connection ─────────────────────────────────────────────────
-
-export interface ConnectMoodleValues {
-  siteUrl: string
-  username: string
-}
-
-export type ConnectMoodleErrors = Partial<Record<keyof ConnectMoodleValues, string>>
-
-const MOODLE_USERNAME_MAX_LENGTH = 100
-
-export function validateConnectMoodle(values: ConnectMoodleValues): ConnectMoodleErrors {
-  const errors: ConnectMoodleErrors = {}
-  if (!values.siteUrl.trim()) errors.siteUrl = 'Enter your university’s Moodle address.'
-  else if (!normalizeUrl(values.siteUrl)) errors.siteUrl = 'Enter a web address, e.g. moodle.university.edu.'
-  if (!values.username.trim()) errors.username = 'Enter your Moodle username.'
-  else if (values.username.trim().length > MOODLE_USERNAME_MAX_LENGTH) {
-    errors.username = `Use at most ${MOODLE_USERNAME_MAX_LENGTH} characters.`
-  } else if (/\s/.test(values.username.trim())) errors.username = 'A username can’t contain spaces.'
-  return errors
-}
-
-/** "https://moodle.example.edu/" → "https://moodle.example.edu" */
-export function normalizeSiteUrl(value: string): string {
-  return (normalizeUrl(value) ?? value.trim()).replace(/\/$/, '')
 }

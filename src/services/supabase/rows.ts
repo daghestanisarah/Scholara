@@ -1,7 +1,7 @@
 /**
- * Turns database rows into the app's types (supabase mode). The Supabase services (from backend
- * step 2 on) return exactly what the mock services return: absent optional fields, not nulls, and
- * times as `toISOString()` strings.
+ * Turns database rows into the app's types (supabase mode). The Supabase services return exactly
+ * what the mock services return: absent optional fields, not nulls, and times as `toISOString()`
+ * strings.
  */
 import { parseDateOnly, teachingWeekNumber, teachingWeekOne } from '@/lib/academicCalendar'
 import type { CourseInput } from '@/lib/courses'
@@ -31,12 +31,12 @@ import type {
   DateOnlyString,
   Exam,
   ExamType,
+  GradeInput,
   ID,
   ISODateString,
   MaterialAnalysis,
   MaterialEstimateOverride,
   MaterialFileType,
-  MaterialSource,
   MaterialStudyPlan,
   MaterialSummary,
   MaterialType,
@@ -315,7 +315,6 @@ export function toCourse(row: CourseRow, meetings: ClassMeetingRow[]): Course {
         }),
       ),
   }
-  if (row.moodle_course_id) course.moodleCourseId = row.moodle_course_id
   return course
 }
 
@@ -347,7 +346,6 @@ export function toAssignment(row: AssignmentRow): Assignment {
   const assignment: Assignment = {
     id: row.id,
     courseId: row.course_id,
-    source: row.source as Assignment['source'],
     title: row.title,
     description: row.description,
     type: row.type as AssignmentType,
@@ -383,11 +381,22 @@ export function assignmentInputToRow(input: NewAssignmentInput) {
   } satisfies AssignmentInsert
 }
 
+/** The columns an edit's grade sets: absent = leave it, null = clear it ("out of" stays). */
+export function gradeToRow(grade: GradeInput | null | undefined): { grade?: number | null; max_grade?: number } {
+  if (grade === undefined) return {}
+  return grade ? { grade: grade.grade, max_grade: grade.maxGrade } : { grade: null }
+}
+
+/** The same for an assignment or project, whose status follows the grade (D-066). */
+export function taskGradeToRow(grade: GradeInput | null | undefined, status: TaskStatus) {
+  if (grade) return { ...gradeToRow(grade), status: 'graded' }
+  return grade === null && status === 'graded' ? { ...gradeToRow(null), status: 'submitted' } : {}
+}
+
 export function toProject(row: ProjectRow, milestones: MilestoneRow[]): Project {
   const project: Project = {
     id: row.id,
     courseId: row.course_id,
-    source: row.source as Project['source'],
     title: row.title,
     description: row.description,
     startDate: isoTime(row.start_date),
@@ -429,7 +438,6 @@ export function toExam(row: ExamRow): Exam {
   const exam: Exam = {
     id: row.id,
     courseId: row.course_id,
-    source: row.source as Exam['source'],
     title: row.title,
     type: row.type as ExamType,
     date: isoTime(row.starts_at),
@@ -584,7 +592,6 @@ export function toCourseMaterial(row: MaterialRow): CourseMaterial {
     title: row.title,
     type: row.type as MaterialType,
     uploadedAt: isoTime(row.uploaded_at),
-    source: row.source as MaterialSource,
     ...(row.week !== null && { week: row.week }),
     ...(row.summary !== null && { summary: row.summary as unknown as MaterialSummary }),
     ...(row.study_plan !== null && { studyPlan: row.study_plan as unknown as MaterialStudyPlan }),

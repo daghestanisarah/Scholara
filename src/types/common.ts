@@ -34,15 +34,16 @@ export type Complexity = 'low' | 'medium' | 'high'
  */
 export type TaskStatus = 'not_started' | 'in_progress' | 'submitted' | 'graded'
 
-/** The statuses a student can set themselves. "graded" is set by the instructor only. */
+/** The statuses a student picks directly. "graded" follows the grade they enter (D-066). */
 export type StudentTaskStatus = Exclude<TaskStatus, 'graded'>
 
-/**
- * Who added an assignment, project or exam (D-030): synced from Moodle (read-only apart from
- * the status) or added by the student in Scholara (can be edited and deleted).
- * Materials use their own `MaterialSource`.
- */
-export type ItemSource = 'moodle' | 'student'
+/** A grade the student enters (D-066): 17.5 out of 20. */
+export interface GradeInput {
+  /** 0 to `maxGrade`, decimals allowed. */
+  grade: number
+  /** "Out of": more than 0. */
+  maxGrade: number
+}
 
 /**
  * Points to an assignment, project, exam, course material or custom study task

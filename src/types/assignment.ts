@@ -1,12 +1,10 @@
-import type { ItemSource, Complexity, ID, ISODateString, Priority, TaskStatus } from './common'
+import type { Complexity, ID, ISODateString, Priority, TaskStatus } from './common'
 
 export type AssignmentType = 'homework' | 'problem_set' | 'lab' | 'report' | 'quiz'
 
 export interface Assignment {
   id: ID
   courseId: ID
-  /** Moodle item or added by the student (D-030). */
-  source: ItemSource
   title: string
   description: string
   type: AssignmentType
@@ -20,8 +18,8 @@ export interface Assignment {
   /** Percentage of the final course grade, e.g. 5 = 5%. 0 = not set. */
   weight: number
   maxGrade: number
-  /** Present only when status is "graded". */
+  /** Entered by the student. Present exactly when status is "graded" (D-066). */
   grade?: number
-  /** Present when status is "submitted" or "graded". */
+  /** When the student marked it completed. Absent if a grade was entered without doing that first. */
   submittedAt?: ISODateString
 }

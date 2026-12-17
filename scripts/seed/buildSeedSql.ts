@@ -7,7 +7,7 @@
  * - moved by one day: relative to today (`daysFromNow`) → `pg_temp.day_at(days, 'HH:MM')`;
  * - didn't move: relative to this week (`weekDayAt`) → `pg_temp.week_at(daysFromMonday, 'HH:MM')`;
  * - not on a whole minute: relative to the moment (`hoursAgo`) → `pg_temp.ago(ms)`.
- * Local days and times are in Asia/Amman, like the mock data in the tests (time zones are backend step 2).
+ * Local days and times are in Asia/Amman, like the mock data in the tests (time zones are backend step 3).
  *
  * Study sessions store only completion (D-054): a past session that wasn't skipped is completed when
  * the seed runs; planned and missed are worked out when a session is read.
@@ -125,7 +125,6 @@ export function seedTables(snapshot: MockSnapshot): SeedTable[] {
         instructor: course.instructor,
         credits: course.credits,
         color: course.color,
-        moodle_course_id: course.moodleCourseId ?? null,
         // Keeps the mock's order (My Courses lists courses in the order they were added)
         created_at: { sql: `pg_temp.seed_now() - interval '1 hour' + interval '${index} seconds'` },
       })),
@@ -154,7 +153,6 @@ export function seedTables(snapshot: MockSnapshot): SeedTable[] {
         id: id(assignment.id),
         ...owner,
         course_id: id(assignment.courseId),
-        source: assignment.source,
         title: assignment.title,
         description: assignment.description,
         type: assignment.type,
@@ -179,7 +177,6 @@ export function seedTables(snapshot: MockSnapshot): SeedTable[] {
         id: id(project.id),
         ...owner,
         course_id: id(project.courseId),
-        source: project.source,
         title: project.title,
         description: project.description,
         start_date: time(project.startDate),
@@ -218,7 +215,6 @@ export function seedTables(snapshot: MockSnapshot): SeedTable[] {
         id: id(exam.id),
         ...owner,
         course_id: id(exam.courseId),
-        source: exam.source,
         title: exam.title,
         type: exam.type,
         starts_at: time(exam.date),
@@ -246,7 +242,6 @@ export function seedTables(snapshot: MockSnapshot): SeedTable[] {
         type: material.type,
         week: material.week ?? null,
         uploaded_at: time(material.uploadedAt),
-        source: material.source,
         summary: json(material.summary),
         study_plan: json(material.studyPlan),
         analysis: json(material.analysis),

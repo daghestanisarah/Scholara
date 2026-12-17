@@ -1,4 +1,4 @@
-/** Study Materials (D-023, D-030): course filter, search, details, add a link, To Schedule. */
+/** Study Materials (D-023, D-066): course filter, search, details, add a link, To Schedule. */
 import { openPage } from './support/app'
 import { expect, test, type Page } from './support/fixtures'
 
@@ -16,12 +16,14 @@ test('course filter and search @smoke', async ({ page }) => {
   await expect(page.getByRole('main')).toContainText(/No materials|Nothing matches|No results/i)
 })
 
-test('details of a Moodle material', async ({ page }) => {
+test('details of a material: every one can be renamed and deleted', async ({ page }) => {
   await openPage(page, '/materials')
   await page.getByRole('button', { name: /^Week 11: Dynamic Programming I/ }).click()
   const details = page.getByRole('dialog', { name: 'Week 11: Dynamic Programming I' })
   await expect(details).toContainText('CS301-W11-dynamic-programming.pptx')
-  await expect(details).toContainText('Materials from Moodle are managed by your course, so they can’t be renamed or deleted here.')
+  await expect(details).toContainText('File not stored yet. Upload again to open it.')
+  await expect(details.getByRole('button', { name: 'Rename' })).toBeVisible()
+  await expect(details.getByRole('button', { name: 'Delete' })).toBeVisible()
   await expect(details.getByRole('link', { name: 'Open Study Planner' })).toHaveAttribute('href', '/planner')
 })
 

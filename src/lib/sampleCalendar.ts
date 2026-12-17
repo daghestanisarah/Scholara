@@ -22,7 +22,7 @@ export interface SampleCalendarOptions {
  * - the midterm period is the month of the first midterm (vague: month precision);
  * - the final exams period is vague too: the month of the finals, or the week if they span two months.
  *   Courses with an exact final override it (D-037); the others plan for its start.
- * No course-specific dates: those come from Moodle.
+ * No course-specific dates: the student enters those with their courses.
  */
 export function buildSampleCalendar({ now, weekOne, exams }: SampleCalendarOptions): ExtractedAcademicEvent[] {
   const weekDay = (week: number, dayIndex: number) => addDays(weekOne, (week - 1) * 7 + dayIndex)

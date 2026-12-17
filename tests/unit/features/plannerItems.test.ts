@@ -7,7 +7,7 @@ const ANALYZED = '2026-12-09T07:00:00.000Z'
 const material = (extra: Partial<CourseMaterial>): CourseMaterial =>
   ({
     id: 'm1', kind: 'file', courseId: 'c1', title: 'Slides', type: 'slides', fileName: 'm.pdf', fileType: 'pdf',
-    fileSizeKb: 100, uploadedAt: ANALYZED, source: 'upload', studyPlan: { addedAt: ANALYZED },
+    fileSizeKb: 100, uploadedAt: ANALYZED, studyPlan: { addedAt: ANALYZED },
     analysis: { difficulty: 7, complexity: 'high', estimatedMinutes: 165, reasons: [], confidence: 'medium', analyzedAt: ANALYZED, demo: true },
     ...extra,
   }) as CourseMaterial

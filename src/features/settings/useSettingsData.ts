@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { refreshCurrentStudent, setCurrentStudent } from '@/hooks/useCurrentStudent'
 import { clearAcademicCalendar, getAcademicCalendar } from '@/services/academicCalendarService'
-import { connectMoodle, disconnectMoodle, getMoodleConnection, syncMoodle, type ConnectMoodleInput } from '@/services/moodleService'
 import { getStudyProgress } from '@/services/studyProgressService'
 import {
   getCurrentStudent,
@@ -11,11 +10,10 @@ import {
   updateStudyPreferences,
   type StudentProfilePatch,
 } from '@/services/studentService'
-import type { AcademicCalendar, MoodleConnection, Student, StudyPreferences } from '@/types'
+import type { AcademicCalendar, Student, StudyPreferences } from '@/types'
 
 export interface SettingsData {
   student: Student
-  moodle: MoodleConnection
   /** The semester calendar (D-037), null when there is none. */
   calendar: AcademicCalendar | null
   /** All courses' weekly study targets together, in hours (D-064). */
@@ -36,10 +34,10 @@ export function useSettingsData() {
 
   useEffect(() => {
     let active = true
-    Promise.all([getCurrentStudent(), getMoodleConnection(), getAcademicCalendar(), getStudyProgress()])
-      .then(([student, moodle, calendar, progress]) => {
+    Promise.all([getCurrentStudent(), getAcademicCalendar(), getStudyProgress()])
+      .then(([student, calendar, progress]) => {
         const courseHours = progress.reduce((total, { weeklyGoalHours }) => total + weeklyGoalHours, 0)
-        if (active) setData({ student, moodle, calendar, courseHours })
+        if (active) setData({ student, calendar, courseHours })
       })
       .catch(() => {
         if (active) setError('Your settings could not be loaded.')
@@ -76,14 +74,6 @@ export function useSettingsData() {
   const saveAvatar = useCallback(async (dataUrl: string) => saveStudent(await updateStudentAvatar(dataUrl)), [saveStudent])
   const removeAvatar = useCallback(async () => saveStudent(await removeStudentAvatar()), [saveStudent])
 
-  const setMoodle = useCallback((moodle: MoodleConnection) => {
-    setData((current) => current && { ...current, moodle })
-  }, [])
-
-  const syncNow = useCallback(async () => setMoodle(await syncMoodle()), [setMoodle])
-  const connect = useCallback(async (input: ConnectMoodleInput) => setMoodle(await connectMoodle(input)), [setMoodle])
-  const disconnect = useCallback(async () => setMoodle(await disconnectMoodle()), [setMoodle])
-
   /** Settings → Semester calendar → Remove. Throws on failure (for the caller's toast). */
   const removeCalendar = useCallback(async () => {
     await clearAcademicCalendar()
@@ -91,5 +81,5 @@ export function useSettingsData() {
     setData((current) => current && { ...current, calendar: null })
   }, [])
 
-  return { data, error, retry, saveProfile, savePreferences, saveAvatar, removeAvatar, syncNow, connect, disconnect, removeCalendar }
+  return { data, error, retry, saveProfile, savePreferences, saveAvatar, removeAvatar, removeCalendar }
 }

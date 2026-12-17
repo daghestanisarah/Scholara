@@ -2,11 +2,10 @@
  * Course materials in Supabase (part 5, D-061): details, links, notes, the estimate, the student's
  * edit of it and the study plan are saved. The uploaded FILES are not (file storage is backend step
  * 2): they stay in this browser tab's memory, so after a reload the material is there but its file
- * isn't. The D-030 trigger refuses changes to a Moodle material's own details.
+ * isn't.
  */
 import { onAccountChange } from '@/hooks/useAuth'
 import { readUploadFile } from '@/lib/materialFiles'
-import { MOODLE_MATERIAL_LOCKED } from '@/lib/studentItems'
 import type { CourseMaterialService } from '@/services/courseMaterialService'
 import type { CourseMaterial, FileMaterial, ID, LinkMaterial, MaterialStudyPlan, NoteMaterial } from '@/types'
 import { isUuid, rowsOrThrow, supabase } from './client'
@@ -34,12 +33,6 @@ async function requireMaterial(materialId: ID): Promise<CourseMaterial> {
     if (data) return toCourseMaterial(data)
   }
   throw new Error(`Material ${materialId} not found`)
-}
-
-async function requireOwnMaterial(materialId: ID): Promise<CourseMaterial> {
-  const material = await requireMaterial(materialId)
-  if (material.source === 'moodle') throw new Error(MOODLE_MATERIAL_LOCKED)
-  return material
 }
 
 async function insertMaterial(row: MaterialInsert): Promise<CourseMaterial> {
@@ -92,7 +85,7 @@ export const supabaseCourseMaterialService: CourseMaterialService = {
   },
 
   async updateMaterial(materialId, changes) {
-    const material = await requireOwnMaterial(materialId)
+    const material = await requireMaterial(materialId)
     const update: MaterialUpdate = {}
     if (changes.title !== undefined) update.title = changes.title
     if (changes.url !== undefined && material.kind === 'link') update.url = changes.url
@@ -101,7 +94,7 @@ export const supabaseCourseMaterialService: CourseMaterialService = {
   },
 
   async deleteMaterial(materialId) {
-    await requireOwnMaterial(materialId)
+    await requireMaterial(materialId)
     rowsOrThrow(await supabase().from('materials').delete().eq('id', materialId).select('id').single())
     uploadedFiles?.delete(materialId)
   },

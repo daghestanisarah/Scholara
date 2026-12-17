@@ -12,13 +12,13 @@ const twins = readdirSync(new URL('supabase/', services)).filter((name) => name.
 
 /**
  * Not the student's data, so there is nothing to store: the AI answers are marked as demos until a
- * provider is connected, and so is the Moodle connection.
+ * provider is connected.
  */
-const DEMO_IN_BOTH_MODES = ['aiService.ts', 'assistantService.ts', 'moodleService.ts']
+const DEMO_IN_BOTH_MODES = ['aiService.ts', 'assistantService.ts']
 
 describe('no service falls back to mock data in supabase mode', () => {
   it('finds the services', () => {
-    expect(files.length).toBeGreaterThanOrEqual(17)
+    expect(files.length).toBeGreaterThanOrEqual(16)
   })
 
   it.each(files.filter((name) => !DEMO_IN_BOTH_MODES.includes(name)))('%s has a Supabase implementation and picks it', (name) => {
@@ -33,10 +33,6 @@ describe('no service falls back to mock data in supabase mode', () => {
     for (const name of ['aiService.ts', 'assistantService.ts']) {
       expect(readFileSync(new URL(name, services), 'utf8'), name).not.toContain("from '@/data/mock")
     }
-  })
-
-  it('the Moodle demo starts not connected for a real account', () => {
-    expect(readFileSync(new URL('moodleService.ts', services), 'utf8')).toContain('IS_SUPABASE ? notConnected() : mockMoodleConnection')
   })
 
   it('no page, feature, hook or component imports mock data', () => {

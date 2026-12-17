@@ -16,7 +16,6 @@ export const mockCourses: Course[] = [
       { day: 'wednesday', startTime: '10:00', endTime: '11:30', location: 'Engineering Hall 210', type: 'lecture' },
       { day: 'thursday', startTime: '14:00', endTime: '16:00', location: 'Computer Lab C3', type: 'lab' },
     ],
-    moodleCourseId: 'mdl-48211',
   },
   {
     id: 'course-cs315',
@@ -31,7 +30,6 @@ export const mockCourses: Course[] = [
       { day: 'tuesday', startTime: '09:00', endTime: '10:30', location: 'Science Building 105', type: 'lecture' },
       { day: 'thursday', startTime: '09:00', endTime: '10:30', location: 'Science Building 105', type: 'lecture' },
     ],
-    moodleCourseId: 'mdl-48236',
   },
   {
     id: 'course-cs340',
@@ -46,7 +44,6 @@ export const mockCourses: Course[] = [
       { day: 'monday', startTime: '13:00', endTime: '14:30', location: 'Innovation Center 3.12', type: 'lecture' },
       { day: 'wednesday', startTime: '13:00', endTime: '14:00', location: 'Innovation Center 3.12', type: 'tutorial' },
     ],
-    moodleCourseId: 'mdl-48254',
   },
   {
     id: 'course-cs360',
@@ -61,7 +58,6 @@ export const mockCourses: Course[] = [
       { day: 'tuesday', startTime: '11:00', endTime: '12:30', location: 'Engineering Hall 118', type: 'lecture' },
       { day: 'friday', startTime: '10:00', endTime: '12:00', location: 'Networks Lab N2', type: 'lab' },
     ],
-    moodleCourseId: 'mdl-48270',
   },
   {
     id: 'course-math250',
@@ -77,6 +73,5 @@ export const mockCourses: Course[] = [
       { day: 'wednesday', startTime: '08:30', endTime: '09:30', location: 'Mathematics Building 201', type: 'lecture' },
       { day: 'thursday', startTime: '11:00', endTime: '12:00', location: 'Mathematics Building 014', type: 'tutorial' },
     ],
-    moodleCourseId: 'mdl-48302',
   },
 ]

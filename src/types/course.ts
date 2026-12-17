@@ -27,6 +27,4 @@ export interface Course {
   credits: number
   color: CourseColor
   meetings: ClassMeeting[]
-  /** Identifier in the university Moodle portal (filled by the future Moodle sync). */
-  moodleCourseId?: string
 }

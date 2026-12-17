@@ -9,8 +9,8 @@ import { COMPLEXITY_LABEL } from '@/lib/academics'
 import { formatDuration, toDateInputValue } from '@/lib/dates'
 import type { Complexity, Course } from '@/types'
 import type { AssessmentListItem } from '@/lib/assessments'
-import { DESCRIPTION_MAX_LENGTH, EMPTY_FORM, ESTIMATE_MAX_HOURS, ESTIMATE_MIN_HOURS, EXAM_DURATIONS, ITEM_KIND_LABEL, itemKind, LOCATION_MAX_LENGTH, NEW_ITEM_TYPE_GROUPS, TITLE_MAX_LENGTH, toAssessmentInput, validateAssignmentForm, valuesFromItem, type AssignmentFormErrors, type AssignmentFormValues } from './assignmentForm'
-import type { NewAssessmentInput } from './useAssignmentsData'
+import { DESCRIPTION_MAX_LENGTH, EMPTY_FORM, ESTIMATE_MAX_HOURS, ESTIMATE_MIN_HOURS, EXAM_DURATIONS, ITEM_KIND_LABEL, itemKind, LOCATION_MAX_LENGTH, NEW_ITEM_TYPE_GROUPS, TITLE_MAX_LENGTH, toAssessmentChanges, toAssessmentInput, validateAssignmentForm, valuesFromItem, type AssignmentFormErrors, type AssignmentFormValues } from './assignmentForm'
+import type { AssessmentChanges } from './useAssignmentsData'
 
 const COMPLEXITIES: Complexity[] = ['low', 'medium', 'high']
 
@@ -19,16 +19,17 @@ interface AssignmentFormModalProps {
   onClose: () => void
   courses: Course[]
   now: Date
-  /** The student-added item to edit; absent = adding a new one (D-030). */
+  /** The item to edit; absent = adding a new one. */
   item?: AssessmentListItem
   /** Saves the item. Should throw if saving fails, so the form can show an error. */
-  onSubmit: (input: NewAssessmentInput) => Promise<void>
+  onSubmit: (input: AssessmentChanges) => Promise<void>
 }
 
 /**
- * Form for adding or editing an assignment, project or exam (D-030). The fields follow the type:
+ * Form for adding or editing an assignment, project or exam. The fields follow the type:
  * assignments and projects have a due date, complexity, estimate and description; exams have a
- * date and start time, duration, location and topics. When editing, the kind can't change.
+ * date and start time, duration, location and topics. When editing, the kind can't change, and the
+ * grade can be entered: for an exam once it is over (D-066).
  * Errors appear after the first submit attempt and then update as the student types.
  * Remount it (with `key`) to start from fresh values each time it opens.
  */
@@ -46,6 +47,8 @@ export function AssignmentFormModal({ open, onClose, courses, now, item, onSubmi
   const lockedKind = original?.type ? itemKind(original.type) : null
   const kind = values.type ? itemKind(values.type) : null
   const isExam = kind === 'exam'
+  // An exam that is over shows as completed (`toAssessmentItems`), so the form follows the same rule
+  const canGrade = item !== undefined && (item.source.kind !== 'exam' || item.status === 'completed')
   const validate = () => validateAssignmentForm(values, { now, original })
   const errors: AssignmentFormErrors = showErrors ? validate() : {}
 
@@ -67,11 +70,9 @@ export function AssignmentFormModal({ open, onClose, courses, now, item, onSubmi
     setSaving(true)
     setSaveError(null)
     try {
-      await onSubmit(toAssessmentInput(values))
-    } catch (cause) {
-      // Services explain refusals (e.g. a Moodle item); other failures get a generic message
-      const reason = cause instanceof Error && /Moodle|graded/.test(cause.message) ? cause.message : null
-      setSaveError(reason ?? 'This item could not be saved. Please try again.')
+      await onSubmit(item ? toAssessmentChanges(values) : toAssessmentInput(values))
+    } catch {
+      setSaveError('This item could not be saved. Please try again.')
       setSaving(false)
     }
   }
@@ -255,6 +256,34 @@ export function AssignmentFormModal({ open, onClose, courses, now, item, onSubmi
             placeholder="e.g. 10"
             error={errors.weight}
           />
+
+          {canGrade && (
+            <div className="grid grid-cols-2 gap-4 sm:col-span-2">
+              <Input
+                label="Grade (optional)"
+                type="number"
+                inputMode="decimal"
+                min={0}
+                step="any"
+                value={values.grade}
+                onChange={(event) => set('grade', event.target.value)}
+                placeholder="e.g. 17.5"
+                hint={isExam ? undefined : 'Marks the work as graded.'}
+                error={errors.grade}
+              />
+              <Input
+                label="Out of"
+                type="number"
+                inputMode="decimal"
+                min={0}
+                step="any"
+                value={values.maxGrade}
+                onChange={(event) => set('maxGrade', event.target.value)}
+                placeholder="e.g. 20"
+                error={errors.maxGrade}
+              />
+            </div>
+          )}
         </div>
 
         {isExam ? (

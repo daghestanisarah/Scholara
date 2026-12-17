@@ -1,7 +1,6 @@
 import { mockCourseMaterials } from '@/data/mock/courseMaterials'
 import { mockUploadedFiles } from '@/data/mock/uploadedFiles'
 import { readUploadFile } from '@/lib/materialFiles'
-import { MOODLE_MATERIAL_LOCKED } from '@/lib/studentItems'
 import type {
   Complexity,
   CourseMaterial,
@@ -62,14 +61,14 @@ export interface CourseMaterialService {
    * Uploads a file chosen by the student. Checks the extension, size and the file's first
    * bytes; rejects with a message for the student if the file isn't acceptable or can't be read.
    * The file itself is kept in browser memory only, in both data sources (file storage comes with
-   * backend step 2), so it can be opened until the page is reloaded.
+   * backend step 3), so it can be opened until the page is reloaded.
    */
   uploadMaterialFile(input: UploadMaterialInput): Promise<FileMaterial>
   createLinkMaterial(input: NewLinkInput): Promise<LinkMaterial>
   createNoteMaterial(input: NewNoteInput): Promise<NoteMaterial>
   /**
    * The uploaded file behind a material, or null when there is none in this browser tab
-   * (Moodle materials, links, notes, or files from before a reload).
+   * (links, notes, demo materials, or files from before a reload).
    */
   getMaterialFile(materialId: ID): Promise<File | null>
   /** Renames / edits one of the student's own materials. */
@@ -81,8 +80,7 @@ export interface CourseMaterialService {
   deleteMaterial(materialId: ID): Promise<void>
   /**
    * Adds the material to the Study Planner's "To Schedule" list (or updates its estimate),
-   * or removes it with `null`. Works for every material, including Moodle ones: it is the
-   * student's own plan.
+   * or removes it with `null`. Works for every material, not only uploaded ones.
    */
   setMaterialStudyPlan(materialId: ID, plan: StudyPlanInput | null): Promise<CourseMaterial>
   /**
@@ -105,13 +103,6 @@ function findMaterial(materialId: ID): CourseMaterial | Error {
   return mockCourseMaterials.find((item) => item.id === materialId) ?? new Error(`Material ${materialId} not found`)
 }
 
-function findOwnMaterial(materialId: ID): CourseMaterial | Error {
-  const material = mockCourseMaterials.find((item) => item.id === materialId)
-  if (!material) return new Error(`Material ${materialId} not found`)
-  if (material.source === 'moodle') return new Error(MOODLE_MATERIAL_LOCKED)
-  return material
-}
-
 /** Mock: changes the in-memory data, so writes last until the page is reloaded. */
 const mockCourseMaterialService: CourseMaterialService = {
   getCourseMaterials() {
@@ -132,7 +123,6 @@ const mockCourseMaterialService: CourseMaterialService = {
       type: input.type,
       ...fileDetails,
       uploadedAt: new Date().toISOString(),
-      source: 'upload',
     }
     mockCourseMaterials.push(material)
     mockUploadedFiles.set(material.id, input.file)
@@ -145,7 +135,6 @@ const mockCourseMaterialService: CourseMaterialService = {
       kind: 'link',
       ...input,
       uploadedAt: new Date().toISOString(),
-      source: 'upload',
     }
     mockCourseMaterials.push(material)
     return mockResponse(material)
@@ -158,7 +147,6 @@ const mockCourseMaterialService: CourseMaterialService = {
       ...input,
       type: 'notes',
       uploadedAt: new Date().toISOString(),
-      source: 'upload',
     }
     mockCourseMaterials.push(material)
     return mockResponse(material)
@@ -169,7 +157,7 @@ const mockCourseMaterialService: CourseMaterialService = {
   },
 
   updateMaterial(materialId, changes) {
-    const material = findOwnMaterial(materialId)
+    const material = findMaterial(materialId)
     if (material instanceof Error) return Promise.reject(material)
     if (changes.title !== undefined) material.title = changes.title
     if (changes.url !== undefined && material.kind === 'link') material.url = changes.url
@@ -178,7 +166,7 @@ const mockCourseMaterialService: CourseMaterialService = {
   },
 
   deleteMaterial(materialId) {
-    const material = findOwnMaterial(materialId)
+    const material = findMaterial(materialId)
     if (material instanceof Error) return Promise.reject(material)
     mockCourseMaterials.splice(mockCourseMaterials.indexOf(material), 1)
     mockUploadedFiles.delete(materialId)

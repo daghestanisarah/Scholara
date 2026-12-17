@@ -1,5 +1,4 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Info } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
@@ -142,11 +141,6 @@ export function ProfileSection({ student, onSave, onDirtyChange, onUploadPhoto, 
         </Select>
         {text('semester', 'Semester', { hint: 'For example “Fall 2026”.' })}
       </form>
-
-      <p className="mt-5 flex items-start gap-2 text-xs text-ink-muted">
-        <Info aria-hidden="true" className="mt-px size-3.5 shrink-0" />
-        You enter these details yourself for now. Later they can be filled in from Moodle.
-      </p>
     </SettingsSection>
   )
 }

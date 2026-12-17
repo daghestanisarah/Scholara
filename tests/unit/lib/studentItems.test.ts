@@ -1,20 +1,28 @@
-/** D-030 checks shared by both data sources, so their refusals read the same. */
+/** Rules for the student's items shared by both data sources: grades (D-066) and exam coverage (D-044). */
 import { describe, expect, it } from 'vitest'
-import { coverageProblem, studentItemProblem } from '@/lib/studentItems'
+import { coverageProblem, formatGrade, gradeProblem } from '@/lib/studentItems'
 
-describe('studentItemProblem', () => {
-  const graded = (item: { status: string }) => item.status === 'graded'
-  it('allows the student’s own, ungraded items', () => {
-    expect(studentItemProblem({ source: 'student', status: 'not_started' } as const, 'Assignment', graded)).toBeNull()
-  })
-  it('refuses Moodle items, then graded ones', () => {
-    expect(studentItemProblem({ source: 'moodle', status: 'graded' } as const, 'Exam', graded)?.message).toBe(
-      'This exam comes from Moodle, so it can’t be edited or deleted here.',
-    )
-    expect(studentItemProblem({ source: 'student', status: 'graded' } as const, 'Project', graded)?.message).toBe(
-      'This project has been graded, so it can’t be edited or deleted.',
-    )
-  })
+describe('gradeProblem', () => {
+  it.each([[null], [undefined], [{ grade: 17.5, maxGrade: 20 }], [{ grade: 0, maxGrade: 10 }], [{ grade: 10, maxGrade: 10 }], [{ grade: 0.25, maxGrade: 0.5 }]])(
+    'accepts %j',
+    (input) => expect(gradeProblem(input)).toBeNull(),
+  )
+  it.each([
+    [{ grade: 5, maxGrade: 0 }, '“Out of” must be more than 0'],
+    [{ grade: 5, maxGrade: Number.NaN }, '“Out of” must be more than 0'],
+    [{ grade: 20.5, maxGrade: 20 }, 'A grade is from 0 to “Out of”'],
+    [{ grade: -1, maxGrade: 20 }, 'A grade is from 0 to “Out of”'],
+    [{ grade: Number.NaN, maxGrade: 20 }, 'A grade is from 0 to “Out of”'],
+  ])('refuses %j', (input, message) => expect(gradeProblem(input)?.message).toBe(message))
+})
+
+describe('formatGrade', () => {
+  it.each([
+    [17.5, 20, '17.5 / 20 (88%)'], // 87.5 rounds up
+    [88, 100, '88 / 100 (88%)'],
+    [0, 10, '0 / 10 (0%)'],
+    [1, 3, '1 / 3 (33%)'],
+  ])('%d of %d is %s', (grade, maxGrade, text) => expect(formatGrade(grade, maxGrade)).toBe(text))
 })
 
 describe('coverageProblem', () => {

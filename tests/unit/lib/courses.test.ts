@@ -1,11 +1,9 @@
 /** Course helpers for Add/Edit/Delete course (D-059). */
 import { describe, expect, it } from 'vitest'
 import {
-  changesMoodleDetails,
   cleanCourseInput,
   courseDeletionLines,
   courseInputProblem,
-  isMoodleCourse,
   isWeeklyGoal,
   nextCourseColor,
   suggestedWeeklyGoal,
@@ -16,7 +14,7 @@ import {
 import { course } from '../factories'
 
 const input = (changes: Partial<CourseInput> = {}): CourseInput => {
-  const { id: _id, moodleCourseId: _moodle, ...rest } = course()
+  const { id: _id, ...rest } = course()
   return { ...rest, ...changes }
 }
 
@@ -73,21 +71,6 @@ describe('courseInputProblem', () => {
     ['an unknown colour', { color: 'black' as CourseInput['color'] }],
     ['a class that ends first', { meetings: [{ day: 'monday', startTime: '11:00', endTime: '10:00', type: 'lecture', location: '' }] }],
   ])('refuses %s', (_name, changes) => expect(courseInputProblem(input(changes))).toBeInstanceOf(Error))
-})
-
-describe('Moodle courses (D-030)', () => {
-  const moodle = course({ moodleCourseId: 'mdl-1' })
-  it('are recognised by their Moodle id', () => {
-    expect(isMoodleCourse(moodle)).toBe(true)
-    expect(isMoodleCourse(course())).toBe(false)
-  })
-  it('may change colour, class times and weekly target only', () => {
-    const meetings = [{ day: 'friday' as const, startTime: '09:00', endTime: '10:00', type: 'tutorial' as const, location: '' }]
-    expect(changesMoodleDetails(moodle, input({ color: 'rose', meetings, weeklyGoalHours: 8 }))).toBe(false)
-    expect(changesMoodleDetails(moodle, input({ code: ' CS301 ' }))).toBe(false) // trimmed first
-    expect(changesMoodleDetails(moodle, input({ title: 'Renamed' }))).toBe(true)
-    expect(changesMoodleDetails(moodle, input({ credits: 4 }))).toBe(true)
-  })
 })
 
 describe('cleanCourseInput', () => {
