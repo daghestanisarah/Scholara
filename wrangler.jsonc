@@ -1,0 +1,14 @@
+// The hosting (D-063): Cloudflare Workers, static files only (no server code).
+// Deployed by Cloudflare's "Workers Builds" on every push to main: `npm run build`, then
+// `npx wrangler deploy`. Steps for a first deploy: docs/ARCHITECTURE.md → "Putting Scholara online".
+// The security headers are in dist/_headers, written by the build (vite.config.ts).
+{
+  // Must be the same as the Worker's name in the Cloudflare dashboard
+  "name": "scholara",
+  "compatibility_date": "2026-12-16",
+  "assets": {
+    "directory": "./dist/",
+    // Pages like /planner aren't files: they get index.html (status 200) and the app shows the page
+    "not_found_handling": "single-page-application"
+  }
+}

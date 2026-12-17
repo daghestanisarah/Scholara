@@ -695,6 +695,8 @@ export default function StudyPlannerPage() {
             id={PANEL_HEADING_ID}
             groups={groups}
             unscheduledCount={unscheduledCount}
+            hasItems={items.length > 0}
+            hasCourses={data.courses.length > 0}
             filters={filters}
             onFiltersChange={setFilters}
             draggingKey={draggedItem?.key ?? null}
@@ -739,7 +741,7 @@ export default function StudyPlannerPage() {
 
       <Toast toast={toast} onDismiss={dismissToast} />
 
-      <PlanForMeModal open={planOpen} onClose={closePlanModal} preview={review.preview} reviewing={reviewing} onSuggest={suggest} />
+      <PlanForMeModal open={planOpen} hasCourses={data.courses.length > 0} onClose={closePlanModal} preview={review.preview} reviewing={reviewing} onSuggest={suggest} />
 
       <ConfirmModal
         open={blocker.state === 'blocked'}

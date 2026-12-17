@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import {
   contentSecurityPolicy,
+  headersFile,
   indexHtmlScriptHashes,
   inlineScriptHashes,
   securityHeaders,
@@ -53,5 +54,20 @@ describe('security headers (D-058)', () => {
       .map(([name, value]) => `${name}: ${value}`)
       .join('\n')
     expect(block).toBe(expected)
+  })
+
+  it('the `_headers` file for Cloudflare sets every header on every path, within its line limit (D-063)', () => {
+    const [path, ...lines] = headersFile(HOSTED).trimEnd().split('\n')
+    expect(path).toBe('/*')
+    expect(lines).toEqual(Object.entries(securityHeaders(HOSTED)).map(([name, value]) => `  ${name}: ${value}`))
+    for (const line of lines) expect(line.length).toBeLessThan(2000)
+  })
+
+  it('wrangler.jsonc publishes the build folder and opens the app for every page address', () => {
+    const config = readFileSync(root('wrangler.jsonc'), 'utf8').replace(/^\s*\/\/.*$/gm, '')
+    expect(JSON.parse(config)).toMatchObject({
+      name: 'scholara',
+      assets: { directory: './dist/', not_found_handling: 'single-page-application' },
+    })
   })
 })

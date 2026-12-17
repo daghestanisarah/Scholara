@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Repeat, TriangleAlert } from 'lucide-react'
+import { NoCoursesNote } from '@/components/course/NoCoursesNote'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
@@ -200,6 +201,7 @@ export function SessionFormModal({
       }
     >
       <form id={formId} ref={formRef} noValidate onSubmit={handleSubmit} className="space-y-4">
+        {courses.length === 0 && <NoCoursesNote>You have no courses yet. Every study session belongs to a course.</NoCoursesNote>}
         <div className="grid gap-4 sm:grid-cols-2">
           <Select
             label="Course"

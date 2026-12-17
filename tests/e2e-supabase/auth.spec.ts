@@ -70,7 +70,8 @@ test('sign up, confirm the email, and only then sign in', async ({ page }) => {
   expect(JSON.stringify(storage)).not.toContain(password)
 
   await signOut(page)
-  expect(await page.evaluate(() => localStorage.getItem('scholara-auth'))).toBeNull()
+  // /login opens first, then the session goes
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('scholara-auth') !== null)).toBe(false)
   await page.goto('/planner')
   await expect(page).toHaveURL(/\/login\?redirect=%2Fplanner$/)
 })

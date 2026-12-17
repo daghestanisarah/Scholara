@@ -125,6 +125,7 @@ test('the top-bar search shows a course as just added, edited or deleted (no rel
   const firstResults = async () => {
     await search.click()
     await search.fill('CS101')
+    await expect(page.getByText('Searching…')).toHaveCount(0)
     await expect(results.or(page.getByText('No results for “CS101”')).first()).toBeVisible()
     const text = (await results.count()) > 0 ? await results.innerText() : ''
     await page.keyboard.press('Escape')

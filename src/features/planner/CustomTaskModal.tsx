@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { NoCoursesNote } from '@/components/course/NoCoursesNote'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
@@ -114,6 +115,7 @@ export function CustomTaskModal({ open, onClose, courses, task, onSubmit }: Cust
       }
     >
       <form id={formId} ref={formRef} noValidate onSubmit={handleSubmit} className="space-y-4">
+        {courses.length === 0 && <NoCoursesNote>You have no courses yet. Every study task belongs to a course.</NoCoursesNote>}
         <Select
           label="Course"
           data-autofocus

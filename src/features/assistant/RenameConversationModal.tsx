@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
-import { CONVERSATION_TITLE_MAX } from '@/services/conversationService'
+import { CONVERSATION_TITLE_MAX } from '@/lib/conversations'
 import type { Conversation } from '@/types'
 
 interface RenameConversationModalProps {

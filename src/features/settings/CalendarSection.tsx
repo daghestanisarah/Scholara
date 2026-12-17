@@ -10,6 +10,8 @@ import { SettingsSection } from './SettingsSection'
 
 interface CalendarSectionProps {
   calendar: AcademicCalendar | null
+  /** From the profile, for a calendar saved before the semester was filled in. */
+  semester: string
   now: Date
   onRemove: () => void
 }
@@ -28,7 +30,7 @@ function sourceText(calendar: AcademicCalendar, now: Date): string {
 }
 
 /** The semester calendar (D-037): what is saved, Replace (→ import) and Remove; or Upload when there is none. */
-export function CalendarSection({ calendar, now, onRemove }: CalendarSectionProps) {
+export function CalendarSection({ calendar, semester, now, onRemove }: CalendarSectionProps) {
   return (
     <SettingsSection
       id={SETTINGS_ANCHOR.calendar}
@@ -39,7 +41,7 @@ export function CalendarSection({ calendar, now, onRemove }: CalendarSectionProp
         <dl className="grid gap-4 sm:grid-cols-3">
           <div>
             <dt className="text-xs text-ink-muted">Semester</dt>
-            <dd className="mt-1 text-sm text-ink">{calendar.semester}</dd>
+            <dd className="mt-1 text-sm text-ink">{calendar.semester || semester || 'Not set'}</dd>
           </div>
           <div>
             <dt className="text-xs text-ink-muted">Dates</dt>

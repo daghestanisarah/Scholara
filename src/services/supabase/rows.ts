@@ -3,18 +3,26 @@
  * step 2 on) return exactly what the mock services return: absent optional fields, not nulls, and
  * times as `toISOString()` strings.
  */
-import { parseDateOnly, teachingWeekNumber } from '@/lib/academicCalendar'
+import { parseDateOnly, teachingWeekNumber, teachingWeekOne } from '@/lib/academicCalendar'
+import type { AcademicEventChanges, NewAcademicEvent } from '@/services/academicCalendarService'
 import type { NewAssignmentInput } from '@/services/assignmentService'
+import type { NewChatMessage } from '@/services/conversationService'
 import type { NewExamInput } from '@/services/examService'
 import type { NewProjectInput } from '@/services/projectService'
 import type { StudySessionBatch, StudySessionBatchResult, StudySessionSnapshot } from '@/services/studySessionService'
 import type { NewStudyTaskInput } from '@/services/studyTaskService'
 import type {
+  AcademicCalendar,
+  AcademicEvent,
   AcademicYear,
+  AppNotification,
   Assignment,
+  AssistantChatMessage,
   AssignmentType,
+  ChatContext,
   ClassMeeting,
   ClassMeetingType,
+  Conversation,
   Course,
   CourseColor,
   CourseMaterial,
@@ -48,6 +56,7 @@ import type {
   StudyTask,
   StudyTimeOfDay,
   TaskStatus,
+  UserChatMessage,
   Weekday,
   WeeklyStudyHours,
 } from '@/types'
@@ -67,6 +76,13 @@ export type ExamRow = Tables['exams']['Row']
 export type MaterialRow = Tables['materials']['Row']
 export type StudyTaskRow = Tables['study_tasks']['Row']
 export type StudyProgressRow = Tables['study_progress']['Row']
+export type AcademicCalendarRow = Tables['academic_calendars']['Row']
+export type AcademicEventRow = Tables['academic_events']['Row']
+export type NotificationRow = Tables['notifications']['Row']
+export type ConversationRow = Tables['conversations']['Row']
+export type MessageRow = Tables['messages']['Row']
+export type AcademicEventUpdate = Tables['academic_events']['Update']
+export type MessageInsert = Tables['messages']['Insert']
 export type AssignmentInsert = Tables['assignments']['Insert']
 export type ProjectInsert = Tables['projects']['Insert']
 export type ExamInsert = Tables['exams']['Insert']
@@ -158,14 +174,19 @@ export function toAcademicYear(value: string | null): AcademicYear | undefined {
 }
 
 /**
- * The signed-in student from their profile and preferences rows. `currentWeek` is worked out from
- * `teaching_week_one` (at least 1); `pendingEmail` is a new email waiting for its confirmation link.
+ * The signed-in student from their profile and preferences rows. `currentWeek` (at least 1) is worked
+ * out from the semester calendar's start of classes (D-062), else from `teaching_week_one`; `pendingEmail` is a new email waiting for its confirmation link.
  */
 export function toStudent(
   profile: ProfileRow,
   preferences: PreferencesRow,
-  extra: { courseIds: ID[]; pendingEmail?: string | null; now: Date },
+  extra: { courseIds: ID[]; semesterDates?: Pick<AcademicEventRow, 'category' | 'start_date'>[]; pendingEmail?: string | null; now: Date },
 ): Student {
+  const semesterDates = (extra.semesterDates ?? []).map((row) => ({
+    category: row.category as AcademicEvent['category'],
+    start: row.start_date,
+  }))
+  const weekOne = teachingWeekOne(semesterDates) ?? parseDateOnly(profile.teaching_week_one)
   const student: Student = {
     id: profile.user_id,
     firstName: profile.first_name,
@@ -176,7 +197,7 @@ export function toStudent(
     faculty: profile.faculty,
     major: profile.major,
     semester: profile.semester,
-    currentWeek: Math.max(1, teachingWeekNumber(extra.now, parseDateOnly(profile.teaching_week_one as DateOnlyString))),
+    currentWeek: Math.max(1, teachingWeekNumber(extra.now, weekOne)),
     enrolledCourseIds: extra.courseIds,
     preferences: toStudyPreferences(preferences),
     setup: {
@@ -577,5 +598,120 @@ export function toCourseMaterial(row: MaterialRow): CourseMaterial {
     fileName: row.file_name ?? '',
     fileType: row.file_type as MaterialFileType,
     fileSizeKb: row.file_size_kb ?? 0,
+  }
+}
+
+// ── Semester calendar, notifications and conversations (part 6) ─────────────
+
+export function toAcademicEvent(row: AcademicEventRow): AcademicEvent {
+  const event: AcademicEvent = {
+    id: row.id,
+    title: row.title,
+    category: row.category as AcademicEvent['category'],
+    start: row.start_date,
+    precision: row.date_precision as AcademicEvent['precision'],
+    source: row.source as AcademicEvent['source'],
+  }
+  if (row.end_date !== null) event.end = row.end_date
+  if (row.course_id !== null) event.courseId = row.course_id
+  if (row.note !== null) event.note = row.note
+  if (row.confidence !== null) event.confidence = row.confidence as AcademicEvent['confidence']
+  if (row.original_text !== null) event.originalText = row.original_text
+  return event
+}
+
+export function toAcademicCalendar(row: AcademicCalendarRow, events: AcademicEvent[]): AcademicCalendar {
+  const calendar: AcademicCalendar = { semester: row.semester, events }
+  if (row.uploaded_at !== null) calendar.uploadedAt = isoTime(row.uploaded_at)
+  if (row.file_name !== null) calendar.fileName = row.file_name
+  return calendar
+}
+
+/** The columns the student can change. A date they edited is checked: it has no confidence any more. */
+export function academicEventChangesToRow(changes: AcademicEventChanges) {
+  return {
+    title: changes.title,
+    category: changes.category,
+    start_date: changes.start,
+    end_date: changes.end || null,
+    date_precision: changes.precision,
+    course_id: changes.courseId || null,
+    note: changes.note || null,
+    confidence: null,
+  } satisfies AcademicEventUpdate
+}
+
+/** A new date for `save_academic_calendar` and `add_academic_event`. */
+export function academicEventToJson(event: NewAcademicEvent) {
+  return {
+    ...academicEventChangesToRow(event),
+    source: event.source,
+    confidence: event.confidence ?? null,
+    original_text: event.originalText ?? null,
+  } satisfies Json
+}
+
+export function toNotification(row: NotificationRow): AppNotification {
+  const notification: AppNotification = {
+    id: row.id,
+    type: row.type as NotificationType,
+    title: row.title,
+    message: row.message,
+    createdAt: isoTime(row.created_at),
+    read: row.read,
+    priority: row.priority as Priority,
+  }
+  if (row.course_id !== null) notification.courseId = row.course_id
+  const related = relatedItem(row)
+  if (related) notification.relatedTo = related
+  return notification
+}
+
+interface ChatContextColumns {
+  context_course_id: ID | null
+  context_material_id: ID | null
+}
+
+export function chatContextColumns(context: ChatContext | undefined): ChatContextColumns {
+  return { context_course_id: context?.courseId ?? null, context_material_id: context?.materialId ?? null }
+}
+
+/** A deleted course clears the whole context, a deleted material leaves the course. */
+function toChatContext(row: ChatContextColumns): ChatContext | undefined {
+  if (row.context_course_id === null) return undefined
+  return { courseId: row.context_course_id, ...(row.context_material_id !== null && { materialId: row.context_material_id }) }
+}
+
+export function toChatMessage(row: MessageRow): UserChatMessage | AssistantChatMessage {
+  const base = { id: row.id, content: row.content, createdAt: isoTime(row.created_at) }
+  // The table's check makes sure each role has its own columns filled in
+  if (row.role === 'assistant') return { ...base, role: 'assistant', source: row.source as AssistantChatMessage['source'] }
+  const context = toChatContext(row)
+  return {
+    ...base,
+    role: 'user',
+    action: row.action as UserChatMessage['action'],
+    style: row.style as UserChatMessage['style'],
+    ...(context && { context }),
+  }
+}
+
+export function chatMessageToRow(conversationId: ID, message: NewChatMessage): MessageInsert {
+  const base = { conversation_id: conversationId, role: message.role, content: message.content }
+  return message.role === 'assistant'
+    ? { ...base, source: message.source }
+    : { ...base, action: message.action, style: message.style, ...chatContextColumns(message.context) }
+}
+
+/** `messages` oldest first. */
+export function toConversation(row: ConversationRow, messages: MessageRow[]): Conversation {
+  const context = toChatContext(row)
+  return {
+    id: row.id,
+    title: row.title,
+    createdAt: isoTime(row.created_at),
+    updatedAt: isoTime(row.updated_at),
+    ...(context && { context }),
+    messages: messages.map(toChatMessage),
   }
 }

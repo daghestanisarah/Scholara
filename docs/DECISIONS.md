@@ -13,6 +13,30 @@ Template:
 
 ---
 
+## D-063: The app is hosted on Cloudflare Workers, static files only (2026-12-17)
+**Decision:**
+- **Cloudflare Workers static assets** serve `dist/`; there is no server code. The config is `wrangler.jsonc` (with `single-page-application`, so `/planner` gets `index.html` with status 200). Cloudflare builds and deploys every push to `main`; preview builds of other branches stay off, because they would use the real database.
+- **The build writes `dist/_headers`** (`scripts/securityHeaders.ts`), so the D-058 headers on the hosting are the same code that `vite preview` and the e2e tests use, with the project address from `VITE_SUPABASE_URL` and the current hash of the theme script.
+- **A build on the hosting is refused** (`WORKERS_CI` is set) unless `VITE_DATA_SOURCE` is `supabase` and the database address is `https://`. A forgotten variable can't put the demo version online.
+- **The database** is a Supabase project in Frankfurt (`eu-central-1`; none in the Middle East). Migrations go up with `supabase db push --remote`; the seed never does.
+- Steps for a first deploy: ARCHITECTURE → "Putting Scholara online".
+
+**Why:** Custom headers and the fallback to `index.html` are both needed, and both are config files here. Static requests are free and unlimited, and Cloudflare recommends Workers for new static sites.
+**Alternatives considered:** Netlify (same features; the free credits cover only about 20 production deploys a month). Vercel (the headers would be a hand-written copy in `vercel.json`, with the project address in it). GitHub Pages (no custom headers, so no `frame-ancestors`). Cloudflare Pages (Cloudflare points new projects to Workers). `wrangler` as a dev dependency (not needed: the hosting runs it with `npx`).
+
+## D-062: Calendar, notifications and conversations in supabase mode; a new account is empty; no demo data in supabase builds (2026-12-17)
+**Decision:**
+- **Same pattern (D-053):** `academicCalendarService`, `notificationService` and `conversationService` each have an interface, a mock and a Supabase implementation. Every service has now moved.
+- **Saving a calendar is one database function** (`save_academic_calendar`): the old dates go and the new ones come, or nothing changes. `add_academic_event` creates the calendar if the student has none. Both are `security invoker`, `search_path = ''`, for `authenticated` only.
+- **The current week follows the semester calendar:** week 1 is the Monday of "Classes start" (else "Semester starts"); only without those dates does `profiles.teaching_week_one` count. The pages load the student again after a calendar change (`refreshCurrentStudent`).
+- **No demo data in supabase builds:** the build replaces every export of `src/data/mock` with `undefined`. A unit test fails if a service has no Supabase implementation, and an e2e test checks the built files.
+- **An empty account is a normal state.** Pages say what to do first; every form that needs a course says so and links to Add course (`NoCoursesNote`). Nothing tells a student with no data that they are "all caught up".
+- **Demos stay demos, but not someone else's:** in supabase mode Moodle starts not connected and is forgotten on sign-out, and the sample calendar is built from the student's own week and exams.
+- **Nothing creates notifications yet,** so a real student's bell is empty until reminders exist (a later backend step).
+
+**Why:** A service that quietly falls back would show a real student a fictional person's data, the worst mistake in this step. With the demo data missing from the build, it can't happen unnoticed. A stored "week 1" that ignores the calendar would contradict the dates the student just imported.
+**Alternatives considered:** Sample data for new accounts (the student would have to delete it). Marking the mock modules as free of side effects (tried: the bundler still kept them). Writing the imported start of classes into `teaching_week_one` (two copies that can disagree after an edit). Deleting and inserting the dates as separate requests (a failure in between loses the calendar).
+
 ## D-061: Study sessions, tasks and materials in supabase mode; one database function for session batches (2026-12-16)
 **Decision:**
 - **Same pattern (D-053):** `studySessionService`, `studyTaskService` and `courseMaterialService` each have an interface, a mock and a Supabase implementation. "Plan for me" is unchanged: on the demo's saved data it makes exactly the mock's plan (integration-tested for every horizon).

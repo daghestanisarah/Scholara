@@ -58,3 +58,18 @@ export function browserEnvProblems(env: Record<string, unknown>): string[] {
   }
   return problems
 }
+
+/**
+ * Extra checks for a build made by the hosting (D-063): a real deploy uses the hosted database, never
+ * the demo data or a database on someone's own computer. Empty when it is fine to publish.
+ */
+export function hostedEnvProblems(env: Record<string, unknown>): string[] {
+  if (env.VITE_DATA_SOURCE !== 'supabase') {
+    return ['VITE_DATA_SOURCE must be "supabase" on the hosting, otherwise visitors get the demo data']
+  }
+  const url = env.VITE_SUPABASE_URL
+  if (typeof url === 'string' && !url.startsWith('https://')) {
+    return ['VITE_SUPABASE_URL must be the hosted project’s https:// address, not the local database']
+  }
+  return []
+}

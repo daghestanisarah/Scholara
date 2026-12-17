@@ -47,6 +47,20 @@ function load() {
   return loading
 }
 
+/**
+ * Reads the student again after a save that changes something worked out from other data: the
+ * semester calendar's "classes start" date sets the current week (D-062). The shown one stays until then.
+ */
+export function refreshCurrentStudent() {
+  if (!current) return
+  const started = generation
+  void getCurrentStudent()
+    .then((student) => {
+      if (started === generation) setCurrentStudent(student)
+    })
+    .catch(() => {}) // keeps the old week until the next load
+}
+
 /** The signed-in student. Returns null while loading. */
 export function useCurrentStudent(): Student | null {
   const student = useSyncExternalStore(subscribe, () => current)

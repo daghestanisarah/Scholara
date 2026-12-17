@@ -47,7 +47,7 @@ frontnd/
 │   ├── components/
 │   │   ├── ui/             # Generic reusable primitives (Button, Input, Select, Textarea, Modal, SegmentedControl, Card, Badge, …)
 │   │   ├── layout/         # App shell & page structure (Logo, Sidebar, Topbar, NotificationBell, ProfileMenu, PageHeader, PageLoading)
-│   │   ├── course/         # Course pieces used by several pages (CourseLabel, PaceStatusTag)
+│   │   ├── course/         # Course pieces used by several pages (CourseLabel, PaceStatusTag, NoCoursesNote: "Add a course" first, in forms that need one)
 │   │   ├── material/       # Material pieces used by several pages (StudyEstimateMeta, EstimatedTime: the study estimate in meta lines, D-041)
 │   │   ├── calendar/       # Academic-date pieces for the Semester calendar and (later) the planner (EventBand, AcademicEventDetails, eventStyle)
 │   │   └── notifications/  # Notification rows shared by the bell and the Overview (NotificationAction, notificationStyle)
@@ -58,7 +58,9 @@ frontnd/
 │   ├── features/           # Larger page features grouped by page (overview/, courses/, courseDetail/, assignments/, planner/, calendar/, materials/, assistant/, settings/, search/, auth/: cards, data hook, selectors)
 │   ├── lib/                # Pure helpers: cn(), dates.ts (formatting, day maths, addDays, formatDuration, `minutesOfDay`/`atMinutes`), academics.ts (isOverdue, countdownTone + COUNTDOWN_TEXT_CLASS, spellCount, percent), coursePace.ts (weekly pace status, PACE_STATUS_LABEL/PACE_STATUS_TONE, grace rules, risk score), courseAccent.ts (CourseColor → accent line/tile/soft classes), materialFiles.ts (upload rules: accepted types, 25 MB limit, file-signature check), theme.ts (theme preference, storage, resolve/apply), student.ts (display name with preferred name, academic-year labels), studyTimes.ts (time-of-day hour ranges 08–22 (D-047), their plurals, weekday order and labels), itemPath.ts (the URL that opens a course, assignment/project/exam, material or task), notificationTarget.ts (where a notification leads), search.ts (shared word-matching rule, ranking and highlight ranges), avatarImage.ts (profile photo checks + square crop), authRedirect.ts (`safeRedirectPath`: only same-app paths after sign-in), labels.ts (assignment/exam/session/material type labels), studentItems.ts (D-030 checks shared by both data sources: `studentItemProblem`, `GRADED_WORK_LOCKED`, `coverageProblem`), courses.ts (course lookup by ID, `courseSearchText`; D-059: `CourseInput`, `COURSE_LIMITS`, `COURSE_COLORS`, `nextCourseColor`, `courseInputProblem`, `cleanCourseInput`, `isMoodleCourse`, `changesMoodleDetails`, `CourseDeletionImpact`, `courseDeletionLines`), courseWeek.ts (`selectCourseWeek`, `selectWeeklyProgress`: the weekly pace rows shared by the Overview, My Courses and Course Details; `everyCourse` also lists courses without progress, for My Courses), sessions.ts (session status helpers, `sessionHours`, `sessionStatusBadge`, session length limits and `DURATION_OPTIONS`, shared by the planner forms and "Add to Study Planner"), assessments.ts (assignments + projects + exams as one list item: categories, status, `assessmentSearchText`), materials.ts (material formats, labels/icons, `materialSearchText`, `sortMaterials`, `formatFileSize`), validation.ts (shared name/email limits, `EMAIL_PATTERN`, `normalizeUrl`), academicCalendar.ts (academic-date rules, D-037: category labels/icons, date-only values, teaching weeks, `eventDateText`, `countdownText`, `earliestDate`, `layoutBands`, `examWindow`, `nextExamPeriod`, `shortEventLabel`), calendarParsing.ts (`parseIcs`, `extractFromText`, `categorize`, D-038), calendarFiles.ts (calendar upload rules: .ics/PDF/Word/JPG/PNG/WebP, 25 MB, signatures), timetable.ts (D-039: `Course.meetings` as dated `ClassSpan`s, `isTeachingDay`, `noClassesEvent`, `classesBetween`, `classConflicts`, `sessionsOverlappingClasses`, `classText`), materialEstimate.ts (D-041/D-042: the study-estimate tables and formula, `rateDifficulty`, `estimateMaterial`, `effectiveEstimate`, `plannedMinutes`/`plannedComplexity`, `sessionSplit`, `courseWorkload`, `formatEstimate`), documentLength.ts (D-042: `countPdfPages`, `countPptxSlides`, `readDocxPages`, `unitsFromFileSize`, no library), studyPlan.ts (D-043–D-045: the "Plan for me" generator `planStudy` and its rules: coverage, review factors, readiness, free slots, spreading, the fixes `planFixes`; see "Plan for me" below)
 │   └── assets/             # Images/SVGs imported from code
-├── vite.config.ts          # Plugins (the browser-variable check, react, tailwindcss) + `@` alias
+├── vite.config.ts          # Plugins (the browser-variable check, no mock data in supabase builds, the hosting's _headers file, react, tailwindcss) + `@` alias
+├── wrangler.jsonc          # The hosting (D-063): Cloudflare serves dist/; unknown paths get index.html
+├── .nvmrc                  # The Node version, also used by the hosting's build
 ├── vitest.config.ts        # Unit tests: merges vite.config (for `@/`), TZ Asia/Amman, tests/unit/setup.ts
 ├── vitest.integration.config.ts # Integration tests (tests/integration/): one file at a time, against the local Supabase
 ├── playwright.config.ts    # E2E: builds + serves `vite preview` on 127.0.0.1:4317, Chromium (Chrome locally), frozen time zone
@@ -163,7 +165,7 @@ The data source is chosen **at build time** (`VITE_DATA_SOURCE`, see `.env.examp
 
 **Shared client state** (no library, D-025/D-026/D-027): small module-level stores read with `useSyncExternalStore`:
 - **Cleared on sign-out:** `useCurrentStudent` and `useNotifications` register a reset with `onAccountChange` (`hooks/useAuth.ts`). It runs when the account signs out or another account signs in (e.g. in another tab), after the new auth state is set; a load still running for the old account is ignored (a generation counter), and mounted users reload for the new account. Add the same to any new store that holds the student's data.
-- `hooks/useCurrentStudent.ts`: loads the student once through `getCurrentStudent()`; `setCurrentStudent(student)` (called by Settings after a save) updates every user at once, so the greeting, profile menu and AI Assistant welcome show a new preferred name or profile photo immediately.
+- `hooks/useCurrentStudent.ts`: loads the student once through `getCurrentStudent()`; `refreshCurrentStudent()` loads them again after a semester-calendar change (the current week may have moved); `setCurrentStudent(student)` (called by Settings after a save) updates every user at once, so the greeting, profile menu and AI Assistant welcome show a new preferred name or profile photo immediately.
 - `hooks/useNotifications.ts`: the notifications **and** the notification settings, loaded once through the services. `useNotifications()` returns what the student sees (types switched off in Settings hidden; overdue always shown), with `unreadCount`. `markNotificationAsRead(id)`, `markNotificationAsUnread(id)` (Undo), `markAllNotificationsAsRead()` and `saveNotificationSettings(patch)` update every user at once (optimistic, revert on failure). The bell, its panel, the Overview reminders card and Settings → Notifications all use it.
 - `hooks/useAuth.ts` (D-031, D-058): `{ status: 'loading' | 'signed_in' | 'signed_out', userId, signedOutByUser, passwordRecovery }`. It doesn't know the data source: `startAuth()` (`authService`, called once by `main.tsx`) publishes the session with `setAuthState`. Mock: the flag `localStorage['scholara-session'] = '1'` (never an email, password or token), other tabs via the `storage` event. Supabase: `onAuthStateChange` (the stored session, email links, other tabs, refreshes). Read by the route guards and `/reset-password`.
 - `hooks/useToast.ts` → `queueToast(message)`: a one-shot toast for the next page that mounts `useToast()` (used for "You’ve signed out." on `/login` and the welcome toast on the Overview).
@@ -178,23 +180,23 @@ The data source is chosen **at build time** (`VITE_DATA_SOURCE`, see `.env.examp
 | File | Functions |
 |---|---|
 | `authService.ts` | **Both sources (D-031, D-058).** `startAuth()`, `signIn(email, password)`, `signUp({ firstName, lastName, email, password })` → `{ status: 'signed_in', student } \| { status: 'confirm_email' }`, `resendConfirmation(email)`, `requestPasswordReset(email)`, `updatePassword(password)`, `signOut()`, `getDemoSignInEmail()` (null in supabase mode), `SENDS_EMAILS`. Failures are `AuthFailure`s (`services/authErrors.ts`) with a code and a safe message: one generic `SIGN_IN_ERROR` for a wrong email or password, `EMAIL_NOT_CONFIRMED_ERROR` only after the right password, rate limits, weak or reused passwords; raw server messages are never shown. **Mock:** the email must match the mock student's and the password have ≥ 8 characters; sign-up renames the mock student and signs in; nothing is emailed. **Supabase:** Supabase Auth (see "The Supabase layer → Auth"). Passwords are never stored or logged by the app. |
-| `studentService.ts` | `getCurrentStudent()`, `updateStudentProfile(patch)` (trims; an empty `preferredName` clears it), `updateStudyPreferences(prefs)` (rejects without at least one time of day and one study day; marks the setup checklist's preferences step done), `updateSemesterSetup(changes)` (D-046: "Looks good", plan accepted, Hide), `updateStudentAvatar(dataUrl)` (a WebP/JPEG/PNG data URL) and `removeStudentAvatar()`. Checks shared by both sources: `studyPreferencesProblem`, `avatarProblem` (`lib/student.ts`). **Mock:** in memory. **Supabase:** `profiles` + `preferences` (+ the course ids); `currentWeek` from `teaching_week_one`; a changed email goes through Supabase Auth and shows as `pendingEmail` until both confirmation links are opened. |
+| `studentService.ts` | `getCurrentStudent()`, `updateStudentProfile(patch)` (trims; an empty `preferredName` clears it), `updateStudyPreferences(prefs)` (rejects without at least one time of day and one study day; marks the setup checklist's preferences step done), `updateSemesterSetup(changes)` (D-046: "Looks good", plan accepted, Hide), `updateStudentAvatar(dataUrl)` (a WebP/JPEG/PNG data URL) and `removeStudentAvatar()`. Checks shared by both sources: `studyPreferencesProblem`, `avatarProblem` (`lib/student.ts`). **Mock:** in memory. **Supabase:** `profiles` + `preferences` (+ the course ids); `currentWeek` from the semester calendar's start of classes, else from `teaching_week_one` (D-062); a changed email goes through Supabase Auth and shows as `pendingEmail` until both confirmation links are opened. |
 | `notificationSettingsService.ts` | `getNotificationSettings()`, `updateNotificationSettings(patch)` (overdue alerts are always kept on). **Mock:** in memory. **Supabase:** three columns of `preferences` (a type missing from the stored object counts as on). Stored only; reminders don't read these settings yet. |
-| `moodleService.ts` | **Demo only, nothing is fetched.** `getMoodleConnection()`, `syncMoodle()` (updates `lastSyncedAt` and the course count after ~1.2 s; rejects if not connected), `connectMoodle({ siteUrl, username })`, `disconnectMoodle()` (keeps the site address). Never takes or stores a password. |
+| `moodleService.ts` | **A demo in both sources: nothing is fetched or saved.** `getMoodleConnection()`, `syncMoodle()` (updates `lastSyncedAt` and the number of Moodle courses after ~1.2 s; rejects if not connected), `connectMoodle({ siteUrl, username })`, `disconnectMoodle()` (keeps the site address). Never takes or stores a password. Mock: starts connected, as the demo student. Supabase: starts **not connected**, forgotten on sign-out and reload (D-062). |
 | `courseService.ts` | **Both sources (D-059).** `getCourses()`, `getCourseById(id)` (supabase: undefined for a non-uuid id, e.g. an old mock link), `createCourse(input)`, `updateCourse(id, input)` (class times replaced as a whole; a Moodle course takes only its colour and class times: `MOODLE_COURSE_LOCKED`), `deleteCourse(id)` (with everything that belongs to it, D-055; Moodle courses refused: `MOODLE_COURSE_UNDELETABLE`), `getCourseDeletionImpact(id)` (counts for the confirmation). Shared rules in `lib/courses.ts` (`courseInputProblem`, `cleanCourseInput`, `changesMoodleDetails`). **Mock:** in memory, ids `course-own-N`, the cascade done by hand. **Supabase:** `courses` + `class_meetings`; saving goes through `rpc('save_course')`, deleting cascades in the database. |
 | `assignmentService.ts` | **Both sources (D-060).** `getAssignments()`, `getAssignmentsByCourse(courseId)`, `createAssignment(input)`, `updateAssignment(id, changes)`, `deleteAssignment(id)` and `updateAssignmentStatus(id, status)` ("submitted" records `submittedAt`, an open status clears it; graded work refused: `GRADED_WORK_LOCKED`). Edit/delete refuse Moodle and graded items with the same words in both sources (`studentItemProblem` in `lib/studentItems.ts`; the mock's `findStudentItem` uses it, D-030). **Mock:** in memory (lasts until reload). **Supabase:** `assignments`; the database refuses the same changes (D-030 trigger) and unlinks sessions of a deleted assignment. |
 | `projectService.ts` | **Both sources (D-060).** `getProjects()`, `getProjectsByCourse(courseId)` (with their milestones, in order), `createProject(input)`, `updateProject(id, changes)`, `deleteProject(id)` and `updateProjectStatus(id, status)`; same refusals. Milestones are read only in the app. **Supabase:** `projects` + `project_milestones` (read together; deleted with the project). |
 | `examService.ts` | **Both sources (D-060).** `getExams()`, `getExamsByCourse(courseId)`, `createExam(input)`, `updateExam(id, changes)`, `deleteExam(id)`; same refusals (graded = has a `grade`). `setExamCoverage(id, coverage \| null)` (D-044): any exam, Moodle ones too (it is the student's planning input); null = back to the default; checked by `coverageProblem`. **Supabase:** `exams` (`starts_at` → `date`; coverage in `coverage_from_week`/`coverage_to_week`, the only columns a student may change on a Moodle exam). |
 | `studySessionService.ts` | **Both sources (D-061).** `getStudySessions()` (sorted by start), `getStudySessionsByCourse(courseId)`, `updateStudySessionStatus(id, status)`, `createStudySession(input)` (planned; `isAutoGenerated` + `reason` for an accepted suggestion, D-043), `updateStudySession(id, changes)` (keeps `reason`) (a key set to `undefined` clears `relatedTo`/`notes`; rejects end ≤ start), `deleteStudySession(id)`, `applyStudySessionBatch({ put, remove, add })` (D-048: validates, then applies everything at once and returns `{ added, put, removed, undo }`, where `undo` is the opposite batch; `updateStudySession` clears `detached` when it is set falsy), `newSeriesId(sessions)`. **Mock:** in memory. `unlinkSessionsFrom(ref)` (mock only): the **one place** that unlinks sessions when an item is deleted (D-030): they stay, keep their title and type, and lose `relatedTo`. Used by every mock delete (assignments, projects, exams, materials, custom tasks). **Supabase:** `study_sessions` + `session_series`; creating, deleting and batches go through `rpc('apply_session_batch')`; only completion is stored; links are cleared by the database. |
 | `studyTaskService.ts` | **Both sources (D-061).** `getStudyTasks()`, `createStudyTask(input)`, `updateStudyTask(id, changes)`, `deleteStudyTask(id)` (its sessions stay, unlinked). **Supabase:** `study_tasks`. |
-| `notificationService.ts` | `getNotifications()` (newest first). **Write**, in-memory mock: `markNotificationRead(id)`, `markAllNotificationsRead()` |
+| `notificationService.ts` | **Both sources (D-062).** `getNotifications()` (newest first), `markNotificationRead(id)`, `markNotificationUnread(id)` (Undo), `markAllNotificationsRead()`. **Mock:** in memory. **Supabase:** `notifications`. Nothing creates notifications yet (reminders are a later backend step), so a new account's bell is empty. |
 | `courseMaterialService.ts` | **Both sources (D-061).** `getCourseMaterials()`, `getMaterialsByCourse(courseId)`, `getMaterialFile(id)` (the uploaded `File`, or null). **Write:** `uploadMaterialFile(input)` (checks type, size and the file's first bytes; the `File` is kept in browser memory only, in both sources), `createLinkMaterial`, `createNoteMaterial`, `updateMaterial(id, changes)` and `deleteMaterial(id)` (student-added materials only; delete also unlinks sessions), `setMaterialStudyPlan(id, plan \| null)` (no `estimatedMinutes` = follow the study estimate, D-041), `saveMaterialAnalysis(id, analysis)` (keeps the student's edit) and `setEstimateOverride(id, override \| null)` (any material: estimates are the student's planning data). The upload checks are shared (`readUploadFile` in `lib/materialFiles.ts`). **Supabase:** `materials` (summary, study plan, analysis and edit as JSON); the files themselves wait for backend step 2, so after a reload `getMaterialFile` is null and the details say "File not stored yet. Upload again to open it." |
 | `studyProgressService.ts` | **Both sources (D-060), read only.** `getStudyProgress()` (in the order of the courses), `getStudyProgressByCourse(courseId)` (undefined without a record). **Supabase:** `study_progress`. |
-| `dataChanges.ts` | **The change signal (D-060).** `announceWrites(service, writes)` wraps a service's writes so each successful one calls `notifyDataChange()`; `onDataChange(listener)` subscribes. Used by the course, assignment, project, exam, study session, study task and material services (both sources); the top-bar search index listens. |
-| `conversationService.ts` | AI Assistant history. `getConversations()` (most recently active first). **Write**, in-memory mock: `createConversation({ title, context? })`, `addMessage(id, message)` (adds ID + time, updates `updatedAt`), `renameConversation(id, title)` (trimmed, ≤ 80 chars), `setConversationContext(id, context \| null)`, `deleteConversation(id)` |
-| `academicCalendarService.ts` | The semester calendar (D-037). `getAcademicCalendar()` (**null** until the student imports or adds a date). **Write**, in-memory mock: `saveAcademicCalendar({ events, fileName? })` (replaces the whole calendar; events sorted, IDs `cal-N`), `addAcademicEvent(event)` (creates the calendar if needed), `updateAcademicEvent(id, changes)` (empty optional fields are removed; the confidence is dropped, the student has checked it), `deleteAcademicEvent(id)`, `clearAcademicCalendar()` |
-| `aiService.ts` | **AI features that read documents (D-038).** `extractAcademicCalendar(input, { signal, referenceDate, teachingWeekStart? })`: `input` is `{ kind: 'file', file }` or `{ kind: 'text', text }` → `{ events: ExtractedAcademicEvent[], warnings, demo }`. Checks type, size and signature first. Mock: `.ics` and pasted text are really parsed (`lib/calendarParsing`); PDF, Word and photos return the sample calendar after ~1.2 s with `demo: true`. Cancel with the `AbortSignal` (rejects with an `AbortError`). The backend contract (`POST /ai/calendar-extract`) is in the file's comment. `analyzeMaterial(material, file \| null, { signal, courseCode })` → `MaterialAnalysis` (D-041, D-042): the study estimate. Mock: lengths read for real where possible (PDF pages, .pptx slides, .docx saved pages, a note's words; without the file, the length found before is kept), else from the file size; difficulty from type, course level and title words; ~0.9 s, `demo: true`, abortable. Contract (`POST /ai/material-analyze`) in the comment. |
-| `assistantService.ts` | **The AI boundary.** `getAssistantStatus()` (`{ connected, label }`; mock: not connected) and `requestAssistantReply(request)` (`{ action, style, prompt, context? (IDs), history }` → `{ content, source }`). Mock: delegates to `demoAssistant.ts` (`buildDemoReply`), which returns a reply that says it is a demo and only quotes real data (course description, the material's saved summary), after 900 ms. See "Connecting a real AI provider" below. |
+| `dataChanges.ts` | **The change signal (D-060).** `announceWrites(service, writes)` wraps a service's writes so each successful one calls `notifyDataChange()`; `onDataChange(listener)` subscribes. Used by the course, assignment, project, exam, study session, study task, material, calendar and conversation services (both sources); the top-bar search index listens. |
+| `conversationService.ts` | **Both sources (D-062).** AI Assistant history. `getConversations()` (most recently active first), `createConversation({ title, context? })`, `addMessage(id, message)` (adds ID + time, updates `updatedAt`), `renameConversation(id, title)` (trimmed, ≤ 80 characters, `lib/conversations.ts`), `setConversationContext(id, context \| null)`, `deleteConversation(id)`. **Mock:** in memory. **Supabase:** `conversations` + `messages` (read in pages of 1000); a trigger moves `updated_at` with each message; a deleted course or material only clears the link. |
+| `academicCalendarService.ts` | **Both sources (D-062).** The semester calendar (D-037). `getAcademicCalendar()` (**null** until the student imports or adds a date), `saveAcademicCalendar({ events, fileName? })` (replaces the whole calendar; events sorted), `addAcademicEvent(event)` (creates the calendar if needed), `updateAcademicEvent(id, changes)` (empty optional fields are removed; the confidence is dropped, the student has checked it), `deleteAcademicEvent(id)`, `clearAcademicCalendar()`. **Mock:** in memory, IDs `cal-N`. **Supabase:** `academic_calendars` + `academic_events`; replacing and adding go through `rpc('save_academic_calendar')` and `rpc('add_academic_event')`. After a save the pages call `refreshCurrentStudent()`, because the current week follows the calendar. |
+| `aiService.ts` | **AI features that read documents (D-038).** `extractAcademicCalendar(input, { signal, referenceDate, teachingWeekStart? })`: `input` is `{ kind: 'file', file }` or `{ kind: 'text', text }` → `{ events: ExtractedAcademicEvent[], warnings, demo }`. Checks type, size and signature first. Mock: `.ics` and pasted text are really parsed (`lib/calendarParsing`); PDF, Word and photos return the sample calendar (`lib/sampleCalendar.ts`, built from the student's own week and exams) after ~1.2 s with `demo: true`. Cancel with the `AbortSignal` (rejects with an `AbortError`). The backend contract (`POST /ai/calendar-extract`) is in the file's comment. `analyzeMaterial(material, file \| null, { signal, courseCode })` → `MaterialAnalysis` (D-041, D-042): the study estimate. Mock: lengths read for real where possible (PDF pages, .pptx slides, .docx saved pages, a note's words; without the file, the length found before is kept), else from the file size; difficulty from type, course level and title words; ~0.9 s, `demo: true`, abortable. Contract (`POST /ai/material-analyze`) in the comment. |
+| `assistantService.ts` | **The AI boundary.** `getAssistantStatus()` (`{ connected, label, conversationsSaved }`; not connected in either source; `conversationsSaved` is true in supabase mode) and `requestAssistantReply(request)` (`{ action, style, prompt, context? (IDs), history }` → `{ content, source }`). Mock: delegates to `demoAssistant.ts` (`buildDemoReply`), which returns a reply that says it is a demo and only quotes real data (course description, the material's saved summary), after 900 ms. See "Connecting a real AI provider" below. |
 
 Add new query functions here (e.g. `getUpcomingDeadlines()`) when a page needs them, instead of filtering raw data in many components.
 
@@ -474,11 +476,11 @@ Rules (DECISIONS D-026):
 - **Save behaviour:** switches, the theme and the lead-day selects apply immediately with a "Saved" toast. Profile and Study preferences use Save changes / Cancel; errors appear after the first Save attempt.
 - **Unsaved changes:** `SettingsPage` collects each form's dirty state (`onDirtyChange`) and blocks in-app navigation with `useBlocker` (a "Leave without saving?" dialog), plus `beforeunload` for reloads.
 - **Profile** is typed in by the student for now (Moodle could fill it later). **Only first name, last name and email are required**; student number, university, faculty, major, year and semester are optional (2026-12-16), so a new account can save a preferred name or photo at once. An unset year is absent from `Student` (`academicYear?`; `null` in the database); the profile menu and sidebar leave empty parts out. `preferredName` is shown in the Overview greeting, the profile menu and the AI Assistant welcome (`displayFirstName` / `displayFullName` in `lib/student.ts`).
-- **Notifications:** overdue alerts and in-app delivery are always on (shown as disabled switches with a reason). Email is stored but nothing is sent until there's a server.
+- **Notifications:** overdue alerts and in-app delivery are always on (shown as disabled switches with a reason). The email choice is stored, but no reminder emails are sent yet.
 - **Profile photo** (D-028) applies immediately, not with Save changes: checked (JPG/PNG/WebP by extension **and** file signature, ≤ 5 MB), center-cropped to a square and resized to 256×256 in the browser (`lib/avatarImage.ts`), stored as a WebP data URL (JPEG where the browser can't encode WebP).
 - **Semester calendar** (D-037): with a calendar, semester, number of dates and source ("calendar.pdf, uploaded 2 h ago" or "Added by you"); Replace and Upload open `/calendar/import` with `state.from` = `/settings#settings-calendar`, so Cancel returns to the section. Remove asks first (`ConfirmModal`, danger) and empties the calendar everywhere.
 - **Moodle** is a demo: only site address + username, never a password.
-- Everything is in memory until reload, like the other mock writes (including the photo and read states). The theme is the exception (`localStorage`).
+- In mock mode everything is in memory until reload (including the photo and read states); in supabase mode it is saved, except the demo Moodle connection. The theme is kept in `localStorage` in both.
 
 ### Notifications (`components/notifications/` + `components/layout/NotificationBell.tsx`)
 
@@ -512,7 +514,7 @@ The top-bar search looks through courses, assignments/projects/exams, study sess
 |---|---|
 | `lib/search.ts` | Pure, shared with the page search boxes: `normalizeText` (lowercase, accents removed), `searchWords`, `matchesQuery` (every word must appear), `matchRank`, `rankMatches`, `highlightRanges`, `MIN_QUERY_LENGTH` (2). |
 | `searchEntries.ts` | `buildSearchIndex(data, now)` turns service data into entries (title, searchable text, course code, meta line, icon/tile, destination via `itemPath`), each list pre-sorted by its tie rule. Fixed entries for the sidebar pages and Settings sections (with keywords). `searchGroups(index, query)` matches, ranks and groups them (max 5 per group + a "See all N in …" option); `JUMP_TO_GROUP` for an empty query. |
-| `useSearchIndex.ts` | Loads courses, assignments, projects, exams, materials, conversations, the semester calendar and study sessions **through the services** each time the field is focused (`load()`), so items added since appear; older results stay while it reloads. Once loaded, it also reloads after every announced write (`onDataChange`, D-060), so the first results after a change are already current; more saves within 300 ms ("Accept all") share one more reload. |
+| `useSearchIndex.ts` | Loads courses, assignments, projects, exams, materials, conversations, the semester calendar and study sessions **through the services** each time the field is focused (`load()`), so items added since appear; older results stay while it reloads. Once loaded, it also reloads after every announced write (`onDataChange`, D-060), so the first results after a change are already current (until the reload is done the old ones are gone and "Searching…" shows); more saves within 300 ms ("Accept all") share one more reload. |
 | `SearchCombobox.tsx` | The field (shared `Input` with a `trailing` clear button / shortcut hint) and the combobox behaviour: keys, `aria-activedescendant`, live result count, closing rules, choosing a result (clears the field, blurs, navigates). |
 | `SearchResults.tsx`, `SearchResultRow.tsx` | The dropdown (groups, "Searching…", "No results") and one option (icon tile, highlighted title, meta line, or a "See all" row). |
 | `useSearchShortcut.ts` | The "/" and Ctrl/⌘+K listener and the `⌘K` / `Ctrl K` hint label. |
@@ -536,19 +538,25 @@ The calendar extraction (`services/aiService.ts`, D-038) changes the same way: `
 
 1. `getAssistantStatus()` → ask the backend whether a provider is configured (`connected: true` hides the demo notice).
 2. `requestAssistantReply(request)` → `POST` the request (action, style, prompt, context IDs, history) to Scholara's backend and return `{ content, source: 'ai' }`. The backend loads the course/material content, calls the AI provider with its **secret API key**, and converts the answer to the plain-text shape above.
-3. Later, `conversationService.ts` switches to backend endpoints the same way.
+3. `conversationService.ts` stays as it is: in supabase mode the conversations are already saved.
 
 **Never put an API key in this frontend**: all of its code is downloaded by every visitor. `demoAssistant.ts` can then be deleted.
 
 ## The Supabase layer (backend step 1, D-053–D-057)
 
-**What exists now (parts 1–5 of 6):** the schema, row-level security, the triggers, the generated demo seed, the data-source switch, the browser client (`services/supabase/client.ts`), the row mapping (`services/supabase/rows.ts`), the integration tests (part 1); Supabase Auth, the student and notification-settings services, the security headers and the supabase-mode e2e tests (part 2); the course service, `save_course` and course management in both modes (part 3, D-059); the assignment, project (with milestones), exam (with coverage) and progress services, and the change signal for the search (part 4, D-060); the study session (with `apply_session_batch`), study task and material services (part 5, D-061). **Next part:** 6. calendar, notifications, conversations, the empty-account check, the supabase-mode e2e smoke test and the hosted-project steps (with the CSP headers). Later backend steps: 2 files and time zones, 3 real AI, 4 reminders, 5 the Moodle connector, 6 the worldwide launch.
+**Backend step 1 is complete (parts 1–6):** every service has a Supabase implementation, chosen by `VITE_DATA_SOURCE`. Part 1: the schema, row-level security, the triggers, the generated demo seed, the browser client (`services/supabase/client.ts`), the row mapping (`services/supabase/rows.ts`) and the integration tests. Part 2: Supabase Auth, profile, preferences, notification settings, the security headers (D-058). Part 3: courses (D-059). Part 4: assignments, projects, exams, progress and the change signal (D-060). Part 5: study sessions, tasks and materials (D-061). Part 6: the semester calendar, notifications and conversations, the check of every page with an empty account, and the hosting (D-062, D-063; see "Putting Scholara online").
+
+**Not in the database yet, in supabase mode too:** uploaded files (this tab's memory, backend step 2), the Moodle connection (a demo) and the AI answers, study estimates and calendar reading (demos). Later backend steps: 2 files and time zones, 3 real AI, 4 reminders, 5 the Moodle connector, 6 the worldwide launch.
+
+**Supabase builds contain no demo data (D-062):** `vite.config.ts` (`withoutMockData`) replaces every export of `src/data/mock` with `undefined`, and `tests/unit/services/dataSources.test.ts` fails if a service has no Supabase implementation.
+
+**A new account is empty:** no courses, calendar, notifications or conversations. Every page must work like that. Forms that need a course show `NoCoursesNote` with a link to Add course (`tests/e2e-supabase/empty-account.spec.ts`).
 
 ### Tables (`supabase/migrations/20261215120000_initial_schema.sql`)
 
 | Table | Holds (TS type) | Notes |
 |---|---|---|
-| `profiles` | `Student` (names, email, university, …) | One per student, made by the signup trigger. `teaching_week_one` (Monday of week 1) replaces the stored `currentWeek`; the service works out the week. `avatar_url`: a small data URL (≤ 200 000 characters) until step 2 |
+| `profiles` | `Student` (names, email, university, …) | One per student, made by the signup trigger. `teaching_week_one` (Monday of week 1) replaces the stored `currentWeek`; the service works out the week, from the semester calendar's start of classes when there is one. `avatar_url`: a small data URL (≤ 200 000 characters) until step 2 |
 | `preferences` | `StudyPreferences`, `NotificationSettings`, `SemesterSetup` | One per student, made by the signup trigger with defaults (2 h a day, evenings, 60-min sessions, every day; all notification types on; lead days 2/4/7; email off) |
 | `courses`, `class_meetings` | `Course`, `ClassMeeting` | `moodle_course_id` set only for synced courses |
 | `assignments`, `projects`, `project_milestones`, `exams` | `Assignment`, `Project` (+ milestones), `Exam` (+ coverage as two columns) | `source` = `moodle` or `student` |
@@ -580,7 +588,7 @@ The calendar extraction (`services/aiService.ts`, D-038) changes the same way: `
 - **Email change** (Settings → Profile): `updateUser({ email })` emails links to the current and the new address (`double_confirm_changes`); the profile's email follows once both are opened (trigger), and until then the form shows "Changing to …". Students can't write `profiles.email` directly (migration `20261215180000_profile_email_follows_auth.sql`).
 - **Sign-out:** `signOut({ scope: 'local' })`: this browser only; the session is removed first, then the refresh token is revoked. The shared stores are cleared (`onAccountChange`).
 - **Session storage:** supabase-js keeps the access token (1 hour) and refresh token (rotated) in `localStorage['scholara-auth']`. The protections that go with it are in D-058; the most important is the CSP below.
-- **Redirect URLs** the email links may use: `site_url` and `additional_redirect_urls` in `config.jsonc` (the dev server, `vite preview` and the two e2e ports). The hosted project needs its own (part 6).
+- **Redirect URLs** the email links may use: `site_url` and `additional_redirect_urls` in `config.jsonc` (the dev server, `vite preview` and the two e2e ports). The hosted project needs its own (see "Putting Scholara online").
 
 ### Auth email limits
 
@@ -589,11 +597,11 @@ The calendar extraction (`services/aiService.ts`, D-038) changes the same way: `
 | Per address: `auth.email.max_frequency` (wait before another confirmation or reset email to the same address) | `1ms` (practically none) | 60 s |
 | Per project: `auth.rate_limit.email_sent` (emails per hour) | 1000 | 2 per hour with Supabase's built-in email; set your own SMTP for real use, then the limit is yours to choose (e.g. 30) |
 
-The local values are only for development and tests: the test suites send dozens of emails in a few minutes. Tests never depend on timing: those that need a real 429 set the address's `confirmation_sent_at` / `recovery_sent_at` an hour ahead (`holdEmails` in `tests/e2e-supabase/support.ts`, the "email limits" block in `tests/integration/services.test.ts`), and the repeated sign-up test sets it an hour back. The hosted project keeps its own values (part 6, hosted-project steps).
+The local values are only for development and tests: the test suites send dozens of emails in a few minutes. Tests never depend on timing: those that need a real 429 set the address's `confirmation_sent_at` / `recovery_sent_at` an hour ahead (`holdEmails` in `tests/e2e-supabase/support.ts`, the "email limits" block in `tests/integration/services.test.ts`), and the repeated sign-up test sets it an hour back. The hosted project keeps its own values (see "Putting Scholara online", step 6).
 
 ### Security headers for the hosting (D-058)
 
-The hosting must send these **as HTTP headers** with every response of the app (a `<meta>` CSP ignores `frame-ancestors`, and the other headers only exist as headers). Replace `your-project-ref` with the hosted project's reference. The `sha256` is the inline theme script in `index.html`: if that script changes, the hash changes (`scripts/securityHeaders.ts` computes it, and a unit test fails until this block is updated).
+The hosting must send these **as HTTP headers** with every response of the app (a `<meta>` CSP ignores `frame-ancestors`, and the other headers only exist as headers). Replace `your-project-ref` with the hosted project's reference. The `sha256` is the inline theme script in `index.html`: if that script changes, the hash changes (`scripts/securityHeaders.ts` computes it, and a unit test fails until this block is updated). **You don't copy these by hand:** every build writes them to `dist/_headers` with the right project address (from `VITE_SUPABASE_URL`), and Cloudflare reads that file (D-063).
 
 <!-- security-headers:start -->
 ```text
@@ -614,6 +622,7 @@ Strict-Transport-Security: max-age=63072000; includeSubDomains
 
 - **Database functions** (part 3): `public.save_course(p_course jsonb, p_meetings jsonb, p_id uuid default null) → uuid` saves a course and replaces its class times in one step (migration `20261216100000_save_course.sql`). It is `security invoker` (row-level security and the D-030 trigger apply), with execute for `authenticated` only. Any new function follows the same rules.
   - `public.apply_session_batch(p_series jsonb, p_put jsonb, p_remove uuid[], p_add jsonb) → jsonb` (part 5, migration `20261216140000_apply_session_batch.sql`) applies a study-session batch (D-048) all or nothing: saves the rules, puts, removes, adds, drops unused rules, and returns the rows before (for Undo) and after. The arguments and the result are mapped in `rows.ts` (`sessionBatchToArgs`, `toSessionBatchResult`).
+  - `public.save_academic_calendar(p_events jsonb, p_file_name text default null)` replaces the whole semester calendar, all or nothing; `public.add_academic_event(p_event jsonb) → academic_events` adds one date and creates the calendar if there is none (part 6, migration `20261217090000_academic_calendar_functions.sql`).
 - **A schema change is a new file** in `supabase/migrations/` (`npx supabase migration new <name>`); never edit an applied migration once the hosted project exists. Then `npm run db:reset` (re-creates the local database from the migrations and the seed) and `npm run db:types` (regenerates `services/supabase/database.types.ts`; CI fails if it is stale).
 - **The seed** (`supabase/seed.sql`, D-057) is the demo student Lina (`lina.haddad@student.example.edu`, password `scholara-demo-local`, **local only**) with every value of `src/data/mock`. It is **generated**: after changing mock data, run `npm run db:seed` (a unit test fails while the file is stale). Its dates are relative to the moment it runs, like the mock's, so run `npm run db:reset` before a demo. Past sessions the mock doesn't mark skipped are seeded as completed; later ones become missed by themselves as time passes.
 
@@ -635,9 +644,129 @@ Needs Docker. On this project's MacBook Pro (2017, Intel, macOS 13) Docker Deskt
 | `VITE_SUPABASE_URL` | unused | the API URL (local: `http://127.0.0.1:54321`) |
 | `VITE_SUPABASE_ANON_KEY` | unused | the **public** key (publishable or legacy anon), never the service-role or secret key |
 
-To try supabase mode locally: put `VITE_DATA_SOURCE=supabase`, the API URL and the publishable key from `npm run db:status` in `.env.local`, run `npm run dev`, and sign in as the demo student (`lina.haddad@student.example.edu`, `scholara-demo-local`) or sign up; emails arrive in the local inbox (http://127.0.0.1:54324). In parts 2–5 only the sign-in, profile, preferences and notification settings come from the database; the rest of the app still shows the mock data.
+To try supabase mode locally: put `VITE_DATA_SOURCE=supabase`, the API URL and the publishable key from `npm run db:status` in `.env.local`, run `npm run dev`, and sign in as the demo student (`lina.haddad@student.example.edu`, `scholara-demo-local`) or sign up; emails arrive in the local inbox (http://127.0.0.1:54324). Everything the app shows then comes from the database (see "Not in the database yet" above for the exceptions).
 
-Set them in `.env.local` (ignored by git; `.env.example` is the template) or in the hosting's build settings. Every `VITE_` variable is in the browser bundle.
+Set them in `.env.local` (ignored by git; `.env.example` is the template) or in the hosting's build variables. A build on the hosting (`WORKERS_CI` is set) is refused unless it uses `supabase` and an `https://` project address (`hostedEnvProblems` in `lib/dataSource.ts`). Every `VITE_` variable is in the browser bundle.
+
+## Putting Scholara online (D-063)
+
+Step by step, for a first deploy. You need a GitHub account (the repository is already there), a free Supabase account and a free Cloudflare account. Nothing here needs a credit card, except a domain name for real emails (step 6). Menu names are from December 2026 and may move a little.
+
+**The pieces:** Supabase runs the database and the sign-in. Cloudflare serves the built app (the files in `dist/`). The browser talks to both; there is no server of our own.
+
+**Why Cloudflare (Workers static assets):**
+- It supports both things the app needs: our own HTTP headers (a `_headers` file, for the CSP of D-058) and sending every path to `index.html`, so reloading `/planner` works.
+- The build writes `_headers` itself, so the headers always contain the right Supabase address. With Vercel they would be typed by hand in `vercel.json`.
+- Requests to static files are free and unlimited, and 3,000 build minutes a month are free. Netlify can do the same, but its free plan covers only about 20 deploys a month (300 credits, 15 per deploy).
+- Cloudflare recommends Workers over its older Pages product for new sites.
+
+The configuration is committed: [`wrangler.jsonc`](../wrangler.jsonc) (what to serve) and [`.nvmrc`](../.nvmrc) (the Node version). `dist/_headers` is generated by every build and not committed.
+
+### Step 1. Create the Supabase project
+
+1. Sign up at https://supabase.com and choose **New project**.
+2. **Name:** `scholara`. **Database password:** generate one and keep it in a password manager. It never goes into the repository or a `VITE_` variable.
+3. **Region: Central EU (Frankfurt), `eu-central-1`.** Supabase has no region in the Middle East; Frankfurt is a sensible choice for students in Jordan. **The region can't be changed later.**
+4. Leave the Data API on: the app uses it. Row-level security comes with our migrations.
+5. Note two values: the **project URL** (`https://<project-ref>.supabase.co`, in the **Connect** dialog) and the **publishable key** (`sb_publishable_…`, in **Settings → API Keys**). Both are public. **The secret key and the `service_role` key never leave the dashboard.**
+
+Good to know: a free project **pauses** after about a week with little activity. Supabase emails a warning first, and you can resume it in the dashboard. Open it a few days before a demo or the defence.
+
+### Step 2. Create the tables with `supabase db push`
+
+In the project folder:
+
+```bash
+npx supabase login                          # opens the browser once
+npx supabase link                           # choose the scholara project
+npx supabase db push --remote --dry-run     # only shows what would run
+npx supabase db push --remote               # applies the migrations; answer y
+npx supabase migration list --remote        # every migration should be listed on both sides
+```
+
+- **`--remote` matters:** without it, this version of the CLI uses your local database.
+- **Never put the demo data on the hosted project.** `supabase/seed.sql` creates a demo account whose password is in the repository. So never use `--include-seed`, never run `supabase db reset --remote` (it also **deletes everything**), and never paste `seed.sql` into the SQL editor.
+- **Don't run `supabase config push`:** it would copy the local settings (localhost addresses, test email limits) to the real project. The settings are made by hand in step 3.
+
+### Step 3. Sign-in settings (Supabase dashboard → Authentication)
+
+1. **Sign In / Providers → Email:** Email is on, and **Confirm email is on** (the default). If the page shows them, set the minimum password length to 8 and keep "secure email change" on, as in the local setup.
+2. **URL Configuration:** you need the app's address from step 4, so come back here in step 5.
+
+### Step 4. Create the site on Cloudflare
+
+1. Sign up at https://dash.cloudflare.com, open **Workers & Pages → Create application**, connect **GitHub** and choose the Scholara repository.
+2. **Name: `scholara`**, exactly as in `wrangler.jsonc`. **Build command:** `npm run build`. **Deploy command:** `npx wrangler deploy` (the default). Production branch: `main`.
+3. Save and deploy. If you couldn't enter variables yet, **this first build fails on purpose**: the build refuses to publish the demo version.
+4. In the project, open **Settings → Build → Build variables and secrets** and add:
+
+   | Variable | Value |
+   |---|---|
+   | `VITE_DATA_SOURCE` | `supabase` (always, for the real site) |
+   | `VITE_SUPABASE_URL` | the project URL from step 1 |
+   | `VITE_SUPABASE_ANON_KEY` | the **publishable** key from step 1 |
+
+   They must be **build** variables. The other "Variables" page is for server code and has no effect here, because Vite writes the values into the files while building. After changing one, build again.
+5. **Settings → Build → Branch control:** switch **preview builds off**. A preview of another branch would use the real students' database.
+6. Run the build again (retry it, or push a commit). The address is `https://scholara.<your-subdomain>.workers.dev`.
+
+From then on, **every push to `main` publishes a new version**. Cloudflare doesn't wait for the GitHub tests, so check that `npm test` passes before pushing.
+
+### Step 5. Tell Supabase the app's address
+
+In **Authentication → URL Configuration** (replace the address with yours):
+
+- **Site URL:** `https://scholara.<your-subdomain>.workers.dev`
+- **Redirect URLs:**
+  - `https://scholara.<your-subdomain>.workers.dev/login` (sign-up confirmation)
+  - `https://scholara.<your-subdomain>.workers.dev/reset-password` (password reset)
+  - `https://scholara.<your-subdomain>.workers.dev/settings**` (email change; it ends in `#settings-profile`)
+
+If an address is missing, the link in the email opens the Site URL instead of the right page. Don't add `localhost` here.
+
+### Step 6. Real emails, before real students sign up
+
+**Supabase's built-in email is only for testing:** it sends only to the members of your Supabase team, about 2 emails an hour. Other students would never get their confirmation email and couldn't sign in. Connect an email provider (SMTP) first:
+
+1. **Get a domain name** you own (a yearly fee at any registrar). Providers only send to everyone from a domain you have verified; a `workers.dev` address doesn't count.
+2. **Create an account at a provider.** Suggested: **Resend** (free: 100 emails a day, 3,000 a month).
+3. **At the provider,** add the domain and copy the DNS records it shows (SPF, DKIM, and DMARC if offered) to the domain's DNS settings. They prove the emails are yours, so they don't land in spam. Wait for "verified", then create an API key.
+4. **In Supabase,** open **Authentication → Emails → SMTP Settings**, switch on custom SMTP and fill in:
+
+   | Field | Resend | Brevo (alternative) |
+   |---|---|---|
+   | Sender email | an address on your domain, e.g. `no-reply@your-domain` | the same |
+   | Sender name | `Scholara` | `Scholara` |
+   | Host | `smtp.resend.com` | `smtp-relay.brevo.com` |
+   | Port | `465` | `587` |
+   | Username | `resend` | the SMTP login Brevo shows |
+   | Password | the API key | the **SMTP key** (not the API key) |
+
+5. **Authentication → Rate Limits:** custom SMTP starts at 30 emails an hour. Raise it if a whole class signs up at once, but stay under the provider's daily limit.
+
+**The SMTP password goes only into the Supabase dashboard**: never into the repository, `.env.local` or Cloudflare.
+
+Until this is done you can still test with the email address of your own Supabase account.
+
+### Step 7. Check after the first deploy
+
+- [ ] The address shows the sign-in page, without the "demo" hint on it.
+- [ ] **Sign up** with your own email: "Check your email" appears.
+- [ ] **Confirm:** the link in the email opens the deployed app (not localhost) and you are signed in.
+- [ ] **Reset the password:** sign out, "Forgot password?", open the link, choose a new one, sign in with it.
+- [ ] **Add a course**, then **reload**: it is still there. Reload on `/planner` too: the page opens, not a 404.
+- [ ] **Security headers:** `curl -sI https://scholara.<your-subdomain>.workers.dev` lists the seven headers from "Security headers for the hosting", and the `Content-Security-Policy` contains **your** project's address.
+- [ ] **PDF under the CSP:** in Study Materials upload a small PDF, open its details and click **Open**: the PDF shows in a new tab. Do it before reloading: uploaded files last only as long as the tab until backend step 2.
+- [ ] The browser console (F12) shows no red errors while you do all this.
+- [ ] **Two accounts:** a second account sees none of the first one's courses.
+
+### Changing things later
+
+- **A new migration:** run `npx supabase db push --remote` (dry run first) **before** pushing the code that needs it. Never edit a migration that was already applied: add a new one.
+- **Your own domain for the app:** add it to the Worker in Cloudflare, then update the Site URL and the redirect URLs (step 5).
+- **If a secret key ever leaks:** replace it at once in Supabase → Settings → API Keys.
+
+Sources: Cloudflare ([static assets and SPA routing](https://developers.cloudflare.com/workers/static-assets/routing/single-page-application/), [headers](https://developers.cloudflare.com/workers/static-assets/headers/), [build settings](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/), [pricing](https://developers.cloudflare.com/workers/platform/pricing/)), Supabase ([regions](https://supabase.com/docs/guides/platform/regions), [migrations](https://supabase.com/docs/guides/deployment/database-migrations), [redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls), [SMTP](https://supabase.com/docs/guides/auth/auth-smtp), [API keys](https://supabase.com/docs/guides/api/api-keys), [pausing](https://supabase.com/docs/guides/platform/free-project-pausing)), [Resend](https://resend.com/docs/send-with-supabase-smtp), [Brevo](https://developers.brevo.com/docs/supabase-smtp-integration), [Netlify credits](https://docs.netlify.com/manage/billing/billing-for-credit-based-plans/credit-based-pricing-plans/).
 
 ### Mock data (`src/data/mock/`)
 
@@ -704,5 +833,5 @@ All tests live in `tests/`, versioned with the code; `tests/README.md` explains 
 - **Not in the bundle:** nothing in `src/` imports from `tests/`, and `src/index.css` excludes `tests/` and the test configs from Tailwind's class scan (`@source not`), so the production build is identical with or without them.
 - **Type-checked** by `npm run build` through `tests/tsconfig.json` (a reference of the root `tsconfig.json`).
 - **Integration (Vitest, `tests/integration/`, D-054):** against the local Supabase stack, one file at a time: RLS for every table with two students and the anonymous key (`rls.test.ts`, which must list every table), the catalog rules (`schema.test.ts`), sign-up and its trigger (`signup.test.ts`), D-030, deletes, links and session status (`rules.test.ts`), the seed (`seed.test.ts`: seeded at the frozen NOW, every value equals the mock data at NOW), and the Supabase services (`services.test.ts`: called through the app's own client with the public key; the demo student reads exactly like the mock, a new student's saves round-trip, an email change waits for confirmation).
-- **Supabase-mode e2e (Playwright, `tests/e2e-supabase/`, D-058):** a supabase build against the local stack, real time (no frozen clock: Auth checks token times), one worker. Sign-up → confirmation email → signed in; "Confirm your email first." + Resend; the password reset and a used link; sign-out clearing the stores between two accounts; settings surviving a reload. Emails are read from the stack's Mailpit inbox; accounts are made and deleted with the service-role key (tests only). Run with `npm run test:e2e:supabase`; not part of `npm test`. The seed's freshness and the date rules are unit tests (`tests/unit/seed/`).
+- **Supabase-mode e2e (Playwright, `tests/e2e-supabase/`, D-058):** a supabase build against the local stack, real time (no frozen clock: Auth checks token times), one worker. Sign-up → confirmation email → signed in; "Confirm your email first." + Resend; the password reset and a used link; sign-out clearing the stores between two accounts; settings surviving a reload; every page with the demo student's data (`smoke.spec.ts`) and with a brand-new, empty account (`empty-account.spec.ts`). Emails are read from the stack's Mailpit inbox; accounts are made and deleted with the service-role key (tests only). Run with `npm run test:e2e:supabase`; not part of `npm test`. The seed's freshness and the date rules are unit tests (`tests/unit/seed/`).
 - **CI:** `.github/workflows/test.yml` runs lint, the unit tests and `test:smoke` on every push to `main`; a second job starts the local Supabase stack (Docker on GitHub's runners, no secrets), checks the generated types and runs `test:integration` and `test:e2e:supabase`.

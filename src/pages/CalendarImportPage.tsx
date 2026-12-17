@@ -9,7 +9,7 @@ import { emptyFormValues, eventFromForm, toFormValues } from '@/features/calenda
 import { ImportChooser, type ImportSource } from '@/features/calendar/ImportChooser'
 import { ReviewList } from '@/features/calendar/ReviewList'
 import { ADDED_GROUP, needsCheck, rowHasErrors, type ReviewRow } from '@/features/calendar/reviewRows'
-import { useCurrentStudent } from '@/hooks/useCurrentStudent'
+import { refreshCurrentStudent, useCurrentStudent } from '@/hooks/useCurrentStudent'
 import { queueToast } from '@/hooks/useToast'
 import { groupByMonth, teachingWeekOne } from '@/lib/academicCalendar'
 import { pluralize } from '@/lib/academics'
@@ -161,6 +161,7 @@ export default function CalendarImportPage() {
     setSaving(true)
     try {
       await saveAcademicCalendar({ events, fileName: step.source.kind === 'file' ? step.source.file.name : undefined })
+      refreshCurrentStudent()
       setDone(true)
       queueToast({ tone: 'success', message: `Saved ${pluralize(events.length, 'date')} to your semester calendar.` })
     } catch {
@@ -233,8 +234,8 @@ export default function CalendarImportPage() {
           {step.demo && (
             <p className="flex gap-2 rounded-control border border-primary-100 bg-primary-50 px-3 py-2 text-sm text-ink">
               <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary-600" />
-              Demo: these dates come from a sample calendar, not your file. Reading PDFs, Word files and photos needs Scholara’s
-              server, which isn’t connected yet.
+              Demo: these dates come from a sample calendar, not your file. Reading PDFs, Word files and photos needs an AI
+              provider, which isn’t connected yet.
             </p>
           )}
           {step.warnings.map((warning) => (

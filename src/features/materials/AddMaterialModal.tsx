@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type DragEvent, type FormEvent } from 'react'
 import { FileUp, Info, X } from 'lucide-react'
+import { NoCoursesNote } from '@/components/course/NoCoursesNote'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
@@ -160,6 +161,7 @@ export function AddMaterialModal({ open, onClose, courses, defaultCourseId, acti
       }
     >
       <form id={formId} ref={formRef} noValidate onSubmit={handleSubmit} className="space-y-4">
+        {courses.length === 0 && <NoCoursesNote>You have no courses yet. Every material belongs to a course.</NoCoursesNote>}
         <SegmentedControl
           label="What do you want to add?"
           options={MODE_OPTIONS}

@@ -431,8 +431,32 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "apply_session_batch":
+            "add_academic_event":
+{ Args: { "p_event": Json }; Returns: {
+              "category": string,
+"confidence": string | null,
+"course_id": string | null,
+"date_precision": string,
+"end_date": string | null,
+"id": string,
+"note": string | null,
+"original_text": string | null,
+"source": string,
+"start_date": string,
+"title": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "academic_events"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"apply_session_batch":
 { Args: { "p_add": Json,"p_put": Json,"p_remove": (string)[],"p_series": Json }; Returns: Json
+                           },
+"save_academic_calendar":
+{ Args: { "p_events": Json,"p_file_name"?: string }; Returns: undefined
                            },
 "save_course":
 { Args: { "p_course": Json,"p_id"?: string,"p_meetings": Json }; Returns: string

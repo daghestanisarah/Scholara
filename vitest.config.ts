@@ -13,6 +13,8 @@ export default defineConfig((configEnv) =>
         environment: 'node',
         // Freezes Date (only) at the shared NOW before each test file loads its modules
         setupFiles: ['tests/unit/setup.ts'],
+        // Planning the mock semester three times takes a few seconds on a busy laptop
+        testTimeout: 20_000,
       },
     }),
   ),

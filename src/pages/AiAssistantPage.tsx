@@ -362,6 +362,7 @@ export default function AiAssistantPage() {
             courseLookup={courseLookup}
             pendingIds={pendingIds}
             now={now}
+            saved={data.status.conversationsSaved}
             onOpen={(id) => {
               setActiveId(id)
               resetComposer(false)

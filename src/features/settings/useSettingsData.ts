@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { setCurrentStudent } from '@/hooks/useCurrentStudent'
+import { refreshCurrentStudent, setCurrentStudent } from '@/hooks/useCurrentStudent'
 import { clearAcademicCalendar, getAcademicCalendar } from '@/services/academicCalendarService'
 import { connectMoodle, disconnectMoodle, getMoodleConnection, syncMoodle, type ConnectMoodleInput } from '@/services/moodleService'
 import {
@@ -83,6 +83,7 @@ export function useSettingsData() {
   /** Settings → Semester calendar → Remove. Throws on failure (for the caller's toast). */
   const removeCalendar = useCallback(async () => {
     await clearAcademicCalendar()
+    refreshCurrentStudent()
     setData((current) => current && { ...current, calendar: null })
   }, [])
 

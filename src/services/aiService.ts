@@ -17,13 +17,15 @@
  * - PDF, Word and photos return a SAMPLE calendar after a short delay, marked `demo: true`,
  *   so the review screen can say so. The file's content is not read.
  */
-import { sampleCalendarEvents } from '@/data/mock/academicCalendar'
 import { parseIcs, extractFromText } from '@/lib/calendarParsing'
 import { CALENDAR_HEADER_BYTES, calendarFileKind, checkCalendarFile, hasCalendarSignature } from '@/lib/calendarFiles'
 import { countPdfPages, countPptxSlides, readDocxPages, unitsFromFileSize } from '@/lib/documentLength'
+import { startOfWeek } from '@/lib/dates'
 import { fileExtension } from '@/lib/materialFiles'
 import { WORDS_PER_PAGE, chaptersFromTitle, estimateMaterial, type MaterialLength } from '@/lib/materialEstimate'
+import { buildSampleCalendar } from '@/lib/sampleCalendar'
 import type { CourseMaterial, ExtractedAcademicEvent, FileMaterial, MaterialAnalysis } from '@/types'
+import { getExams } from './examService'
 
 export type CalendarExtractInput = { kind: 'file'; file: File } | { kind: 'text'; text: string }
 
@@ -100,8 +102,10 @@ export async function extractAcademicCalendar(
     return { ...parseIcs(text), demo: false }
   }
 
-  await wait(DEMO_DELAY_MS, signal)
-  return { events: sampleCalendarEvents(referenceDate), warnings: [], demo: true }
+  // Without the exams (e.g. offline) the sample still works: it uses typical weeks
+  const [exams] = await Promise.all([getExams().catch(() => []), wait(DEMO_DELAY_MS, signal)])
+  const weekOne = teachingWeekStart ?? startOfWeek(referenceDate)
+  return { events: buildSampleCalendar({ now: referenceDate, weekOne, exams }), warnings: [], demo: true }
 }
 
 // ── Study estimate of a course material (D-041, D-042) ────────────────

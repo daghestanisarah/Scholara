@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { refreshCurrentStudent } from '@/hooks/useCurrentStudent'
 import { sortEvents } from '@/lib/academicCalendar'
 import {
   addAcademicEvent,
@@ -61,6 +62,7 @@ export function useCalendarData() {
   const addEvent = useCallback(
     async (event: NewAcademicEvent) => {
       const saved = await addAcademicEvent(event)
+      refreshCurrentStudent()
       setEvents((events) => [...events, saved])
       return saved
     },
@@ -70,6 +72,7 @@ export function useCalendarData() {
   const editEvent = useCallback(
     async (eventId: ID, changes: EventChanges) => {
       const saved = await updateAcademicEvent(eventId, changes)
+      refreshCurrentStudent()
       setEvents((events) => events.map((event) => (event.id === saved.id ? saved : event)))
       return saved
     },
@@ -79,6 +82,7 @@ export function useCalendarData() {
   const removeEvent = useCallback(
     async (eventId: ID) => {
       await deleteAcademicEvent(eventId)
+      refreshCurrentStudent()
       setEvents((events) => events.filter((event) => event.id !== eventId))
     },
     [setEvents],

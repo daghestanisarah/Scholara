@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Info, Sparkles } from 'lucide-react'
+import { NoCoursesNote } from '@/components/course/NoCoursesNote'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
@@ -11,6 +12,8 @@ const HORIZON_OPTIONS = HORIZONS.map((value) => ({ value, label: HORIZON_LABEL[v
 
 interface PlanForMeModalProps {
   open: boolean
+  /** False for a new account: there is nothing to plan for before the first course. */
+  hasCourses: boolean
   onClose: () => void
   /** The plan for a horizon from the current data (null while loading). */
   preview: (horizon: PlanHorizon) => StudyPlan | null
@@ -20,7 +23,7 @@ interface PlanForMeModalProps {
 }
 
 /** "Plan for me" (D-043): pick how far ahead, see what it covers, then get suggestions to review. */
-export function PlanForMeModal({ open, onClose, preview, reviewing, onSuggest }: PlanForMeModalProps) {
+export function PlanForMeModal({ open, hasCourses, onClose, preview, reviewing, onSuggest }: PlanForMeModalProps) {
   const [horizon, setHorizon] = useState<PlanHorizon>('week')
   const plan = useMemo(() => (open ? preview(horizon) : null), [open, preview, horizon])
   const empty = !plan || plan.suggestions.length === 0
@@ -53,6 +56,9 @@ export function PlanForMeModal({ open, onClose, preview, reviewing, onSuggest }:
             <p className="mt-1 text-sm text-ink-muted">{plan.summary.shortfallText} The suggestions show how Scholara can make room.</p>
           )}
         </div>
+        {!hasCourses && (
+          <NoCoursesNote>Add your courses first, then their deadlines and exams. Scholara plans your study time around them.</NoCoursesNote>
+        )}
         {plan?.summary.undatedText && (
           <p className="flex items-start gap-2 text-sm text-ink-muted">
             <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />

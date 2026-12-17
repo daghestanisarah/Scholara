@@ -172,13 +172,15 @@ function SemesterInfo({ student }: { student: Student | null }) {
         <div className="min-w-0">
           {/* Short windows: one line, "Fall 2026 · Week 11"; the university line is dropped. */}
           <p className="truncate text-sm font-medium text-ink">
-            {student.semester}
-            <span className="hidden font-normal text-ink-muted short:inline">
-              {' · '}Week {student.currentWeek}
-            </span>
+            {student.semester || `Week ${student.currentWeek}`}
+            {student.semester && (
+              <span className="hidden font-normal text-ink-muted short:inline">
+                {' · '}Week {student.currentWeek}
+              </span>
+            )}
           </p>
           <p className="truncate text-xs text-ink-muted short:hidden">
-            {[`Week ${student.currentWeek}`, student.university].filter(Boolean).join(' · ')}
+            {[student.semester && `Week ${student.currentWeek}`, student.university].filter(Boolean).join(' · ')}
           </p>
         </div>
       ) : (

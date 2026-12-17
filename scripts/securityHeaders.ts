@@ -64,3 +64,12 @@ export function securityHeaders(options: SecurityHeaderOptions): Record<string, 
     ...(options.https ? { 'Strict-Transport-Security': 'max-age=63072000; includeSubDomains' } : {}),
   }
 }
+
+/**
+ * The `_headers` file Cloudflare reads from the published folder (D-063): every header on every path.
+ * Written into each build, so the Supabase address and the script hash always match what is published.
+ */
+export function headersFile(options: SecurityHeaderOptions): string {
+  const lines = Object.entries(securityHeaders(options)).map(([name, value]) => `  ${name}: ${value}`)
+  return `/*\n${lines.join('\n')}\n`
+}

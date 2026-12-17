@@ -14,6 +14,8 @@ interface ConversationHistoryProps {
   courseLookup: Map<ID, Course>
   pendingIds: ReadonlySet<ID>
   now: Date
+  /** Saved to the account. If not, a note says they last until a reload. */
+  saved: boolean
   onOpen: (id: ID) => void
   onDelete: (id: ID) => void
   className?: string
@@ -26,6 +28,7 @@ export function ConversationHistory({
   courseLookup,
   pendingIds,
   now,
+  saved,
   onOpen,
   onDelete,
   className,
@@ -92,10 +95,12 @@ export function ConversationHistory({
         </ul>
       )}
 
-      <p className="flex items-start gap-1.5 border-t border-line px-5 py-3 text-xs text-ink-muted">
-        <Info aria-hidden="true" className="mt-px size-3.5 shrink-0" />
-        Conversations are kept in this browser tab until you reload the page.
-      </p>
+      {!saved && (
+        <p className="flex items-start gap-1.5 border-t border-line px-5 py-3 text-xs text-ink-muted">
+          <Info aria-hidden="true" className="mt-px size-3.5 shrink-0" />
+          Conversations are kept in this browser tab until you reload the page.
+        </p>
+      )}
     </Card>
   )
 }

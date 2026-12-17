@@ -117,6 +117,32 @@ export function authLink(text: string): string {
   return link.replace(/[)\]>.,]+$/, '')
 }
 
+/** Every page of the app, with its main heading (`courseId`: one of the account's courses, if it has any). */
+export function appPages(courseId?: string): { path: string; heading: string | RegExp }[] {
+  return [
+    { path: '/', heading: /^Good (morning|afternoon|evening)/ },
+    { path: '/courses', heading: 'My Courses' },
+    ...(courseId ? [{ path: `/courses/${courseId}`, heading: /./ }] : []),
+    { path: '/planner', heading: 'Study Planner' },
+    { path: '/calendar', heading: 'Semester calendar' },
+    { path: '/calendar/import', heading: 'Import your semester calendar' },
+    { path: '/assignments', heading: 'Assignments' },
+    { path: '/assistant', heading: 'AI Assistant' },
+    { path: '/materials', heading: 'Study Materials' },
+    { path: '/settings', heading: 'Settings' },
+  ]
+}
+
+/** Opens a page and waits until its data has loaded without an error. */
+export async function openAppPage(page: Page, path: string, heading: string | RegExp) {
+  await page.goto(path)
+  const main = page.getByRole('main')
+  await expect(main.getByRole('heading', { level: 1 }), path).toHaveText(heading)
+  await page.waitForLoadState('networkidle')
+  await expect(main.getByText('Something went wrong'), path).toHaveCount(0)
+  return main
+}
+
 /** Expected failed requests (a wrong password answers 400): Chrome logs them as console errors. */
 function expectedFailure(text: string, url: string): boolean {
   return text.startsWith('Failed to load resource') && url.startsWith(`${stack.API_URL}/auth/v1/`)

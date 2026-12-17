@@ -181,7 +181,7 @@ export default function SettingsPage() {
             }}
           />
 
-          <CalendarSection calendar={data.calendar} now={now} onRemove={() => setDialog('removeCalendar')} />
+          <CalendarSection calendar={data.calendar} semester={data.student.semester} now={now} onRemove={() => setDialog('removeCalendar')} />
 
           <NotificationsSection settings={notificationSettings} now={now} onChange={handleNotifications} />
 

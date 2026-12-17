@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { browserEnvProblems, parseDataSource } from '@/lib/dataSource'
+import { browserEnvProblems, hostedEnvProblems, parseDataSource } from '@/lib/dataSource'
 
 /** A JWT-shaped key with the given role (only the payload matters to the check). */
 const jwtWithRole = (role: string) =>
@@ -51,5 +51,17 @@ describe('browserEnvProblems', () => {
 
   it('refuses an unknown data source', () => {
     expect(browserEnvProblems({ VITE_DATA_SOURCE: 'firebase' })).toEqual(['VITE_DATA_SOURCE must be "mock" or "supabase", not "firebase"'])
+  })
+})
+
+describe('hostedEnvProblems (a build on the hosting, D-063)', () => {
+  it('accepts the hosted database', () => {
+    expect(hostedEnvProblems({ ...supabaseEnv, VITE_SUPABASE_URL: 'https://abc.supabase.co' })).toEqual([])
+  })
+
+  it('refuses the demo data and a local database', () => {
+    expect(hostedEnvProblems({})).toHaveLength(1)
+    expect(hostedEnvProblems({ VITE_DATA_SOURCE: 'mock' })[0]).toContain('visitors get the demo data')
+    expect(hostedEnvProblems(supabaseEnv)[0]).toContain('not the local database')
   })
 })

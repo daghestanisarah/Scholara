@@ -1,27 +1,44 @@
 /**
- * Moodle connection. DEMO ONLY: nothing talks to a real Moodle yet.
- * Connecting just marks the connection as active; syncing only updates the time.
+ * Moodle connection. DEMO ONLY, in both data sources: nothing talks to a real Moodle yet, and nothing
+ * is saved. Connecting just marks the connection as active; syncing only updates the time.
  * A password is never asked for or stored. Later: the backend connects with a Moodle web-service
  * token and does the real sync.
+ *
+ * Mock mode starts connected, as the demo student. A real account (supabase mode) starts not connected,
+ * and the demo connection is forgotten on sign-out, so the next account never sees it (D-062).
  */
-import { mockCourses } from '@/data/mock/courses'
 import { mockMoodleConnection } from '@/data/mock/moodleConnection'
+import { onAccountChange } from '@/hooks/useAuth'
+import { isMoodleCourse } from '@/lib/courses'
 import type { MoodleConnection } from '@/types'
+import { getCourses } from './courseService'
+import { IS_SUPABASE } from './dataSource'
 import { mockResponse } from './mockApi'
 
 /** Simulated sync time, so the loading state is visible. */
 const SYNC_DELAY_MS = 1200
 
-export function getMoodleConnection(): Promise<MoodleConnection> {
-  return mockResponse(mockMoodleConnection)
+const notConnected = (): MoodleConnection => ({ status: 'disconnected', syncedCourseCount: 0 })
+
+let connection: MoodleConnection = IS_SUPABASE ? notConnected() : mockMoodleConnection
+
+if (IS_SUPABASE) {
+  onAccountChange(() => {
+    connection = notConnected()
+  })
 }
 
-/** "Sync now". Mock: no data is downloaded; the time and course count are updated. */
-export function syncMoodle(): Promise<MoodleConnection> {
-  if (mockMoodleConnection.status !== 'connected') return Promise.reject(new Error('Moodle is not connected'))
-  mockMoodleConnection.lastSyncedAt = new Date().toISOString()
-  mockMoodleConnection.syncedCourseCount = mockCourses.length
-  return mockResponse(mockMoodleConnection, SYNC_DELAY_MS)
+export function getMoodleConnection(): Promise<MoodleConnection> {
+  return mockResponse(connection)
+}
+
+/** "Sync now". No data is downloaded; the time and the number of courses from Moodle are updated. */
+export async function syncMoodle(): Promise<MoodleConnection> {
+  if (connection.status !== 'connected') throw new Error('Moodle is not connected')
+  const [courses] = await Promise.all([getCourses(), mockResponse(undefined, SYNC_DELAY_MS)])
+  connection.lastSyncedAt = new Date().toISOString()
+  connection.syncedCourseCount = courses.filter(isMoodleCourse).length
+  return mockResponse(connection, 0)
 }
 
 export interface ConnectMoodleInput {
@@ -29,17 +46,17 @@ export interface ConnectMoodleInput {
   username: string
 }
 
-/** Mock: marks Moodle as connected with this site and username (no password, no real login). */
+/** Marks Moodle as connected with this site and username (no password, no real login). */
 export function connectMoodle(input: ConnectMoodleInput): Promise<MoodleConnection> {
-  mockMoodleConnection.status = 'connected'
-  mockMoodleConnection.siteUrl = input.siteUrl
-  mockMoodleConnection.username = input.username
-  return mockResponse(mockMoodleConnection)
+  connection.status = 'connected'
+  connection.siteUrl = input.siteUrl
+  connection.username = input.username
+  return mockResponse(connection)
 }
 
 /** Stops syncing. Courses and materials already in Scholara stay. */
 export function disconnectMoodle(): Promise<MoodleConnection> {
-  mockMoodleConnection.status = 'disconnected'
-  delete mockMoodleConnection.username
-  return mockResponse(mockMoodleConnection)
+  connection.status = 'disconnected'
+  delete connection.username
+  return mockResponse(connection)
 }

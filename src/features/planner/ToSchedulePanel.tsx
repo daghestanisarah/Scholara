@@ -13,7 +13,7 @@ import { TextLink } from '@/components/ui/TextLink'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
 import { cn } from '@/lib/cn'
 import { formatDuration } from '@/lib/dates'
-import { ROUTES } from '@/routes/paths'
+import { ADD_COURSE_PATH, ROUTES } from '@/routes/paths'
 import type { Course, ID } from '@/types'
 import {
   NO_ITEM_FILTERS,
@@ -31,6 +31,9 @@ interface ToSchedulePanelProps {
   groups: CourseItemGroup[]
   /** Unscheduled items in total (ignores the search and filters). */
   unscheduledCount: number
+  /** False while there is nothing to study at all yet (a new account). */
+  hasItems: boolean
+  hasCourses: boolean
   filters: ItemFilters
   onFiltersChange: (filters: ItemFilters) => void
   /** Key of the item being dragged, to fade it. */
@@ -52,6 +55,8 @@ export function ToSchedulePanel({
   id,
   groups,
   unscheduledCount,
+  hasItems,
+  hasCourses,
   filters,
   onFiltersChange,
   draggingKey,
@@ -82,7 +87,7 @@ export function ToSchedulePanel({
               To Schedule
             </h2>
             <p className="mt-0.5 text-sm text-ink-muted">
-              {unscheduledCount === 0 ? 'Everything has a session' : `${unscheduledCount} without a session`}
+              {!hasItems ? 'Nothing here yet' : unscheduledCount === 0 ? 'Everything has a session' : `${unscheduledCount} without a session`}
             </p>
           </div>
           <Button variant="secondary" size="sm" icon={Plus} onClick={onAddTask}>
@@ -147,6 +152,21 @@ export function ToSchedulePanel({
                   <Button variant="secondary" size="sm" onClick={() => onFiltersChange(NO_ITEM_FILTERS)}>
                     Clear filters
                   </Button>
+                </div>
+              </>
+            ) : !hasItems ? (
+              <>
+                <EmptyState
+                  icon={CalendarPlus}
+                  title="Nothing to schedule yet"
+                  description={
+                    hasCourses
+                      ? 'Your assignments, projects, exams and study materials appear here, ready to plan.'
+                      : 'Add your courses first. Their assignments, exams and study materials then appear here, ready to plan.'
+                  }
+                />
+                <div className="flex justify-center">
+                  {hasCourses ? <TextLink to={ROUTES.MATERIALS}>Go to Study Materials</TextLink> : <TextLink to={ADD_COURSE_PATH}>Add a course</TextLink>}
                 </div>
               </>
             ) : (

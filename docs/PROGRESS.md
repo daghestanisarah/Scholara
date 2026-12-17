@@ -6,13 +6,14 @@ Update this file after completing each major task. Newest entries at the top of 
 
 **Phase:** All 4 planning work phases are **done**: 1 (the semester calendar, D-037 to D-039), 2 (study estimates for course materials, D-041, D-042), 3 ("Plan for me", the study-plan generator, D-043 to D-047) and 4 (repeating sessions, touch drag, Move, planner deep links and study sessions in search, D-048 to D-051; Inter self-hosted, D-052). All tests live in `tests/` (Vitest + Playwright, D-040); `npm test` runs them.
 
-**Backend step 1 (Supabase) in progress:** parts 1–5 of 6 done (the database, RLS, the seed and the data-source switch, D-053 to D-057; Supabase Auth, profile, preferences and notification settings, D-058; courses and course management, D-059; assignments, projects, exams and progress, D-060; study sessions, tasks and materials, D-061). In supabase mode the sign-in, those settings, the courses, the coursework, the study plan and the materials come from the database; the calendar, notifications and conversations still use mock data until part 6.
+**Backend step 1 (Supabase) is done** (2026-12-17, parts 1–6, D-053 to D-063): in supabase mode the sign-in and everything the student enters is saved in the database, protected by row-level security. Still demos or not stored there: uploaded files, the Moodle connection and the AI features. The app is ready to go online but **not deployed yet**; the steps are in ARCHITECTURE → "Putting Scholara online".
 
 ## Next up
 
-- [ ] **Backend step 1, part 6** (plan approved 2026-12-15; ARCHITECTURE → "The Supabase layer"): calendar, notifications, conversations, empty-account check of every page, supabase-mode e2e smoke of every page (the auth suite already runs in CI), hosted-project steps (keys, auth URLs, the CSP headers documented in ARCHITECTURE, a check of "Open" on a PDF under the CSP), README
-- [ ] Backend step 2: files (Supabase Storage for uploads and the profile photo; until then a material whose file isn't in this tab says "File not stored yet. Upload again to open it.", and uploading again adds a new material) and per-student time zones (the seed and `teaching_week_one` use Asia/Amman for now)
-- [ ] **Google sign-in** (not in backend step 1)
+- [ ] **Backend step 2: files in Supabase Storage and time zones.** Uploads and the profile photo go to Storage (until then a material whose file isn't in this tab says "File not stored yet. Upload again to open it.", and uploading again adds a new material). Per-student time zones (the seed and `teaching_week_one` use Asia/Amman for now)
+- [ ] **Google sign-in** (a second way to sign in next to email and password)
+- [ ] **First deploy** (you, in the dashboards): ARCHITECTURE → "Putting Scholara online", steps 1–7. Real emails (step 6) before real students sign up
+- [ ] **Weekly study target per course** (found in part 6): nothing in the app sets one, so "Course pace" stays empty for a real student. Suggestion: a "Study hours per week" field in Add course, or Plan for me works it out
 - [ ] Repeating-session follow-ups (suggestions, not started): "Doesn't repeat" for a whole series (today: delete the following sessions); a series' details could list its occurrences; Plan for me could suggest a weekly series instead of single sessions
 - [ ] Touch follow-ups (suggestions): dragging a To Schedule item by touch (today it has Schedule); a short vibration when a block is picked up, where the device supports it
 - [ ] **Plan for me: quizzes** are not planned yet (D-044): quiz exams and quiz-type assignments are ignored by the generator
@@ -20,17 +21,14 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] Plan for me follow-ups (suggestions, not started):
   - On the narrowest ghost blocks (a 7-letter code like MATH250 at 1188px) the corner `Sparkles` gives way to the code; the dashed outline still marks them.
   - Switching the horizon in the dialog plans again with each fix: about 250 ms in the browser with the mock data. Memoising the per-day free slots would make it faster if real data is bigger.
-- [ ] The study estimate is a demo until the backend exists (`POST /ai/material-analyze`, contract in `services/aiService.ts`, D-042): lengths are real where the browser can read them, difficulty comes from the type, course level and title words. Estimates and edits are in memory only, like other mock writes
+- [ ] The study estimate is a demo until the backend exists (`POST /ai/material-analyze`, contract in `services/aiService.ts`, D-042): lengths are real where the browser can read them, difficulty comes from the type, course level and title words. Saved in supabase mode
 - [ ] Material row follow-ups (suggestions, not started): with the file size hidden on narrow lists (2026-12-15), 1024px rows are all one height again, but on phones the meta line still takes 3 lines (format, category, estimate, "From Moodle", planner badge), so rows are 113–157px. In the Course Details card at 1188px two CS301 rows stay taller because a title and the "Summary ready" badge wrap; the badge could move to the title line
-- [ ] The calendar extraction for PDF, Word and photos is a demo (sample calendar) until the backend exists (`POST /ai/calendar-extract`, contract in `services/aiService.ts`); the saved calendar is in memory only, like other mock writes
-- [ ] **Real authentication (backend):** replace `services/authService.ts` and `hooks/useAuth.ts` (httpOnly session cookie + `GET /me`, steps in ARCHITECTURE → "Replacing the mock auth"). Until then, a reload after signing up keeps the session but brings back the demo profile (and its sign-in email), like other in-memory mock writes
+- [ ] The calendar extraction for PDF, Word and photos is a demo (sample calendar) until the backend exists (`POST /ai/calendar-extract`, contract in `services/aiService.ts`)
 - [ ] **Logo in dark mode:** the logo PNG has a white background and shows as a white box in the dark sidebar. Get a transparent/dark-background variant from the designer (the logo and its container were deliberately not changed)
 - [ ] Get logo variants from the designer (transparent bg, horizontal, icon-only for the favicon)
-- [ ] Make reminders actually use the lead days per complexity (enabled types already hide notifications in the bell and Overview); notifications are still fixed mock data
-- [ ] Settings changes (profile, study preferences, notification settings, Moodle demo state), notification read states and the **profile photo** are kept in memory only, like other mock writes (a reload brings back the mock data and removes the photo). A real backend will store them; the photo is already a small 256×256 WebP/JPEG ready to upload. The theme persists in `localStorage`
+- [ ] Make reminders actually use the lead days per complexity (enabled types already hide notifications in the bell and Overview); nothing creates notifications yet, so the bell of a real account stays empty (backend step 4)
 - [ ] Real Moodle connection (backend + Moodle token/OAuth flow; never a password in the frontend), then fill the profile from Moodle
 - [ ] Add further UI components as pages need them and document them
-- [ ] Session changes (create/move/resize/edit/complete/delete), custom study tasks, added assignments/projects, assignment status changes, **added materials, uploaded files, "Add to Study Planner"** and **AI Assistant conversations** are kept in memory only in mock mode (reset on reload). In supabase mode all but the conversations (part 6) and the files themselves (backend step 2) are saved
 - [ ] At 1024–1183px the To Schedule panel stays under the calendar (D-034); a side sheet was rejected because dragging from it would cover the drop target. Revisit only with a different drag design
 - [ ] Study Materials follow-ups (suggestions, not started): summaries for uploads (needs the AI feature); Moodle sync for real files; sort options (name, course, size); upload several files at once
 - [ ] **Connect a real AI provider** (needs the backend; the key must stay on the server): replace `requestAssistantReply()`/`getAssistantStatus()` in `services/assistantService.ts` (steps in ARCHITECTURE → "Connecting a real AI provider"). The backend also needs the materials' real content (mock Moodle materials have no file) to answer about them.
@@ -42,6 +40,24 @@ Update this file after completing each major task. Newest entries at the top of 
 - [ ] Overview height: 1.97 screens at 1440×900 while the "Set up your semester" checklist shows (D-046; it goes away once done or hidden). "Coming up" now only shows when today is free or done (2026-12-15)
 
 ## Done
+
+### 2026-12-17: Backend step 1, part 6 of 6: calendar, notifications, conversations, empty accounts and the hosting steps (D-062, D-063). **Step 1 is done.**
+
+- **The last three services in both modes:** the semester calendar, notifications and AI Assistant conversations. Replacing a calendar is one all-or-nothing database function (migration `20261217090000_academic_calendar_functions.sql`).
+- **No service falls back to demo data any more.** A unit test fails if one does, and supabase builds no longer contain the demo data at all.
+- **The current week follows the semester calendar:** after importing one, "Week 1" becomes the real week everywhere.
+- **Every page checked with a brand-new, empty account. Fixed:**
+  - Plan for me, Add assignment, Add session, Add task and Upload material were dead ends without a course. They now say so and link to Add course.
+  - To Schedule said "All caught up" with nothing in it; it now says "Nothing to schedule yet".
+  - Without a semester name, the Semester calendar said "Important dates for ." and the sidebar and Settings showed an empty line.
+  - The AI Assistant said conversations are lost on reload (they are saved now), and looked courses up in the demo data.
+  - Moodle showed the demo student's connection with 5 courses; a real account starts not connected.
+  - The sample calendar of the demo import used the demo student's week and exams.
+  - Notification and import texts talked about "a server"; they now say what doesn't work yet.
+- **Ready for hosting:** `wrangler.jsonc` and `.nvmrc`; every build writes the security headers to `dist/_headers`; a hosted build with demo data or a local database address is refused. Checked with Cloudflare's local server: all headers present, `/planner` opens after a reload. A beginner's guide is in ARCHITECTURE → "Putting Scholara online", a summary in the README.
+- **Nothing was deployed**, and no hosted project was created.
+- **Search, found by the tests:** right after a save, the top-bar search could show the old results for a moment (longer on a slow connection). It now shows "Searching…" until the new ones are there.
+- Tests: unit 432 → 463, e2e 156, integration 139 → 151, supabase-mode e2e 14 → 21.
 
 ### 2026-12-16: Backend step 1, part 5 of 6: study sessions, tasks and materials (D-061)
 

@@ -13,15 +13,17 @@ import { semesterSetupToRow, studyPreferencesToRow, toStudent, type PreferencesU
 
 async function loadStudent(): Promise<Student> {
   const client = supabase()
-  const [profile, preferences, courses, user] = await Promise.all([
+  const [profile, preferences, courses, semesterDates, user] = await Promise.all([
     client.from('profiles').select('*').single(),
     client.from('preferences').select('*').single(),
     client.from('courses').select('id').order('created_at').order('id'),
+    client.from('academic_events').select('category, start_date').in('category', ['classes_start', 'semester_start']).order('start_date'),
     client.auth.getUser(),
   ])
   if (user.error) throw user.error
   return toStudent(rowsOrThrow(profile), rowsOrThrow(preferences), {
     courseIds: rowsOrThrow(courses).map((course) => course.id),
+    semesterDates: rowsOrThrow(semesterDates),
     pendingEmail: user.data.user.new_email,
     now: new Date(),
   })

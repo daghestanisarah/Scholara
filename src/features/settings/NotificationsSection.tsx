@@ -124,7 +124,7 @@ export function NotificationsSection({ settings, now, onChange }: NotificationsS
           <div className="divide-y divide-line">
             <Switch
               label="In-app"
-              description="Notifications appear in Scholara’s bell menu and Notifications page."
+              description="Notifications appear in Scholara’s bell menu."
               checked
               disabled
               disabledReason="Always on: this is where all your reminders live."
@@ -132,7 +132,7 @@ export function NotificationsSection({ settings, now, onChange }: NotificationsS
             />
             <Switch
               label="Email"
-              description="Sent once Scholara is connected to a server."
+              description="Not sent yet. Your choice is kept for when email reminders start."
               checked={settings.emailEnabled}
               onChange={(checked) => onChange({ emailEnabled: checked })}
             />

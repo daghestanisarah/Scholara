@@ -20,7 +20,8 @@ const SAVES_TOGETHER_MS = 300
  * since show up. Once loaded, it also reloads after every save anywhere in the app (`onDataChange`,
  * D-060), so an added, edited or deleted course, assignment, project, exam, study session or material
  * is found (or gone) without a page reload. Many saves at once ("Accept all") share a reload.
- * Earlier results stay available while it reloads.
+ * Earlier results stay available while a focus reloads them. After a save they are out of date, so
+ * the search shows "Searching…" until the reload is done, however slow the connection is.
  */
 export function useSearchIndex(): { index: SearchIndex | null; failed: boolean; load: () => void } {
   const now = useNow()
@@ -56,6 +57,9 @@ export function useSearchIndex(): { index: SearchIndex | null; failed: boolean; 
     let savedMeanwhile = false
     const stop = onDataChange(() => {
       if (latestRequest.current === 0) return
+      latestRequest.current++ // a load that started before this save may lack it
+      setData(null)
+      setFailed(false)
       if (timer !== undefined) {
         savedMeanwhile = true
         return

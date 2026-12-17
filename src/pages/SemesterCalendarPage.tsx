@@ -98,7 +98,7 @@ export default function SemesterCalendarPage() {
   const header = (
     <PageHeader
       title={NAV.calendar.label}
-      description={`Important dates for ${data?.calendar?.semester ?? data?.semester ?? 'this semester'}.`}
+      description={`Important dates for ${data?.calendar?.semester || data?.semester || 'this semester'}.`}
       actions={
         data && (
           <>

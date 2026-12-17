@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { NoCoursesNote } from '@/components/course/NoCoursesNote'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
@@ -98,6 +99,7 @@ export function AssignmentFormModal({ open, onClose, courses, now, item, onSubmi
       }
     >
       <form id={formId} ref={formRef} noValidate onSubmit={handleSubmit} className="space-y-4">
+        {courses.length === 0 && <NoCoursesNote>You have no courses yet. Every assignment, project and exam belongs to a course.</NoCoursesNote>}
         <Input
           label="Title"
           data-autofocus

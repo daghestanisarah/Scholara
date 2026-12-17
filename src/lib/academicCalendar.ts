@@ -284,6 +284,9 @@ export function sortEvents<T extends Pick<AcademicEvent, 'start' | 'end' | 'titl
   )
 }
 
+/** Changing or deleting a date that isn't there any more (both data sources). */
+export const ACADEMIC_EVENT_GONE = 'This date no longer exists. It may have been removed.'
+
 /** Events that haven't ended yet (running or ahead), earliest first. */
 export function upcomingEvents(events: AcademicEvent[], now: Date): AcademicEvent[] {
   const today = toDateOnly(startOfDay(now))
