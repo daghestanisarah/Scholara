@@ -57,6 +57,7 @@ Useful options: `npx playwright test tests/e2e/planner.spec.ts`, `-g "Undo"` (by
 ## Other rules
 
 - **No fixed sleeps.** Wait for what the user would see: `expect(locator).toBeVisible()`, `toHaveURL`, `toHaveAttribute`… (they retry). `waitForPage` waits for the heading and for loading skeletons to disappear.
+- **Instant controls save in the background.** A status or a switch shows its new value before it is saved. In supabase-mode tests, wait with `rowSaved(page, table)` before a reload; CI is fast enough to cancel the save otherwise.
 - **No network.** Only the preview server is reachable. Google Fonts gets an empty stylesheet (the app falls back to the system font); every other external request is aborted.
 - **No console errors.** Any `console.error`, `console.warning` or uncaught exception fails the test (the `_consoleCheck` fixture).
 - **Locators:** prefer roles and labels (`getByRole('button', { name: 'Save changes' })`, `getByLabel('Email')`). Use CSS only for things without a role (the file input, the hatch overlay).

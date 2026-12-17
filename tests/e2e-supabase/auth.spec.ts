@@ -12,6 +12,7 @@ import {
   holdEmails,
   newPassword,
   section,
+  rowSaved,
   signIn,
   signOut,
   test,
@@ -192,8 +193,10 @@ test('settings are saved to the database and survive a reload', async ({ page })
   await study.getByRole('button', { name: 'Save changes' }).click()
 
   const notifications = section(page, 'Notifications & reminders')
+  const switchSaved = rowSaved(page, 'preferences')
   await notifications.getByRole('switch', { name: 'Study tips' }).click()
   await expect(notifications.getByRole('switch', { name: 'Study tips' })).toHaveAttribute('aria-checked', 'false')
+  await switchSaved
 
   await page.reload()
   await expect(section(page, 'Profile').getByRole('textbox', { name: 'Major' })).toHaveValue('Data Science')

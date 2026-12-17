@@ -5,7 +5,7 @@
  */
 import { addDays, dateOnly } from '../dates'
 import { DEMO_PASSWORD } from '../../scripts/seed/buildSeedSql'
-import { createAccount, deleteAccounts, expect, signIn, test } from './support'
+import { createAccount, deleteAccounts, expect, rowSaved, signIn, test } from './support'
 
 test.afterAll(async () => {
   await deleteAccounts()
@@ -62,8 +62,10 @@ test('a new account adds an assignment and an exam; they are saved, found, compl
   await page.getByRole('button', { name: /^Lab 1: Loops/ }).click()
   const details = page.getByRole('dialog', { name: 'Lab 1: Loops' })
   await expect(details).toContainText('Added by you')
+  const statusSaved = rowSaved(page, 'assignments')
   await details.getByRole('group', { name: 'Status' }).getByRole('button', { name: 'Completed' }).click()
   await expect(details.getByRole('group', { name: 'Status' }).getByRole('button', { name: 'Completed' })).toHaveAttribute('aria-pressed', 'true')
+  await statusSaved
   await page.keyboard.press('Escape')
   await page.reload()
   await page.getByRole('button', { name: /^Completed \d+$/ }).click()

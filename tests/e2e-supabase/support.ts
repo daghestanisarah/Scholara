@@ -196,6 +196,16 @@ export async function signOut(page: Page) {
   await expect(page).toHaveURL(/\/login$/)
 }
 
+/**
+ * Waits until a change to a row of `table` is saved. For controls that show the new value at once
+ * (statuses, switches): call it before the click and await it before a reload, which would cancel
+ * a save that is still on its way.
+ */
+export async function rowSaved(page: Page, table: string): Promise<void> {
+  const response = await page.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().includes(`/rest/v1/${table}?`))
+  expect(response.ok(), `saving ${table}`).toBe(true)
+}
+
 /** One Settings section, by its heading. */
 export function section(page: Page, name: string) {
   return page.getByRole('region', { name })
