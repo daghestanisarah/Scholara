@@ -4,7 +4,8 @@
  * strings.
  */
 import { parseDateOnly, teachingWeekNumber, teachingWeekOne } from '@/lib/academicCalendar'
-import type { CourseInput } from '@/lib/courses'
+import { isCreditSystem, type CourseInput } from '@/lib/courses'
+import { isWeekStart } from '@/lib/weekStart'
 import type { AcademicEventChanges, NewAcademicEvent } from '@/services/academicCalendarService'
 import type { NewAssignmentInput } from '@/services/assignmentService'
 import type { NewChatMessage } from '@/services/conversationService'
@@ -199,6 +200,7 @@ export function toStudent(
     major: profile.major,
     semester: profile.semester,
     timeZone: profile.time_zone,
+    creditSystem: isCreditSystem(profile.credit_system) ? profile.credit_system : 'credit_hours',
     currentWeek: Math.max(1, teachingWeekNumber(extra.now, weekOne)),
     enrolledCourseIds: extra.courseIds,
     preferences: toStudyPreferences(preferences),
@@ -222,6 +224,7 @@ export function toStudyPreferences(row: PreferencesRow): StudyPreferences {
     preferredStudyTimes: row.preferred_study_times as StudyTimeOfDay[],
     maxSessionMinutes: row.max_session_minutes,
     studyDays: row.study_days as Weekday[],
+    weekStart: isWeekStart(row.week_start) ? row.week_start : 'monday',
   }
 }
 
@@ -231,6 +234,7 @@ export function studyPreferencesToRow(preferences: StudyPreferences): Preference
     preferred_study_times: [...preferences.preferredStudyTimes],
     max_session_minutes: preferences.maxSessionMinutes,
     study_days: [...preferences.studyDays],
+    week_start: preferences.weekStart,
   }
 }
 
@@ -302,7 +306,7 @@ export function toCourse(row: CourseRow, meetings: ClassMeetingRow[]): Course {
     title: row.title,
     description: row.description,
     instructor: row.instructor,
-    credits: row.credits,
+    credits: Number(row.credits),
     color: row.color as CourseColor,
     meetings: [...meetings]
       .sort((a, b) => a.sort_order - b.sort_order)

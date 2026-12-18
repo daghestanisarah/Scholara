@@ -2,7 +2,9 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, ChevronRight } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
+import { useCurrentStudent } from '@/hooks/useCurrentStudent'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
+import { creditsText } from '@/lib/courses'
 import { cn } from '@/lib/cn'
 import { ROUTES } from '@/routes/paths'
 import type { Course } from '@/types'
@@ -16,6 +18,8 @@ interface CourseDetailHeaderProps {
 /** Breadcrumb (My Courses › Course), course code + title, description, actions and a back link. */
 export function CourseDetailHeader({ course, actions }: CourseDetailHeaderProps) {
   const accent = COURSE_ACCENT[course.color]
+  // "3 credit hours" / "6 ECTS"; nothing when the student's university doesn't use credits (D-069)
+  const credits = creditsText(course.credits, useCurrentStudent()?.creditSystem ?? 'credit_hours')
 
   return (
     <>
@@ -48,8 +52,12 @@ export function CourseDetailHeader({ course, actions }: CourseDetailHeaderProps)
                 <span className="font-normal">{course.instructor}</span>
               </>
             )}
-            <span aria-hidden="true">·</span>
-            <span className="font-normal">{course.credits} credits</span>
+            {credits && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="font-normal">{credits}</span>
+              </>
+            )}
           </span>
         }
         title={course.title}

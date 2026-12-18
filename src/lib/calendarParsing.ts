@@ -15,8 +15,8 @@ export interface ParseContext {
   /** Years that aren't written ("Dec 15") are taken as the first occurrence from 3 months before this date. */
   referenceDate: Date
   /**
-   * Monday of teaching week 1, for "Week 8". Pasted text that has its own exact "Classes start"
-   * (else "Semester starts") date uses that date's Monday instead (D-037).
+   * First day of teaching week 1, for "Week 8". Pasted text that has its own exact "Classes start"
+   * (else "Semester starts") date uses the first day of that date's week instead (D-037).
    */
   weekOne?: Date | null
 }

@@ -273,7 +273,7 @@ export interface WeekTimeline {
 }
 
 /**
- * The current Monday–Sunday week, one entry per day (D-033, D-036): studied, still-planned and missed
+ * The current week (from the student's week start, D-069), one entry per day (D-033, D-036): studied, still-planned and missed
  * hours with their total, and the deadlines on that day. Sessions count on the day they start (same as the planner).
  */
 export function selectWeekTimeline(

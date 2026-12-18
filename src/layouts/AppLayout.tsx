@@ -5,6 +5,7 @@ import { Topbar } from '@/components/layout/Topbar'
 import { useActiveNavItem } from '@/hooks/useActiveNavItem'
 import { useCurrentStudent } from '@/hooks/useCurrentStudent'
 import { getTimeZone, subscribeTimeZone } from '@/lib/timeZone'
+import { getWeekStart, subscribeWeekStart } from '@/lib/weekStart'
 import { ROUTES } from '@/routes/paths'
 
 /** Matches Tailwind's `lg` breakpoint, where the sidebar becomes permanent. */
@@ -20,10 +21,12 @@ export default function AppLayout() {
   const student = useCurrentStudent()
   const activeItem = useActiveNavItem()
   const timeZone = useSyncExternalStore(subscribeTimeZone, getTimeZone)
+  const weekStart = useSyncExternalStore(subscribeWeekStart, getWeekStart)
   const { pathname } = useLocation()
-  // A new time zone (D-068) opens the page again, so every date is read in it. Not Settings, where the
-  // zone is changed: its other sections keep their unsaved edits, and its few dates follow on render.
-  const pageKey = pathname === ROUTES.SETTINGS ? 'settings' : timeZone
+  // A new time zone (D-068) or week start (D-069) opens the page again, so every date and week is
+  // worked out again. Not Settings, where they are changed: its other sections keep their unsaved
+  // edits, and its few dates follow on render.
+  const pageKey = pathname === ROUTES.SETTINGS ? 'settings' : `${timeZone} ${weekStart}`
 
   // Browser tab title follows the current section
   useEffect(() => {

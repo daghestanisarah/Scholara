@@ -3,7 +3,7 @@
  * Pure functions only (no React, no data loading), so they are easy to test
  * and can be reused by other pages later (e.g. My Courses, Study Planner).
  */
-import { dayParts, startOfWeek } from './dates'
+import { addDays, dayParts, startOfWeek } from './dates'
 
 export type PaceStatus = 'at_risk' | 'behind' | 'on_track'
 
@@ -53,15 +53,16 @@ export const PACE_GRACE_WEEK_FRACTION = 0.25
 /** A shortfall smaller than this (hours) still counts as on track, so a few minutes don't flip the label. */
 export const PACE_MIN_GAP_HOURS = 0.5
 
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000
-
 /**
- * How much of the current Monday–Sunday week has passed, from 0 to 1.
- * Monday 00:00 → 0, Thursday 12:00 → 0.5, Sunday 23:59 → ~1.
+ * How much of the student's current week has passed, from 0 to 1. The week starts at 00:00 on the
+ * student's first day (Saturday, Sunday or Monday, D-069) in their own zone (D-068), never at UTC
+ * midnight. With a Monday start: Monday 00:00 → 0, Thursday 12:00 → 0.5, Sunday 23:59 → ~1.
+ * A week with a daylight-saving change is an hour shorter or longer; the fraction uses its real length.
  */
 export function fractionOfWeekElapsed(now: Date): number {
-  const elapsedMs = now.getTime() - startOfWeek(now).getTime()
-  return Math.max(0, Math.min(1, elapsedMs / WEEK_MS))
+  const start = startOfWeek(now)
+  const length = addDays(start, 7).getTime() - start.getTime()
+  return Math.max(0, Math.min(1, (now.getTime() - start.getTime()) / length))
 }
 
 /** Hours the student should have studied by `now` to finish the target evenly over the week. */
@@ -74,9 +75,9 @@ export function expectedHoursByNow(hoursTarget: number, now: Date): number {
  * - On track:    studied at least the expected hours, or less than 0.5 h short.
  * - Needs time:  more than 0.5 h short of the expected hours.
  * - Start today: needs time AND the next deadline is within 3 days (inclusive; overdue counts).
- * Grace period: before 25% of the week has passed (Monday and most of Tuesday) everyone is on track,
+ * Grace period: before 25% of the week has passed (the first day and most of the second) everyone is on track,
  * unless that course has something due today, tomorrow or overdue. So a student isn't told they're
- * behind on Monday morning.
+ * behind on the first morning of their week.
  * `daysUntilDeadline` is null when the course has no open deadline (then never "Start today"),
  * negative when its next item is overdue. Pass `now` to apply the grace period.
  */

@@ -1,4 +1,4 @@
-import type { ID, Weekday } from './common'
+import type { ID, Weekday, WeekStart } from './common'
 
 export type StudyTimeOfDay = 'morning' | 'afternoon' | 'evening' | 'night'
 
@@ -10,7 +10,15 @@ export interface StudyPreferences {
   maxSessionMinutes: number
   /** Days the student wants to study (at least one). */
   studyDays: Weekday[]
+  /** First day of the student's week (D-069): "this week", weekly targets, pace and teaching weeks start on it. */
+  weekStart: WeekStart
 }
+
+/**
+ * How the student's university counts credits (D-069). Only labels, limits and the suggested weekly
+ * target follow it; switching never converts the numbers already entered.
+ */
+export type CreditSystem = 'credit_hours' | 'ects' | 'none'
 
 /** Year of study: 1–6, or a postgraduate student. */
 export type AcademicYear = 1 | 2 | 3 | 4 | 5 | 6 | 'postgraduate'
@@ -37,6 +45,8 @@ export interface Student {
    * weeks are worked out in it, not in the device's zone.
    */
   timeZone: string
+  /** D-069; `none` hides credits. */
+  creditSystem: CreditSystem
   /** Current teaching week of the semester (1-based). */
   currentWeek: number
   avatarUrl?: string

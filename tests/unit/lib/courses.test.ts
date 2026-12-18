@@ -4,6 +4,8 @@ import {
   cleanCourseInput,
   courseDeletionLines,
   courseInputProblem,
+  creditsText,
+  isCredits,
   isWeeklyGoal,
   nextCourseColor,
   suggestedWeeklyGoal,
@@ -58,13 +60,47 @@ describe('the weekly study target (D-064)', () => {
   })
 })
 
+describe('credit systems (D-069)', () => {
+  it.each([
+    [6, 4.5], // the same as 3 credit hours
+    [5, 4], // 3.75 → the nearest half hour
+    [7.5, 5.5], // 5.625 → 5.5
+    [30, 20], // capped
+    [0, 3], // no credits
+  ])('suggests 0.75 h per ECTS credit: %d ECTS → %d h', (credits, hours) => {
+    expect(suggestedWeeklyGoal(credits, 'ects')).toBe(hours)
+  })
+
+  it('suggests 3 h per course when the university uses no credits, whatever the number', () => {
+    expect([0, 3, 6].map((credits) => suggestedWeeklyGoal(credits, 'none'))).toEqual([3, 3, 3])
+  })
+
+  it('labels credits in the student\'s system, and hides them without one', () => {
+    expect(creditsText(3, 'credit_hours')).toBe('3 credit hours')
+    expect(creditsText(1, 'credit_hours')).toBe('1 credit hour')
+    expect(creditsText(1.5, 'credit_hours')).toBe('1.5 credit hours')
+    expect(creditsText(6, 'ects')).toBe('6 ECTS')
+    expect(creditsText(7.5, 'ects')).toBe('7.5 ECTS')
+    expect(creditsText(3, 'none')).toBeNull()
+  })
+
+  it('credits are half steps from 0 to the given maximum (30 by default)', () => {
+    expect([0, 0.5, 12, 30].every((credits) => isCredits(credits))).toBe(true)
+    expect([-0.5, 0.25, 30.5, Number.NaN].some((credits) => isCredits(credits))).toBe(false)
+    expect(isCredits(12.5, 12)).toBe(false)
+  })
+})
+
 describe('courseInputProblem', () => {
   it('accepts a valid course', () => expect(courseInputProblem(input())).toBeNull())
+  // The widest range for every system (D-069): switching systems never makes a saved course invalid
+  it.each([0, 7.5, 13, 30])('accepts %d credits', (credits) => expect(courseInputProblem(input({ credits }))).toBeNull())
   it.each<[string, Partial<CourseInput>]>([
     ['an empty code', { code: ' ' }],
     ['a long title', { title: 'T'.repeat(201) }],
-    ['fractional credits', { credits: 1.5 }],
-    ['too many credits', { credits: 13 }],
+    ['credits in quarter steps', { credits: 1.25 }],
+    ['negative credits', { credits: -1 }],
+    ['more than 30 credits', { credits: 30.5 }],
     ['a target under half an hour', { weeklyGoalHours: 0 }],
     ['a target over 20 hours', { weeklyGoalHours: 20.5 }],
     ['a target in quarter hours', { weeklyGoalHours: 4.25 }],

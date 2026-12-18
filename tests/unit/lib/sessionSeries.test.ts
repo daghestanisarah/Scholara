@@ -235,7 +235,7 @@ describe('Plan for me with a repeating session', () => {
     const base = {
       now, horizon: 'until_exams' as const, weekOne: new Date(2026, 8, 28), courses: [course()], exams: [], events: [],
       projects: [], materials: [], assignments: [due],
-      preferences: { dailyStudyHours: 3, preferredStudyTimes: ['evening' as const], maxSessionMinutes: 90, studyDays: ['monday' as const, 'tuesday' as const, 'wednesday' as const, 'thursday' as const, 'friday' as const, 'saturday' as const, 'sunday' as const] },
+      preferences: { dailyStudyHours: 3, preferredStudyTimes: ['evening' as const], maxSessionMinutes: 90, studyDays: ['monday' as const, 'tuesday' as const, 'wednesday' as const, 'thursday' as const, 'friday' as const, 'saturday' as const, 'sunday' as const], weekStart: 'monday' as const },
     }
     const rule: RepeatRule = { ...WEEKLY, weekdays: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'], until: '2027-01-16' }
     const linked = seriesDrafts({ courseId: 'c1', title: 'Homework', type: 'assignment_work', relatedTo: { type: 'assignment', id: 'a1' } }, 'series-1', rule, expandSeries({ start: new Date(2027, 0, 4, 19), end: new Date(2027, 0, 4, 20) }, rule, []).occurrences)

@@ -404,6 +404,8 @@ No shadows on buttons or inputs.
 - **Semester calendar section** (`CalendarSection`, D-037, between Study preferences and Notifications): a 3-column `dl` (Semester, Dates, Source), then a bordered action row: secondary "Open Semester calendar", ghost "Replace calendar" (`FileUp`) and `danger-ghost` "Remove" (`Trash2`, danger confirm dialog). Without a calendar: one muted sentence and a primary "Upload semester calendar".
 - **Profile photo control:** at the top of the Profile card: `xl` avatar with a `ring-4 ring-primary-50`, secondary `sm` "Upload photo" (opens a hidden file input; spinner + "Processing…" while working) and `danger-ghost` `sm` "Remove" (only with a photo). Hint "JPG, PNG or WebP, up to 5 MB. Cropped to a square."; problems appear in `text-xs text-danger` under it (`role="alert"`).
 - **Time zone field** (D-068): the last field of the Profile form, a normal `Input` with a datalist, so typing a city filters the list ("Berlin (GMT+1)"). Hint: "Type a city to search. Today, this week and your deadlines follow this time zone." A name that isn't in the list gets the usual field error after Save ("Choose a time zone from the list.").
+- **Week starts on** (D-069): the last field of Study preferences, a `Select` (Saturday, Sunday, Monday; `sm:max-w-xs`), hint "This week, weekly targets and teaching weeks start on this day." The Study days chips above it follow the choice at once.
+- **Credit system** (D-069): a Profile `Select` next to Semester ("Credit hours", "ECTS credits", "My university doesn’t use credits"), hint "How your courses count. Changing it keeps the credits you entered."
 - **Anchors:** links can open Settings at `#settings-profile`, `#settings-photo`, `#settings-calendar` or `#settings-notifications`; the page scrolls there and focuses the section heading (or the upload button).
 - **Loading:** `SettingsSkeleton` (static `bg-line` blocks). **Error:** a Card with `EmptyState` and a "Try again" button.
 
@@ -430,6 +432,11 @@ No shadows on buttons or inputs.
 ## Time zone notice (D-068)
 
 `features/timeZone/TimeZoneNotice.tsx`, on the Overview under the `PageHeader` (`mb-6`), only when the device's zone isn't the student's and the student hasn't chosen Keep on this device. Neutral, not a warning: `rounded-control border border-line bg-canvas px-3 py-2 text-sm`, a muted `Globe` icon, one sentence "Your device is set to Berlin (GMT+1). Scholara uses Amman (GMT+3).", then secondary `sm` "Use Berlin" (spinner while saving; success toast "Saved. Scholara now uses Berlin (GMT+1).") and ghost `sm` "Keep Amman". `role="status"`. Stacks under the text below `sm`. Zone labels: the city from the IANA name plus the current offset ("GMT−8", "GMT+5:30").
+
+## Weekdays and credits (D-069)
+
+- **Weekday order:** every list of weekdays (study-day chips, "Repeat on", class-time selects, the month grid's header, the planner's columns, the Overview's "This week") starts on the student's week start. Labels stay `WEEKDAY_LABEL` ("Sat" / "Saturday").
+- **Credits:** "3 credit hours", "1 credit hour", "6 ECTS", "7.5 ECTS" (`creditsText`), in the Course Details eyebrow. With no credit system, nothing is shown (no "0 credits"). The course form's field is labelled after the system ("Credit hours", "ECTS credits") with half steps, and is hidden with no system.
 
 ## Dates, times and numbers (D-068)
 

@@ -18,7 +18,7 @@ export interface WeeklyProgressItem {
 }
 
 /**
- * Per course: hours of COMPLETED study sessions in the current week (Mon–Sun)
+ * Per course: hours of COMPLETED study sessions in the current week (from the student's week start, D-069)
  * divided by the course's `weeklyGoalHours` from StudyProgress.
  * (Current-week hours are derived, not stored. See DECISIONS D-009.)
  */

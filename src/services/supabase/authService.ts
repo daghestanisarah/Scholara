@@ -4,6 +4,7 @@
  */
 import { getAuthState, setAuthState } from '@/hooks/useAuth'
 import { deviceTimeZone } from '@/lib/timeZone'
+import { localeWeekStart } from '@/lib/weekStart'
 import { ROUTES } from '@/routes/paths'
 import type { AuthService } from '@/services/authService'
 import { toAuthFailure } from './authErrors'
@@ -57,8 +58,9 @@ export const supabaseAuthService: AuthService = {
       password,
       options: {
         emailRedirectTo: appLink(CONFIRMED_LINK),
-        // Read by the database's signup trigger to fill in the new profile (and the browser's time zone, D-068)
-        data: { first_name: firstName.trim(), last_name: lastName.trim(), time_zone: deviceTimeZone() },
+        // Read by the database's signup trigger to fill in the new profile, with the browser's time zone
+        // (D-068) and first day of the week (D-069)
+        data: { first_name: firstName.trim(), last_name: lastName.trim(), time_zone: deviceTimeZone(), week_start: localeWeekStart() },
       },
     })
     if (error) {

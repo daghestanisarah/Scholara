@@ -5,7 +5,7 @@
 import { parseDateInputValue, startOfWeek } from '@/lib/dates'
 
 /**
- * The week a `?week=` value asks for (its Monday), `'invalid'` for a value that isn't a real
+ * The week a `?week=` value asks for (its first day, D-069), `'invalid'` for a value that isn't a real
  * YYYY-MM-DD date, or null when there is no value.
  */
 export function parseWeekParam(value: string | null): Date | 'invalid' | null {

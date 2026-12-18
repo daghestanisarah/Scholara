@@ -91,17 +91,18 @@ describe('a new student saves their settings', () => {
       academicYear: 'postgraduate',
       semester: 'Spring 2027',
       timeZone: ' Europe/Berlin ',
+      creditSystem: 'ects',
     })
-    expect(saved).toMatchObject({ firstName: 'Nour', preferredName: 'Noor', academicYear: 'postgraduate', semester: 'Spring 2027', timeZone: 'Europe/Berlin' })
+    expect(saved).toMatchObject({ firstName: 'Nour', preferredName: 'Noor', academicYear: 'postgraduate', semester: 'Spring 2027', timeZone: 'Europe/Berlin', creditSystem: 'ects' })
     const cleared = await studentService.updateStudentProfile({
       firstName: 'Nour', lastName: 'Saleh', preferredName: '', email: student?.email ?? '', studentNumber: '', university: '',
-      faculty: '', major: '', academicYear: 2, semester: '', timeZone: 'Europe/Berlin',
+      faculty: '', major: '', academicYear: 2, semester: '', timeZone: 'Europe/Berlin', creditSystem: 'none',
     })
     expect(cleared).not.toHaveProperty('preferredName')
     expect(cleared.academicYear).toBe(2)
     const noYear = await studentService.updateStudentProfile({
       firstName: 'Nour', lastName: 'Saleh', preferredName: '', email: student?.email ?? '', studentNumber: '', university: '',
-      faculty: '', major: '', academicYear: undefined, semester: '', timeZone: 'Europe/Berlin',
+      faculty: '', major: '', academicYear: undefined, semester: '', timeZone: 'Europe/Berlin', creditSystem: 'none',
     })
     expect(noYear).not.toHaveProperty('academicYear')
   })
@@ -112,6 +113,7 @@ describe('a new student saves their settings', () => {
       preferredStudyTimes: ['morning', 'night'],
       maxSessionMinutes: 90,
       studyDays: ['monday', 'wednesday'],
+      weekStart: 'saturday',
     }
     const saved = await studentService.updateStudyPreferences(preferences)
     expect(saved.preferences).toEqual(preferences)
@@ -151,7 +153,7 @@ describe('a new student saves their settings', () => {
     const saved = await studentService.updateStudentProfile({
       firstName: current.firstName, lastName: current.lastName, preferredName: '', email: ` ${newEmail} `,
       studentNumber: current.studentNumber, university: current.university, faculty: current.faculty, major: current.major,
-      academicYear: current.academicYear, semester: current.semester, timeZone: current.timeZone,
+      academicYear: current.academicYear, semester: current.semester, timeZone: current.timeZone, creditSystem: current.creditSystem,
     })
     expect(saved.email).toBe(student?.email)
     expect(saved.pendingEmail).toBe(newEmail)

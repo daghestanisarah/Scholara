@@ -3,10 +3,12 @@
  * Pure functions, like the Assignments and Study Materials forms.
  */
 import { formatHours } from '@/lib/academics'
+import { isCreditSystem } from '@/lib/courses'
 import { ACADEMIC_YEARS, TIME_ZONE_PROBLEM, timeZoneProblem } from '@/lib/student'
 import { STUDY_TIMES, WEEKDAYS } from '@/lib/studyTimes'
 import type { StudentProfilePatch } from '@/services/studentService'
-import type { AcademicYear, Student, StudyPreferences, StudyTimeOfDay, Weekday } from '@/types'
+import { isWeekStart } from '@/lib/weekStart'
+import type { AcademicYear, Student, StudyPreferences, StudyTimeOfDay, Weekday, WeekStart } from '@/types'
 import { EMAIL_MAX_LENGTH, EMAIL_PATTERN, NAME_MAX_LENGTH } from '@/lib/validation'
 
 // ── Profile ───────────────────────────────────────────────────────────
@@ -25,6 +27,8 @@ export interface ProfileValues {
   semester: string
   /** IANA name ("Europe/Berlin"), D-068. */
   timeZone: string
+  /** `credit_hours` | `ects` | `none` (from the select), D-069. */
+  creditSystem: string
 }
 
 export type ProfileField = keyof ProfileValues
@@ -42,6 +46,7 @@ const PROFILE_MAX_LENGTH: Record<ProfileField, number> = {
   academicYear: 20,
   semester: 30,
   timeZone: 64,
+  creditSystem: 20,
 }
 
 /** Order used to focus the first invalid field. */
@@ -57,6 +62,7 @@ export const PROFILE_FIELDS: ProfileField[] = [
   'academicYear',
   'semester',
   'timeZone',
+  'creditSystem',
 ]
 
 /** Only the name and email are required: a new account can save a preferred name or photo right away. */
@@ -80,6 +86,7 @@ export function profileToValues(student: Student): ProfileValues {
     academicYear: student.academicYear === undefined ? '' : String(student.academicYear),
     semester: student.semester,
     timeZone: student.timeZone,
+    creditSystem: student.creditSystem,
   }
 }
 
@@ -103,6 +110,7 @@ export function validateProfile(values: ProfileValues, timeZones?: readonly stri
     errors.academicYear = 'Choose your year of study.'
   }
   if (!errors.timeZone && timeZoneProblem(values.timeZone.trim(), timeZones)) errors.timeZone = TIME_ZONE_PROBLEM
+  if (!errors.creditSystem && !isCreditSystem(values.creditSystem)) errors.creditSystem = 'Choose how your university counts credits.'
   return errors
 }
 
@@ -110,7 +118,11 @@ export function toProfilePatch(values: ProfileValues): StudentProfilePatch {
   const trimmed = Object.fromEntries(
     Object.entries(values).map(([key, value]) => [key, value.trim()]),
   ) as unknown as ProfileValues
-  return { ...trimmed, academicYear: parseAcademicYear(values.academicYear) ?? undefined }
+  return {
+    ...trimmed,
+    academicYear: parseAcademicYear(values.academicYear) ?? undefined,
+    creditSystem: isCreditSystem(trimmed.creditSystem) ? trimmed.creditSystem : 'credit_hours',
+  }
 }
 
 /** Compares trimmed values, so adding a trailing space doesn't count as a change. */
@@ -127,6 +139,8 @@ export interface PreferencesValues {
   /** "30" | "45" | "60" | "90" | "120" */
   maxSessionMinutes: string
   studyDays: Weekday[]
+  /** D-069: "this week", weekly targets and teaching weeks start on it. */
+  weekStart: WeekStart
 }
 
 export type PreferencesErrors = Partial<Record<keyof PreferencesValues, string>>
@@ -142,6 +156,7 @@ export function preferencesToValues(preferences: StudyPreferences): PreferencesV
     preferredStudyTimes: preferences.preferredStudyTimes,
     maxSessionMinutes: String(preferences.maxSessionMinutes),
     studyDays: preferences.studyDays,
+    weekStart: preferences.weekStart,
   }
 }
 
@@ -159,6 +174,7 @@ export function validatePreferences(values: PreferencesValues): PreferencesError
     errors.maxSessionMinutes = 'Choose a session length.'
   }
   if (values.studyDays.length === 0) errors.studyDays = 'Choose at least one day.'
+  if (!isWeekStart(values.weekStart)) errors.weekStart = 'Choose the first day of your week.'
   return errors
 }
 
@@ -184,6 +200,7 @@ export function toPreferences(values: PreferencesValues): StudyPreferences {
     preferredStudyTimes: STUDY_TIMES.filter((time) => values.preferredStudyTimes.includes(time)),
     maxSessionMinutes: Number(values.maxSessionMinutes),
     studyDays: WEEKDAYS.filter((day) => values.studyDays.includes(day)),
+    weekStart: values.weekStart,
   }
 }
 
@@ -196,6 +213,7 @@ export function samePreferences(a: PreferencesValues, b: PreferencesValues): boo
   return (
     sameHours &&
     a.maxSessionMinutes === b.maxSessionMinutes &&
+    a.weekStart === b.weekStart &&
     sameSet(a.preferredStudyTimes, b.preferredStudyTimes) &&
     sameSet(a.studyDays, b.studyDays)
   )

@@ -44,6 +44,7 @@ import { dayMonth, earliestDate, examWindow, isVague, teachingWeekNumber, toDate
 import { addDays, atMinutes, calendarDaysBetween, formatShortDate, formatTime, minutesOfDay, startOfDay, startOfWeek, weekdayIndex } from './dates'
 import { effectiveEstimate, formatEstimate, sessionSplit } from './materialEstimate'
 import { STUDY_TIME_PLURAL, STUDY_TIME_RANGES, STUDY_TIMES, WEEKDAY_LABEL, WEEKDAYS } from './studyTimes'
+import { orderedWeekdays } from './weekStart'
 import { classesOnDay } from './timetable'
 
 // ── Rules (D-044) ─────────────────────────────────────────────────────
@@ -225,7 +226,7 @@ export function studyDaysUntil(now: Date, until: Date, studyDays: StudyPreferenc
   return days
 }
 
-/** Where a horizon ends: Monday after this week, 14 days from today, or no limit. */
+/** Where a horizon ends: the start of next week (D-069), 14 days from today, or no limit. */
 export function horizonEnd(horizon: PlanHorizon, now: Date): Date | null {
   if (horizon === 'week') return addDays(startOfWeek(now), 7)
   if (horizon === 'two_weeks') return addDays(startOfDay(now), 14)
@@ -246,7 +247,7 @@ export interface StudyPlanInput {
   now: Date
   horizon: PlanHorizon
   preferences: StudyPreferences
-  /** Monday of teaching week 1 (`teachingWeekOne`, with the student's current week as fallback). */
+  /** First day of teaching week 1 (`teachingWeekOne`, with the student's current week as fallback). */
   weekOne: Date
   courses: Course[]
   exams: Exam[]
@@ -334,7 +335,7 @@ export function planFixes(input: StudyPlanInput, plan: StudyPlan = planOnce(inpu
       label: `Also use ${STUDY_TIME_PLURAL[time]}`,
       options: { ...options, extraTimes: [...(options.extraTimes ?? []), time] },
     })),
-    ...WEEKDAYS.filter((day) => !days.has(day)).map((day) => ({
+    ...orderedWeekdays().filter((day) => !days.has(day)).map((day) => ({
       kind: 'days' as const,
       label: `Also study on ${WEEKDAY_LABEL[day].long}s`,
       options: { ...options, extraDays: [...(options.extraDays ?? []), day] },

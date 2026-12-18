@@ -18,6 +18,9 @@ export type Weekday =
   | 'saturday'
   | 'sunday'
 
+/** The first day of the student's week (D-069). */
+export type WeekStart = Extract<Weekday, 'saturday' | 'sunday' | 'monday'>
+
 /** How urgent an item is for the student. */
 export type Priority = 'low' | 'medium' | 'high'
 

@@ -66,14 +66,19 @@ export interface TestStudent {
 export const uniqueEmail = (label: string) => `it-${label}-${randomUUID()}@example.com`
 
 /** A confirmed account, signed in. Its time zone is the tests' (like a sign-up from a browser there, D-068). */
-export async function createStudent(firstName = 'Test', timeZone: string | null = TIME_ZONE): Promise<TestStudent> {
+/** `metadata`: more sign-up metadata, e.g. `{ week_start: 'saturday' }` (D-069). */
+export async function createStudent(
+  firstName = 'Test',
+  timeZone: string | null = TIME_ZONE,
+  metadata: Record<string, string> = {},
+): Promise<TestStudent> {
   const email = uniqueEmail(firstName.toLowerCase())
   const password = `pw-${randomUUID()}`
   const { data, error } = await adminClient().auth.admin.createUser({
     email,
     password,
     email_confirm: true,
-    user_metadata: { first_name: firstName, last_name: 'Student', ...(timeZone !== null && { time_zone: timeZone }) },
+    user_metadata: { first_name: firstName, last_name: 'Student', ...(timeZone !== null && { time_zone: timeZone }), ...metadata },
   })
   if (error) throw error
   const db = anonClient()

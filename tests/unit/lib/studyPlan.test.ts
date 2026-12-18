@@ -26,7 +26,7 @@ const NOW = new Date(2026, 11, 7, 8)
 /** Monday of teaching week 1: 28 Sep 2026, so 7 Dec is week 11 and 15 Dec is week 12. */
 const WEEK_ONE = new Date(2026, 8, 28)
 const ALL_DAYS: StudyPreferences['studyDays'] = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
-const PREFS: StudyPreferences = { dailyStudyHours: 3, preferredStudyTimes: ['evening'], maxSessionMinutes: 90, studyDays: ALL_DAYS }
+const PREFS: StudyPreferences = { dailyStudyHours: 3, preferredStudyTimes: ['evening'], maxSessionMinutes: 90, studyDays: ALL_DAYS, weekStart: 'monday' }
 
 function material(id: string, week: number | undefined, minutes: number, extra: Partial<CourseMaterial> = {}): CourseMaterial {
   return {

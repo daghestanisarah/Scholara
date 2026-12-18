@@ -6,7 +6,7 @@ import type { Exam, ExamCoverage } from '@/types'
 
 interface ExamCoverageRowProps {
   exam: Exam
-  /** Monday of teaching week 1 (null while the student is loading). */
+  /** First day of teaching week 1 (null while the student is loading). */
   weekOne: Date | null
   /** null = back to the default rule. Throws if saving fails. */
   onChange: (coverage: ExamCoverage | null) => Promise<void>

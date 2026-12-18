@@ -113,7 +113,7 @@ const mockAuthService: AuthService = {
    * signs in. The password is checked by the form and then dropped.
    */
   async signUp({ firstName, lastName, email }) {
-    const { studentNumber, university, faculty, major, academicYear, semester } = mockStudent
+    const { studentNumber, university, faculty, major, academicYear, semester, creditSystem } = mockStudent
     delete mockStudent.avatarUrl // a new account starts without the demo student's photo
     const student = await updateStudentProfile({
       firstName,
@@ -128,6 +128,8 @@ const mockAuthService: AuthService = {
       academicYear,
       semester,
       timeZone: deviceTimeZone(), // like a real sign-up: the browser's zone (D-068)
+      // The demo's courses are in credit hours; the week start stays Monday, like the demo week (D-069)
+      creditSystem,
     })
     setMockSignedIn(true)
     return { status: 'signed_in', student }

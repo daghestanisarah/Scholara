@@ -2,8 +2,9 @@
  * Add course / Edit course (D-059): form values, validation and conversion to `CourseInput`.
  * Pure functions, like the other forms.
  */
-import { COURSE_LIMITS, isWeeklyGoal, nextCourseColor, suggestedWeeklyGoal, WEEKLY_GOAL, type CourseInput } from '@/lib/courses'
-import type { ClassMeetingType, Course, CourseColor, Weekday } from '@/types'
+import { formatNumber } from '@/lib/numbers'
+import { COURSE_LIMITS, CREDIT_RULES, isCredits, isWeeklyGoal, nextCourseColor, suggestedWeeklyGoal, WEEKLY_GOAL, type CourseInput } from '@/lib/courses'
+import type { ClassMeetingType, Course, CourseColor, CreditSystem, Weekday } from '@/types'
 
 export interface MeetingValues {
   /** Stable key for the list (rows can be removed from the middle). */
@@ -19,7 +20,7 @@ export interface CourseFormValues {
   code: string
   title: string
   instructor: string
-  /** As typed; a whole number 0–12. */
+  /** As typed; 0 to the credit system's maximum, in half steps (D-069). Hidden (kept) when the system is `none`. */
   credits: string
   /** As typed; the weekly study target in hours, 0.5–20 (D-064). */
   weeklyGoalHours: string
@@ -49,13 +50,17 @@ export function emptyMeeting(): MeetingValues {
   return { key: newMeetingKey(), day: 'monday', startTime: '10:00', endTime: '11:30', type: 'lecture', location: '' }
 }
 
-export function emptyCourseValues(existing: Pick<Course, 'color'>[]): CourseFormValues {
+/** A typical course: 3 credit hours, 6 ECTS; no credits when the university doesn't use them. */
+const DEFAULT_CREDITS: Record<CreditSystem, number> = { credit_hours: 3, ects: 6, none: 0 }
+
+export function emptyCourseValues(existing: Pick<Course, 'color'>[], system: CreditSystem = 'credit_hours'): CourseFormValues {
+  const credits = DEFAULT_CREDITS[system]
   return {
     code: '',
     title: '',
     instructor: '',
-    credits: '3',
-    weeklyGoalHours: String(suggestedWeeklyGoal(3)),
+    credits: String(credits),
+    weeklyGoalHours: String(suggestedWeeklyGoal(credits, system)),
     goalFollowsCredits: true,
     color: nextCourseColor(existing),
     description: '',
@@ -64,13 +69,13 @@ export function emptyCourseValues(existing: Pick<Course, 'color'>[]): CourseForm
 }
 
 /** `weeklyGoalHours`: the course's saved target; without one the form suggests it. */
-export function courseToValues(course: Course, weeklyGoalHours?: number): CourseFormValues {
+export function courseToValues(course: Course, weeklyGoalHours?: number, system: CreditSystem = 'credit_hours'): CourseFormValues {
   return {
     code: course.code,
     title: course.title,
     instructor: course.instructor,
     credits: String(course.credits),
-    weeklyGoalHours: String(weeklyGoalHours || suggestedWeeklyGoal(course.credits)),
+    weeklyGoalHours: String(weeklyGoalHours || suggestedWeeklyGoal(course.credits, system)),
     goalFollowsCredits: !weeklyGoalHours,
     color: course.color,
     description: course.description,
@@ -79,31 +84,36 @@ export function courseToValues(course: Course, weeklyGoalHours?: number): Course
 }
 
 /** New credits; a target the student hasn't touched follows them (once they are a valid number). */
-export function withCredits(values: CourseFormValues, credits: string): CourseFormValues {
+export function withCredits(values: CourseFormValues, credits: string, system: CreditSystem = 'credit_hours'): CourseFormValues {
   const next = { ...values, credits }
-  if (values.goalFollowsCredits && creditsAreValid(credits)) next.weeklyGoalHours = String(suggestedWeeklyGoal(Number(credits)))
+  if (values.goalFollowsCredits && creditsAreValid(credits, system)) next.weeklyGoalHours = String(suggestedWeeklyGoal(Number(credits), system))
   return next
 }
 
+const PER_CREDIT_UNIT: Record<CreditSystem, string> = { credit_hours: 'credit hour', ects: 'ECTS credit', none: '' }
+
 /** How the suggested target is chosen, for the field's hint. */
-export function weeklyGoalHint(credits: string): string {
+export function weeklyGoalHint(credits: string, system: CreditSystem = 'credit_hours'): string {
   const rule =
-    creditsAreValid(credits) && Number(credits) === 0
-      ? `${WEEKLY_GOAL.withoutCredits} h for a course without credits`
-      : `${WEEKLY_GOAL.perCredit} h per credit`
+    system === 'none'
+      ? `${WEEKLY_GOAL.withoutCredits} h per course`
+      : creditsAreValid(credits, system) && Number(credits) === 0
+        ? `${WEEKLY_GOAL.withoutCredits} h for a course without credits`
+        : `${formatNumber(CREDIT_RULES[system].perCredit, 2)} h per ${PER_CREDIT_UNIT[system]}`
   return `Suggested: ${rule}. Change it to suit you.`
 }
 
-function creditsAreValid(text: string): boolean {
-  const credits = Number(text)
-  return text.trim() !== '' && Number.isInteger(credits) && credits >= COURSE_LIMITS.minCredits && credits <= COURSE_LIMITS.maxCredits
+/** With `none` the field is hidden and the saved value is kept, whatever it is. */
+function creditsAreValid(text: string, system: CreditSystem): boolean {
+  if (system === 'none') return true
+  return text.trim() !== '' && isCredits(Number(text), CREDIT_RULES[system].max)
 }
 
 /**
  * Field errors (empty objects = valid). `otherCodes`: the codes of the student's other courses,
  * so the same course isn't added twice (compared without case and spaces).
  */
-export function validateCourse(values: CourseFormValues, otherCodes: string[]): CourseFormErrors {
+export function validateCourse(values: CourseFormValues, otherCodes: string[], system: CreditSystem = 'credit_hours'): CourseFormErrors {
   const fields: CourseFormErrors['fields'] = {}
   const code = values.code.trim()
   const normalize = (text: string) => text.replace(/\s+/g, '').toLowerCase()
@@ -118,8 +128,8 @@ export function validateCourse(values: CourseFormValues, otherCodes: string[]): 
   if (values.instructor.trim().length > COURSE_LIMITS.instructor) fields.instructor = `Use at most ${COURSE_LIMITS.instructor} characters.`
   if (values.description.trim().length > COURSE_LIMITS.description) fields.description = `Use at most ${COURSE_LIMITS.description} characters.`
 
-  if (!creditsAreValid(values.credits)) {
-    fields.credits = `Enter a whole number from ${COURSE_LIMITS.minCredits} to ${COURSE_LIMITS.maxCredits}.`
+  if (!creditsAreValid(values.credits, system)) {
+    fields.credits = `Enter 0 to ${CREDIT_RULES[system].max}, in half steps, e.g. ${DEFAULT_CREDITS[system]}.`
   }
 
   if (values.weeklyGoalHours.trim() === '' || !isWeeklyGoal(Number(values.weeklyGoalHours))) {

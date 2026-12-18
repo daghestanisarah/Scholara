@@ -64,6 +64,7 @@ update public.profiles set
   academic_year = '3',
   semester = 'Fall 2026',
   time_zone = 'Asia/Amman',
+  credit_system = 'credit_hours',
   teaching_week_one = pg_temp.monday() - 70,
   avatar_url = null
 where user_id = pg_temp.id('student-001');
@@ -74,6 +75,7 @@ update public.preferences set
   preferred_study_times = array['morning', 'evening']::text[],
   max_session_minutes = 90,
   study_days = array['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']::public.weekday[],
+  week_start = 'monday',
   notification_types = '{"deadline_reminder":true,"overdue":true,"exam_reminder":true,"new_material":true,"grade_posted":true,"schedule_update":true,"study_tip":true}'::jsonb,
   reminder_lead_days = '{"low":2,"medium":4,"high":7}'::jsonb,
   email_reminders = false,

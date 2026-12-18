@@ -6,11 +6,12 @@ import { Button } from '@/components/ui/Button'
 import { eventLabel, eventsBetween, layoutBands, monthWeeks, sortEvents, toDateOnly } from '@/lib/academicCalendar'
 import { cn } from '@/lib/cn'
 import { dateAt, dayParts, formatDateWith, formatDayOfMonth, isSameDay } from '@/lib/dates'
+import { WEEKDAY_LABEL } from '@/lib/studyTimes'
+import { orderedWeekdays } from '@/lib/weekStart'
 import type { AcademicEvent, Course } from '@/types'
 
 /** Lanes of bands a week row shows; more dates on a day become "+N more". */
 const MAX_LANES = 3
-const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 interface MonthGridProps {
   year: number
@@ -66,9 +67,9 @@ export function MonthGrid({
       </div>
 
       <div aria-hidden="true" className="grid grid-cols-7 border-b border-line text-center text-xs font-medium text-ink-muted">
-        {WEEKDAYS.map((day) => (
+        {orderedWeekdays().map((day) => (
           <span key={day} className="py-2">
-            {day}
+            {WEEKDAY_LABEL[day].short}
           </span>
         ))}
       </div>

@@ -296,7 +296,7 @@ export interface WeekSummary {
   missedCount: number
 }
 
-/** Sessions that start in the Monday–Sunday week beginning at `weekStart` (same rule as the Overview). */
+/** Sessions that start in the week (7 days) beginning at `weekStart` (same rule as the Overview). */
 export function sessionsInWeek(sessions: StudySession[], weekStart: Date): StudySession[] {
   const weekEnd = addDays(weekStart, 7)
   return sessions.filter((session) => {
@@ -350,7 +350,7 @@ export function sessionsOnDay(sessions: StudySession[], day: Date): StudySession
 
 /**
  * The day the agenda shows: the student's pick if it is in the shown week,
- * otherwise today (current week) or the week's Monday (other weeks).
+ * otherwise today (current week) or the week's first day (other weeks).
  */
 export function agendaDay(picked: Date | null, weekStart: Date, now: Date): Date {
   if (picked && dayIndexInWeek(picked, weekStart) !== -1) return picked

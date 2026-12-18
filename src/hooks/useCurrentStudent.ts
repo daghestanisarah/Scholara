@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { getAuthState, onAccountChange } from './useAuth'
 import { resetTimeZone, setTimeZone } from '@/lib/timeZone'
+import { resetWeekStart, setWeekStart } from '@/lib/weekStart'
 import { getCurrentStudent } from '@/services/studentService'
 import type { Student } from '@/types'
 
@@ -22,6 +23,7 @@ onAccountChange(() => {
   current = null
   loading = null
   resetTimeZone() // the next account brings its own (D-068)
+  resetWeekStart() // and its own week start (D-069)
   listeners.forEach((listener) => listener())
 })
 
@@ -34,6 +36,7 @@ function subscribe(listener: () => void) {
 export function setCurrentStudent(student: Student) {
   current = student
   setTimeZone(student.timeZone) // every date follows the student's zone (D-068)
+  setWeekStart(student.preferences.weekStart) // and their week start (D-069)
   listeners.forEach((listener) => listener())
 }
 

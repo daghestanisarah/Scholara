@@ -17,6 +17,7 @@ export const mockStudent: Student = {
   academicYear: 3,
   semester: 'Fall 2026',
   timeZone: MOCK_TIME_ZONE,
+  creditSystem: 'credit_hours',
   currentWeek: 11,
   enrolledCourseIds: [
     'course-cs301',
@@ -32,5 +33,7 @@ export const mockStudent: Student = {
     maxSessionMinutes: 90,
     // Every day: the planner's mock schedule has sessions on six of the seven days, Saturday included
     studyDays: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'],
+    // The mock week (dateHelpers.weekDayAt) is built from Monday, like the seed
+    weekStart: 'monday',
   },
 }

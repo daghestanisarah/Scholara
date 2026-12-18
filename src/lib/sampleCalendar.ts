@@ -13,7 +13,7 @@ const monthOf = (date: Date) => {
 
 export interface SampleCalendarOptions {
   now: Date
-  /** Monday of the student's teaching week 1. */
+  /** First day of the student's teaching week 1. */
   weekOne: Date
   /** The student's own exams; without any, midterms are in week 8 and finals in week 16. */
   exams: Pick<Exam, 'type' | 'date'>[]

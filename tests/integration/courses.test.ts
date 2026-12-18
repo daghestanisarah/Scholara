@@ -135,7 +135,7 @@ describe('a new student manages their courses', () => {
   })
 
   it('refuses invalid input before it reaches the database', async () => {
-    await expect(courses.createCourse(input({ credits: 13 }))).rejects.toThrow('Credits are a whole number from 0 to 12')
+    await expect(courses.createCourse(input({ credits: 30.5 }))).rejects.toThrow('Credits are 0 to 30, in half steps')
   })
 
   it('deleting a course takes its items with it, after counting them', async () => {

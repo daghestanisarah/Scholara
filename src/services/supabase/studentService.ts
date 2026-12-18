@@ -6,6 +6,7 @@
 import { SETTINGS_ANCHOR, settingsPath } from '@/routes/paths'
 import { avatarProblem, studyPreferencesProblem, timeZoneProblem } from '@/lib/student'
 import { browserTimeZones, setTimeZone } from '@/lib/timeZone'
+import { isWeekStart, setWeekStart } from '@/lib/weekStart'
 import type { StudentService } from '@/services/studentService'
 import type { Student } from '@/types'
 import { toAuthFailure } from './authErrors'
@@ -22,8 +23,11 @@ async function loadStudent(): Promise<Student> {
     client.auth.getUser(),
   ])
   if (user.error) throw user.error
-  // Before anything is worked out from dates (the current week): the student's zone (D-068)
+  // Before anything is worked out from dates (the current week): the student's zone (D-068) and
+  // week start (D-069)
   setTimeZone(rowsOrThrow(profile).time_zone)
+  const weekStart = rowsOrThrow(preferences).week_start
+  if (isWeekStart(weekStart)) setWeekStart(weekStart)
   return toStudent(rowsOrThrow(profile), rowsOrThrow(preferences), {
     courseIds: rowsOrThrow(courses).map((course) => course.id),
     semesterDates: rowsOrThrow(semesterDates),
@@ -96,6 +100,7 @@ export const supabaseStudentService: StudentService = {
       academic_year: patch.academicYear === undefined ? null : String(patch.academicYear),
       semester: patch.semester.trim(),
       time_zone: patch.timeZone.trim(),
+      credit_system: patch.creditSystem,
     })
     await requestEmailChange(patch.email.trim())
     return loadStudent()

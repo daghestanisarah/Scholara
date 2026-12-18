@@ -27,7 +27,7 @@ interface WeekTimelineProps {
 }
 
 /**
- * "This week" (D-033, D-036): Monday–Sunday as 7 columns. Each bar's outline = the hours scheduled that day
+ * "This week" (D-033, D-036): the student's week (D-069) as 7 columns. Each bar's outline = the hours scheduled that day
  * (incl. missed), filled from the bottom up to the hours done; markers = deadlines and exams that day, then
  * semester calendar dates that start that day (D-037). Each day links to the Study Planner (which
  * opens on the current week). The visuals are hidden from screen readers; each link has a sentence.

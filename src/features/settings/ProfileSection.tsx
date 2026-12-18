@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
+import { CREDIT_SYSTEM_LABEL, CREDIT_SYSTEMS } from '@/lib/courses'
 import { academicYearLabel, ACADEMIC_YEARS, displayFullName } from '@/lib/student'
 import { timeZoneLabel } from '@/lib/timeZone'
 import { TimeZoneNotice } from '@/features/timeZone/TimeZoneNotice'
@@ -155,6 +156,20 @@ export function ProfileSection({ student, timeZones, onUseDeviceZone, onSave, on
           ))}
         </Select>
         {text('semester', 'Semester', { hint: 'For example “Fall 2026”.' })}
+        <Select
+          id={fieldId('creditSystem')}
+          label="Credit system"
+          value={values.creditSystem}
+          onChange={(event) => set('creditSystem')(event.target.value)}
+          error={errors.creditSystem}
+          hint="How your courses count. Changing it keeps the credits you entered."
+        >
+          {CREDIT_SYSTEMS.map((system) => (
+            <option key={system} value={system}>
+              {CREDIT_SYSTEM_LABEL[system]}
+            </option>
+          ))}
+        </Select>
         <Input
           id={fieldId('timeZone')}
           label="Time zone"

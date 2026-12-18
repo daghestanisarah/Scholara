@@ -30,7 +30,7 @@ test('add a course with a class time, open it, edit it and delete it', async ({ 
   await expect(dialog.getByText('You already have cs301.')).toBeVisible()
 
   await dialog.getByRole('textbox', { name: 'Course code' }).fill('CS101')
-  await dialog.getByRole('spinbutton', { name: 'Credits' }).fill('4')
+  await dialog.getByRole('spinbutton', { name: 'Credit hours' }).fill('4')
   await swatch(dialog, 'Blue').click()
   await expect(dialog.getByRole('radio', { name: 'Blue' })).toBeChecked()
   await dialog.getByRole('button', { name: 'Add class time' }).click()
@@ -51,7 +51,7 @@ test('add a course with a class time, open it, edit it and delete it', async ({ 
   // "Open" in the toast goes to its page; a course added here can be deleted
   await toast(page, 'CS101 added.').getByRole('button', { name: 'Open' }).click()
   await expect(pageHeading(page)).toHaveText('Intro to Programming')
-  await expect(page.getByText('4 credits')).toBeVisible()
+  await expect(page.getByText('4 credit hours')).toBeVisible()
 
   await page.getByRole('button', { name: 'Edit course' }).click()
   const edit = page.getByRole('dialog', { name: 'Edit CS101' })
@@ -81,11 +81,11 @@ test('the weekly study target: suggested from the credits, shown as the pace, ed
   const dialog = addDialog(page)
   const target = dialog.getByRole('spinbutton', { name: 'Weekly study target (hours)' })
   await expect(target).toHaveValue('4.5')
-  await expect(dialog).toContainText('Suggested: 1.5 h per credit. Change it to suit you.')
-  await dialog.getByRole('spinbutton', { name: 'Credits' }).fill('0')
+  await expect(dialog).toContainText('Suggested: 1.5 h per credit hour. Change it to suit you.')
+  await dialog.getByRole('spinbutton', { name: 'Credit hours' }).fill('0')
   await expect(target).toHaveValue('3')
   await expect(dialog).toContainText('Suggested: 3 h for a course without credits.')
-  await dialog.getByRole('spinbutton', { name: 'Credits' }).fill('4')
+  await dialog.getByRole('spinbutton', { name: 'Credit hours' }).fill('4')
   await expect(target).toHaveValue('6')
 
   await dialog.getByRole('textbox', { name: 'Course code' }).fill('CS101')
@@ -95,7 +95,7 @@ test('the weekly study target: suggested from the credits, shown as the pace, ed
   await expect(dialog.getByText('Enter 0.5 to 20 hours, in half hours, e.g. 4.5.')).toBeVisible()
   await expect(target).toBeFocused()
   await target.fill('7.5')
-  await dialog.getByRole('spinbutton', { name: 'Credits' }).fill('3') // the student's own number stays
+  await dialog.getByRole('spinbutton', { name: 'Credit hours' }).fill('3') // the student's own number stays
   await expect(target).toHaveValue('7.5')
   await dialog.getByRole('button', { name: 'Add course' }).click()
   await expect(toast(page, 'CS101 added.')).toBeVisible()

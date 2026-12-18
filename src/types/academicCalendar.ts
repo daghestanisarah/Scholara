@@ -27,7 +27,7 @@ export type AcademicEventCategory =
  * How exact the dates are:
  * - `day`: one exact day ("15 Dec 2026");
  * - `range`: exact first and last day ("5–9 January");
- * - `week`: a teaching week ("Week 8"), Monday–Sunday;
+ * - `week`: a teaching week ("Week 8"), seven days from the student's week start (D-069);
  * - `month`: only the month is known ("Midterms: November") → start = the 1st, end = the last day.
  * `week` and `month` are **vague**: the real dates are still to be announced.
  */

@@ -1,7 +1,8 @@
 /** Course helpers shared across pages (D-035). */
 import { pluralize } from '@/lib/academics'
 import { searchText } from '@/lib/search'
-import type { Course, CourseColor, ID, StudyProgress } from '@/types'
+import { formatNumber } from '@/lib/numbers'
+import type { Course, CourseColor, CreditSystem, ID, StudyProgress } from '@/types'
 
 export type CourseLookup = Map<ID, Course>
 
@@ -22,11 +23,53 @@ export type CourseInput = Omit<Course, 'id'> & {
   weeklyGoalHours?: number
 }
 
-export const COURSE_LIMITS = { code: 20, title: 200, instructor: 100, description: 2000, minCredits: 0, maxCredits: 12 } as const
+export const COURSE_LIMITS = { code: 20, title: 200, instructor: 100, description: 2000 } as const
+
+// ── Credits (D-069) ──────────────────────────────────────────────────────
+
+export const CREDIT_SYSTEMS: readonly CreditSystem[] = ['credit_hours', 'ects', 'none']
+
+/** Settings → Profile → Credit system. */
+export const CREDIT_SYSTEM_LABEL: Record<CreditSystem, string> = {
+  credit_hours: 'Credit hours',
+  ects: 'ECTS credits',
+  none: 'My university doesn’t use credits',
+}
+
+export function isCreditSystem(value: unknown): value is CreditSystem {
+  return typeof value === 'string' && (CREDIT_SYSTEMS as readonly string[]).includes(value)
+}
+
+/**
+ * Credits are 0 to the system's maximum in half steps. The database accepts the widest range (0–30)
+ * for every system, so switching systems never makes a saved course invalid; the form applies these.
+ * `perCredit`: the suggested weekly self-study hours per credit (D-064: 1.5 h per credit hour;
+ * 1 ECTS ≈ 27.5 h of work in total, about half self-study, over ~15 weeks ≈ 0.75 h a week).
+ */
+export const CREDIT_RULES: Record<CreditSystem, { max: number; perCredit: number; field: string }> = {
+  credit_hours: { max: 12, perCredit: 1.5, field: 'Credit hours' },
+  ects: { max: 30, perCredit: 0.75, field: 'ECTS credits' },
+  none: { max: 30, perCredit: 0, field: 'Credits' },
+}
+
+export const CREDITS = { min: 0, max: 30, step: 0.5 } as const
+
+/** "3 credit hours", "1 credit hour", "6 ECTS", "7.5 ECTS"; null when the student's system has no credits. */
+export function creditsText(credits: number, system: CreditSystem): string | null {
+  if (system === 'none') return null
+  const amount = formatNumber(credits)
+  if (system === 'ects') return `${amount} ECTS`
+  return `${amount} ${credits === 1 ? 'credit hour' : 'credit hours'}`
+}
+
+/** Whether `credits` is a value a course can have: 0–`max` (default: the database's 30), in half steps. */
+export function isCredits(credits: number, max: number = CREDITS.max): boolean {
+  return Number.isFinite(credits) && credits >= CREDITS.min && credits <= max && Number.isInteger(credits / CREDITS.step)
+}
 
 // ── Weekly study target (D-064) ──────────────────────────────────────────
 
-export const WEEKLY_GOAL = { min: 0.5, max: 20, step: 0.5, perCredit: 1.5, withoutCredits: 3 } as const
+export const WEEKLY_GOAL = { min: 0.5, max: 20, step: 0.5, withoutCredits: 3 } as const
 
 /** Is this a target a course can have: 0.5–20 h, in half hours? */
 export function isWeeklyGoal(hours: number): boolean {
@@ -34,12 +77,14 @@ export function isWeeklyGoal(hours: number): boolean {
 }
 
 /**
- * The suggested target: 1.5 h of self-study per credit (a gentler start than the common guideline of
- * about 2 h), in half hours; 3 h for a course without credits.
+ * The suggested target, in half hours: 1.5 h of self-study per credit hour (a gentler start than the
+ * common guideline of about 2 h), 0.75 h per ECTS credit (D-069; 6 ECTS ≈ 3 credit hours → 4.5 h),
+ * and 3 h for a course without credits or when the university doesn't use credits.
  */
-export function suggestedWeeklyGoal(credits: number): number {
-  if (!(credits > 0)) return WEEKLY_GOAL.withoutCredits
-  const hours = Math.round((credits * WEEKLY_GOAL.perCredit) / WEEKLY_GOAL.step) * WEEKLY_GOAL.step
+export function suggestedWeeklyGoal(credits: number, system: CreditSystem = 'credit_hours'): number {
+  const perCredit = CREDIT_RULES[system].perCredit
+  if (!(credits > 0) || perCredit === 0) return WEEKLY_GOAL.withoutCredits
+  const hours = Math.round((credits * perCredit) / WEEKLY_GOAL.step) * WEEKLY_GOAL.step
   return Math.min(WEEKLY_GOAL.max, Math.max(WEEKLY_GOAL.min, hours))
 }
 
@@ -76,8 +121,8 @@ export function courseInputProblem(input: CourseInput): Error | null {
   const title = input.title.trim()
   if (!code || code.length > COURSE_LIMITS.code) return new Error(`A course code has 1–${COURSE_LIMITS.code} characters`)
   if (!title || title.length > COURSE_LIMITS.title) return new Error(`A course title has 1–${COURSE_LIMITS.title} characters`)
-  if (!Number.isInteger(input.credits) || input.credits < COURSE_LIMITS.minCredits || input.credits > COURSE_LIMITS.maxCredits) {
-    return new Error(`Credits are a whole number from ${COURSE_LIMITS.minCredits} to ${COURSE_LIMITS.maxCredits}`)
+  if (!isCredits(input.credits)) {
+    return new Error(`Credits are ${CREDITS.min} to ${CREDITS.max}, in half steps`)
   }
   if (input.weeklyGoalHours !== undefined && !isWeeklyGoal(input.weeklyGoalHours)) {
     return new Error(`A weekly study target is ${WEEKLY_GOAL.min} to ${WEEKLY_GOAL.max} hours, in half hours`)

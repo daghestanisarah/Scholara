@@ -7,8 +7,10 @@ import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
 import { cn } from '@/lib/cn'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
-import { COURSE_COLORS, COURSE_LIMITS, WEEKLY_GOAL, type CourseInput } from '@/lib/courses'
-import { WEEKDAY_LABEL, WEEKDAYS } from '@/lib/studyTimes'
+import { useCurrentStudent } from '@/hooks/useCurrentStudent'
+import { COURSE_COLORS, COURSE_LIMITS, CREDIT_RULES, CREDITS, WEEKLY_GOAL, type CourseInput } from '@/lib/courses'
+import { WEEKDAY_LABEL } from '@/lib/studyTimes'
+import { orderedWeekdays } from '@/lib/weekStart'
 import { CLASS_TYPE_LABEL } from '@/lib/timetable'
 import type { ClassMeetingType, Course, Weekday } from '@/types'
 import {
@@ -50,14 +52,18 @@ interface CourseFormModalProps {
 export function CourseFormModal({ open, onClose, courses, course, weeklyGoalHours, focusWeeklyGoal = false, onSubmit }: CourseFormModalProps) {
   const formId = useId()
   const formRef = useRef<HTMLFormElement>(null)
-  const [values, setValues] = useState<CourseFormValues>(() => (course ? courseToValues(course, weeklyGoalHours) : emptyCourseValues(courses)))
+  // Labels, limits and the suggested target follow the student's credit system (D-069)
+  const creditSystem = useCurrentStudent()?.creditSystem ?? 'credit_hours'
+  const [values, setValues] = useState<CourseFormValues>(() =>
+    course ? courseToValues(course, weeklyGoalHours, creditSystem) : emptyCourseValues(courses, creditSystem),
+  )
   const [showErrors, setShowErrors] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [focusRequest, setFocusRequest] = useState(0)
 
   const otherCodes = courses.filter((other) => other.id !== course?.id).map((other) => other.code)
-  const errors = showErrors ? validateCourse(values, otherCodes) : { fields: {}, meetings: {} }
+  const errors = showErrors ? validateCourse(values, otherCodes, creditSystem) : { fields: {}, meetings: {} }
 
   useEffect(() => {
     if (focusRequest > 0) formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
@@ -84,7 +90,7 @@ export function CourseFormModal({ open, onClose, courses, course, weeklyGoalHour
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setShowErrors(true)
-    if (hasCourseErrors(validateCourse(values, otherCodes))) {
+    if (hasCourseErrors(validateCourse(values, otherCodes, creditSystem))) {
       setFocusRequest((count) => count + 1)
       return
     }
@@ -133,19 +139,21 @@ export function CourseFormModal({ open, onClose, courses, course, weeklyGoalHour
           {text('code', 'Course code', { maxLength: COURSE_LIMITS.code, placeholder: 'e.g. CS301', autoFocus: !focusWeeklyGoal })}
           {text('title', 'Title', { maxLength: COURSE_LIMITS.title, placeholder: 'e.g. Data Structures and Algorithms' })}
         </div>
-        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,10rem)]">
+        <div className={cn('grid gap-4', creditSystem !== 'none' && 'sm:grid-cols-[minmax(0,1fr)_minmax(0,10rem)]')}>
           {text('instructor', 'Instructor (optional)', { maxLength: COURSE_LIMITS.instructor })}
-          <Input
-            label="Credits"
-            type="number"
-            inputMode="numeric"
-            min={COURSE_LIMITS.minCredits}
-            max={COURSE_LIMITS.maxCredits}
-            step={1}
-            value={values.credits}
-            onChange={(event) => setValues((current) => withCredits(current, event.target.value))}
-            error={errors.fields.credits}
-          />
+          {creditSystem !== 'none' && (
+            <Input
+              label={CREDIT_RULES[creditSystem].field}
+              type="number"
+              inputMode="decimal"
+              min={CREDITS.min}
+              max={CREDIT_RULES[creditSystem].max}
+              step={CREDITS.step}
+              value={values.credits}
+              onChange={(event) => setValues((current) => withCredits(current, event.target.value, creditSystem))}
+              error={errors.fields.credits}
+            />
+          )}
         </div>
         <Input
           label="Weekly study target (hours)"
@@ -157,7 +165,7 @@ export function CourseFormModal({ open, onClose, courses, course, weeklyGoalHour
           value={values.weeklyGoalHours}
           onChange={(event) => setValues((current) => ({ ...current, weeklyGoalHours: event.target.value, goalFollowsCredits: false }))}
           error={errors.fields.weeklyGoalHours}
-          hint={weeklyGoalHint(values.credits)}
+          hint={weeklyGoalHint(values.credits, creditSystem)}
           data-autofocus={focusWeeklyGoal || undefined}
           className="sm:max-w-xs"
         />
@@ -256,7 +264,7 @@ function MeetingRow({ meeting, number, error, onChange, onRemove }: MeetingRowPr
           value={meeting.day}
           onChange={(event) => onChange({ day: event.target.value as Weekday })}
         >
-          {WEEKDAYS.map((day) => (
+          {orderedWeekdays().map((day) => (
             <option key={day} value={day}>
               {WEEKDAY_LABEL[day].long}
             </option>

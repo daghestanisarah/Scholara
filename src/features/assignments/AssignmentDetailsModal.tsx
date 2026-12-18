@@ -35,7 +35,7 @@ interface AssignmentDetailsModalProps {
   onStatusChange: (ref: TaskRef, status: StudentTaskStatus) => void
   onEdit: () => void
   onDelete: () => void
-  /** Monday of teaching week 1, for an exam's "Covers" row (D-044). */
+  /** First day of teaching week 1, for an exam's "Covers" row (D-044). */
   weekOne: Date | null
   onCoverageChange: (examId: ID, coverage: ExamCoverage | null) => Promise<void>
 }

@@ -9,7 +9,8 @@ import { Switch } from '@/components/ui/Switch'
 import { Textarea } from '@/components/ui/Textarea'
 import { ToggleChip } from '@/components/ui/ToggleChip'
 import { defaultUntil, expandSeries, maxUntil, seriesConflictLines, seriesConflicts, seriesSummaryText, seriesText } from '@/lib/sessionSeries'
-import { WEEKDAY_LABEL, WEEKDAYS } from '@/lib/studyTimes'
+import { WEEKDAY_LABEL } from '@/lib/studyTimes'
+import { orderedWeekdays } from '@/lib/weekStart'
 import type { ClassSpan } from '@/lib/timetable'
 import type { NewStudySessionInput } from '@/services/studySessionService'
 import type { AcademicEvent, Course, RepeatRule, StudySession, Weekday } from '@/types'
@@ -329,7 +330,7 @@ export function SessionFormModal({
               <fieldset aria-describedby={errors.weekdays ? `${weekdaysId}-error` : undefined}>
                 <legend className="mb-1.5 text-sm font-medium text-ink">Repeat on</legend>
                 <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
-                  {WEEKDAYS.map((day, index) => (
+                  {orderedWeekdays().map((day, index) => (
                     <ToggleChip
                       key={day}
                       id={index === 0 ? weekdaysId : undefined}

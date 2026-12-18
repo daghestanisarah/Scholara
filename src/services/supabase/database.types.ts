@@ -263,28 +263,28 @@ isOneToOne: false
                   ]
                 },"preferences": {
                   Row: {
-                    "checklist_hidden": boolean,"daily_study_hours": number,"email_reminders": boolean,"max_session_minutes": number,"notification_types": NonNullable<Json>,"plan_accepted": boolean,"preferences_checked": boolean,"preferred_study_times": (string)[],"reminder_lead_days": NonNullable<Json>,"study_days": (unknown)[],"user_id": string
+                    "checklist_hidden": boolean,"daily_study_hours": number,"email_reminders": boolean,"max_session_minutes": number,"notification_types": NonNullable<Json>,"plan_accepted": boolean,"preferences_checked": boolean,"preferred_study_times": (string)[],"reminder_lead_days": NonNullable<Json>,"study_days": (unknown)[],"user_id": string,"week_start": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "checklist_hidden"?: boolean,"daily_study_hours"?: number,"email_reminders"?: boolean,"max_session_minutes"?: number,"notification_types"?: NonNullable<Json>,"plan_accepted"?: boolean,"preferences_checked"?: boolean,"preferred_study_times"?: (string)[],"reminder_lead_days"?: NonNullable<Json>,"study_days"?: (unknown)[],"user_id"?: string
+                    "checklist_hidden"?: boolean,"daily_study_hours"?: number,"email_reminders"?: boolean,"max_session_minutes"?: number,"notification_types"?: NonNullable<Json>,"plan_accepted"?: boolean,"preferences_checked"?: boolean,"preferred_study_times"?: (string)[],"reminder_lead_days"?: NonNullable<Json>,"study_days"?: (unknown)[],"user_id"?: string,"week_start"?: string
                   }
                   Update: {
-                    "checklist_hidden"?: boolean,"daily_study_hours"?: number,"email_reminders"?: boolean,"max_session_minutes"?: number,"notification_types"?: NonNullable<Json>,"plan_accepted"?: boolean,"preferences_checked"?: boolean,"preferred_study_times"?: (string)[],"reminder_lead_days"?: NonNullable<Json>,"study_days"?: (unknown)[],"user_id"?: string
+                    "checklist_hidden"?: boolean,"daily_study_hours"?: number,"email_reminders"?: boolean,"max_session_minutes"?: number,"notification_types"?: NonNullable<Json>,"plan_accepted"?: boolean,"preferences_checked"?: boolean,"preferred_study_times"?: (string)[],"reminder_lead_days"?: NonNullable<Json>,"study_days"?: (unknown)[],"user_id"?: string,"week_start"?: string
                   }
                   Relationships: [
                     
                   ]
                 },"profiles": {
                   Row: {
-                    "academic_year": string | null,"avatar_url": string | null,"created_at": string,"email": string,"faculty": string,"first_name": string,"last_name": string,"major": string,"preferred_name": string | null,"semester": string,"student_number": string,"teaching_week_one": string,"time_zone": string,"university": string,"user_id": string
+                    "academic_year": string | null,"avatar_url": string | null,"created_at": string,"credit_system": string,"email": string,"faculty": string,"first_name": string,"last_name": string,"major": string,"preferred_name": string | null,"semester": string,"student_number": string,"teaching_week_one": string,"time_zone": string,"university": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "academic_year"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"email"?: string,"faculty"?: string,"first_name"?: string,"last_name"?: string,"major"?: string,"preferred_name"?: string | null,"semester"?: string,"student_number"?: string,"teaching_week_one"?: string,"time_zone"?: string,"university"?: string,"user_id"?: string
+                    "academic_year"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"credit_system"?: string,"email"?: string,"faculty"?: string,"first_name"?: string,"last_name"?: string,"major"?: string,"preferred_name"?: string | null,"semester"?: string,"student_number"?: string,"teaching_week_one"?: string,"time_zone"?: string,"university"?: string,"user_id"?: string
                   }
                   Update: {
-                    "academic_year"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"email"?: string,"faculty"?: string,"first_name"?: string,"last_name"?: string,"major"?: string,"preferred_name"?: string | null,"semester"?: string,"student_number"?: string,"teaching_week_one"?: string,"time_zone"?: string,"university"?: string,"user_id"?: string
+                    "academic_year"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"credit_system"?: string,"email"?: string,"faculty"?: string,"first_name"?: string,"last_name"?: string,"major"?: string,"preferred_name"?: string | null,"semester"?: string,"student_number"?: string,"teaching_week_one"?: string,"time_zone"?: string,"university"?: string,"user_id"?: string
                   }
                   Relationships: [
                     

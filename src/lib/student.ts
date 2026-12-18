@@ -1,6 +1,8 @@
 /** Display helpers and save checks for the student's profile. */
 import type { AcademicYear, Student, StudyPreferences } from '@/types'
+import { isCreditSystem } from './courses'
 import { isKnownTimeZone } from './timeZone'
+import { isWeekStart } from './weekStart'
 
 /** The name to greet the student with: the preferred name when set, otherwise the first name. */
 export function displayFirstName(student: Pick<Student, 'firstName' | 'preferredName'>): string {
@@ -24,7 +26,13 @@ export function studyPreferencesProblem(preferences: StudyPreferences): Error | 
   if (preferences.preferredStudyTimes.length === 0 || preferences.studyDays.length === 0) {
     return new Error('Choose at least one study time and one study day')
   }
+  if (!isWeekStart(preferences.weekStart)) return new Error('A week starts on Saturday, Sunday or Monday')
   return null
+}
+
+/** Why a credit system can't be saved, or null (D-069). */
+export function creditSystemProblem(system: string): Error | null {
+  return isCreditSystem(system) ? null : new Error('Choose credit hours, ECTS credits or no credits')
 }
 
 export const TIME_ZONE_PROBLEM = 'Choose a time zone from the list.'

@@ -115,7 +115,7 @@ describe('study session form', () => {
 describe('Settings forms', () => {
   const profile: ProfileValues = {
     firstName: 'Lina', lastName: 'Haddad', preferredName: '', email: 'lina@uni.edu', studentNumber: '', university: 'Uni',
-    faculty: '', major: 'CS', academicYear: '3', semester: '', timeZone: 'Asia/Amman',
+    faculty: '', major: 'CS', academicYear: '3', semester: '', timeZone: 'Asia/Amman', creditSystem: 'credit_hours',
   }
   it('validates the profile', () => {
     expect(validateProfile(profile)).toEqual({})
@@ -147,11 +147,11 @@ describe('Settings forms', () => {
   })
 
   const preferences: PreferencesValues = {
-    dailyStudyHours: '2.5', preferredStudyTimes: ['evening', 'morning'], maxSessionMinutes: '60', studyDays: ['friday', 'monday'],
+    dailyStudyHours: '2.5', preferredStudyTimes: ['evening', 'morning'], maxSessionMinutes: '60', studyDays: ['friday', 'monday'], weekStart: 'monday',
   }
   it('validates study preferences', () => {
     expect(validatePreferences(preferences)).toEqual({})
-    expect(validatePreferences({ dailyStudyHours: '', preferredStudyTimes: [], maxSessionMinutes: '50', studyDays: [] })).toEqual({
+    expect(validatePreferences({ dailyStudyHours: '', preferredStudyTimes: [], maxSessionMinutes: '50', studyDays: [], weekStart: 'monday' })).toEqual({
       dailyStudyHours: 'Enter how many hours you want to study per day.',
       preferredStudyTimes: 'Choose at least one time of day.',
       maxSessionMinutes: 'Choose a session length.',
@@ -173,7 +173,7 @@ describe('Settings forms', () => {
   })
   it('keeps lists in display order and compares "3" with "3.0"', () => {
     expect(toPreferences(preferences)).toEqual({
-      dailyStudyHours: 2.5, preferredStudyTimes: ['morning', 'evening'], maxSessionMinutes: 60, studyDays: ['monday', 'friday'],
+      dailyStudyHours: 2.5, preferredStudyTimes: ['morning', 'evening'], maxSessionMinutes: 60, studyDays: ['monday', 'friday'], weekStart: 'monday',
     })
     expect(samePreferences({ ...preferences, dailyStudyHours: '3' }, { ...preferences, dailyStudyHours: '3.0' })).toBe(true)
     expect(samePreferences(preferences, { ...preferences, studyDays: ['monday', 'friday'] })).toBe(true)

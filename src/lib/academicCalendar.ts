@@ -161,7 +161,8 @@ export function monthBounds(year: number, monthIndex: number): { start: DateOnly
 // ── Teaching weeks ────────────────────────────────────────────────────
 
 /**
- * Monday of teaching week 1: from the calendar's "classes start" (else "semester starts") date,
+ * The first day (the student's week start, D-069) of teaching week 1: the week that contains the
+ * calendar's "classes start" (else "semester starts") date,
  * otherwise from the student's current week number.
  */
 export function teachingWeekOne(
@@ -175,15 +176,18 @@ export function teachingWeekOne(
   return null
 }
 
-/** Monday–Sunday of teaching week `week` (1-based). */
+/**
+ * The seven days of teaching week `week` (1-based), from the student's week start. `weekOne` may be
+ * any day of week 1 (a stored `teaching_week_one` is a Monday), so it is moved to its week's start.
+ */
 export function teachingWeekBounds(week: number, weekOne: Date): { start: DateOnlyString; end: DateOnlyString } {
-  const monday = addDays(weekOne, (week - 1) * 7)
-  return { start: toDateOnly(monday), end: toDateOnly(addDays(monday, 6)) }
+  const first = addDays(startOfWeek(weekOne), (week - 1) * 7)
+  return { start: toDateOnly(first), end: toDateOnly(addDays(first, 6)) }
 }
 
-/** Teaching week number of `date` (1-based; 0 or less = before week 1). */
+/** Teaching week number of `date` (1-based; 0 or less = before week 1). `weekOne`: any day of week 1. */
 export function teachingWeekNumber(date: Date, weekOne: Date): number {
-  return Math.floor(calendarDaysBetween(weekOne, startOfWeek(date)) / 7) + 1
+  return Math.floor(calendarDaysBetween(startOfWeek(weekOne), startOfWeek(date)) / 7) + 1
 }
 
 // ── Display text ──────────────────────────────────────────────────────
@@ -331,7 +335,7 @@ export interface EventBand<T> {
 }
 
 /**
- * Places the events that touch `days` (one week row, Monday first) as bands in as few lanes as
+ * Places the events that touch `days` (one week row, from the student's week start) as bands in as few lanes as
  * possible: earlier and longer events get the upper lanes.
  */
 export function layoutBands<T extends Pick<AcademicEvent, 'start' | 'end' | 'title'>>(events: T[], days: Date[]): EventBand<T>[] {
@@ -353,13 +357,13 @@ export function layoutBands<T extends Pick<AcademicEvent, 'start' | 'end' | 'tit
   return bands
 }
 
-/** The weeks (Monday-first rows of 7 days) a month view shows for `year`/`monthIndex`. */
+/** The weeks (rows of 7 days from the student's week start, D-069) a month view shows for `year`/`monthIndex`. */
 export function monthWeeks(year: number, monthIndex: number): Date[][] {
   const first = startOfWeek(dateAt(year, monthIndex, 1))
   const lastDay = dateAt(year, monthIndex + 1, 0)
   const weeks: Date[][] = []
-  for (let monday = first; monday <= lastDay; monday = addDays(monday, 7)) {
-    weeks.push(Array.from({ length: 7 }, (_, index) => addDays(monday, index)))
+  for (let weekStart = first; weekStart <= lastDay; weekStart = addDays(weekStart, 7)) {
+    weeks.push(Array.from({ length: 7 }, (_, index) => addDays(weekStart, index)))
   }
   return weeks
 }

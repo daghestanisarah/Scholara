@@ -1,7 +1,8 @@
 import { mockStudent } from '@/data/mock/student'
-import { avatarProblem, studyPreferencesProblem, timeZoneProblem } from '@/lib/student'
+import { avatarProblem, creditSystemProblem, studyPreferencesProblem, timeZoneProblem } from '@/lib/student'
 import { browserTimeZones, setTimeZone } from '@/lib/timeZone'
-import type { AcademicYear, SemesterSetup, Student, StudyPreferences } from '@/types'
+import { setWeekStart } from '@/lib/weekStart'
+import type { AcademicYear, CreditSystem, SemesterSetup, Student, StudyPreferences } from '@/types'
 import { IS_SUPABASE } from './dataSource'
 import { mockResponse } from './mockApi'
 import { supabaseStudentService } from './supabase/studentService'
@@ -22,11 +23,13 @@ export interface StudentProfilePatch {
   semester: string
   /** IANA time zone (D-068), one of `getTimeZoneChoices()`. */
   timeZone: string
+  /** D-069; switching never converts the credits already entered. */
+  creditSystem: CreditSystem
 }
 
 /** The student functions; each data source implements all of them (D-053). */
 export interface StudentService {
-  /** The signed-in student. Also makes their time zone the one every date uses (D-068). */
+  /** The signed-in student. Also makes their time zone (D-068) and week start (D-069) the ones every date uses. */
   getCurrentStudent(): Promise<Student>
   /** The time zones a student can choose: those both the browser and the data source know (D-068). */
   getTimeZoneChoices(): Promise<string[]>
@@ -52,6 +55,7 @@ export interface StudentService {
 const mockStudentService: StudentService = {
   getCurrentStudent() {
     setTimeZone(mockStudent.timeZone)
+    setWeekStart(mockStudent.preferences.weekStart)
     return mockResponse(mockStudent)
   },
 
@@ -67,9 +71,10 @@ const mockStudentService: StudentService = {
   },
 
   updateStudentProfile(patch) {
-    const problem = timeZoneProblem(patch.timeZone.trim())
+    const problem = timeZoneProblem(patch.timeZone.trim()) ?? creditSystemProblem(patch.creditSystem)
     if (problem) return Promise.reject(problem)
-    const { preferredName, academicYear, ...text } = patch
+    const { preferredName, academicYear, creditSystem, ...text } = patch
+    mockStudent.creditSystem = creditSystem
     for (const [key, value] of Object.entries(text) as [keyof typeof text, string][]) mockStudent[key] = value.trim()
     if (academicYear === undefined) delete mockStudent.academicYear
     else mockStudent.academicYear = academicYear

@@ -6,6 +6,7 @@
  */
 import type { ISODateString } from '@/types'
 import { getTimeZone, wallTime, zonedTime, type WallTime } from './timeZone'
+import { weekStartDay } from './weekStart'
 
 const DAY_MS = 86_400_000
 
@@ -31,10 +32,13 @@ export function startOfDay(value: ISODateString | Date): Date {
   return dateAt(year, monthIndex, day)
 }
 
-/** Monday 00:00 of the week containing `value`. */
+/**
+ * 00:00 on the first day (the student's week start: Saturday, Sunday or Monday, D-069) of the week
+ * containing `value`, in the student's zone.
+ */
 export function startOfWeek(value: ISODateString | Date): Date {
   const { year, monthIndex, day, weekday } = dayParts(value)
-  return dateAt(year, monthIndex, day - ((weekday + 6) % 7))
+  return dateAt(year, monthIndex, day - ((weekday - weekStartDay() + 7) % 7))
 }
 
 /** A new date `days` calendar days after `value` (negative = before), same time of day on the clock. */

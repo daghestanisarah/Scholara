@@ -34,7 +34,7 @@ export function studyTimeHours(time: StudyTimeOfDay): string {
   return `${range.start}–${range.end === '24:00' ? '00:00' : range.end}`
 }
 
-/** Monday first, like the planner. */
+/** The stored order, Monday first. Shown in the student's own order with `orderedWeekdays` (D-069). */
 export const WEEKDAYS: Weekday[] = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
 
 export const WEEKDAY_LABEL: Record<Weekday, { short: string; long: string }> = {

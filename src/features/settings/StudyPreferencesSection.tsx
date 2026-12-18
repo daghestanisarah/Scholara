@@ -3,8 +3,9 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { formatDuration } from '@/lib/dates'
-import { STUDY_TIME_RANGES, STUDY_TIMES, studyTimeHours, WEEKDAY_LABEL, WEEKDAYS } from '@/lib/studyTimes'
-import type { StudyPreferences } from '@/types'
+import { STUDY_TIME_RANGES, STUDY_TIMES, studyTimeHours, WEEKDAY_LABEL } from '@/lib/studyTimes'
+import { orderedWeekdays, WEEK_START_LABEL, WEEK_STARTS } from '@/lib/weekStart'
+import type { StudyPreferences, WeekStart } from '@/types'
 import {
   courseHoursNote,
   DAILY_HOURS_MAX,
@@ -153,7 +154,7 @@ export function StudyPreferencesSection({ preferences, courseHours, onSave, onDi
         <fieldset aria-describedby={errors.studyDays ? 'study-days-error' : undefined}>
           <legend className="mb-1.5 text-sm font-medium text-ink">Study days</legend>
           <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
-            {WEEKDAYS.map((day, index) => (
+            {orderedWeekdays(values.weekStart).map((day, index) => (
               <ToggleChip
                 key={day}
                 id={index === 0 ? 'study-studyDays' : undefined}
@@ -173,6 +174,22 @@ export function StudyPreferencesSection({ preferences, courseHours, onSave, onDi
             <p className="mt-1.5 text-xs text-ink-muted">Choose one or more.</p>
           )}
         </fieldset>
+
+        <Select
+          id="study-weekStart"
+          label="Week starts on"
+          value={values.weekStart}
+          onChange={(event) => setValues((current) => ({ ...current, weekStart: event.target.value as WeekStart }))}
+          error={errors.weekStart}
+          hint="This week, weekly targets and teaching weeks start on this day."
+          className="sm:max-w-xs"
+        >
+          {WEEK_STARTS.map((start) => (
+            <option key={start} value={start}>
+              {WEEK_START_LABEL[start]}
+            </option>
+          ))}
+        </Select>
 
         {hoursNote && <p className="text-sm text-ink-muted tabular-nums">{hoursNote}</p>}
       </form>

@@ -1,7 +1,7 @@
 import type { ID, ISODateString } from './common'
 
 export interface WeeklyStudyHours {
-  /** Monday of that week. */
+  /** First day of that week (Monday for the history saved so far; not rewritten when the week start changes, D-069). */
   weekStart: ISODateString
   hours: number
 }

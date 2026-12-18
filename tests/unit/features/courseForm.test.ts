@@ -44,8 +44,10 @@ describe('the weekly study target (D-064)', () => {
   })
 
   it('the hint says how the suggestion is chosen', () => {
-    expect(weeklyGoalHint('3')).toBe('Suggested: 1.5 h per credit. Change it to suit you.')
-    expect(weeklyGoalHint('')).toBe('Suggested: 1.5 h per credit. Change it to suit you.')
+    expect(weeklyGoalHint('3')).toBe('Suggested: 1.5 h per credit hour. Change it to suit you.')
+    expect(weeklyGoalHint('')).toBe('Suggested: 1.5 h per credit hour. Change it to suit you.')
+    expect(weeklyGoalHint('6', 'ects')).toBe('Suggested: 0.75 h per ECTS credit. Change it to suit you.')
+    expect(weeklyGoalHint('3', 'none')).toBe('Suggested: 3 h per course. Change it to suit you.')
     expect(weeklyGoalHint('0')).toBe('Suggested: 3 h for a course without credits. Change it to suit you.')
   })
 
@@ -74,12 +76,24 @@ describe('validateCourse', () => {
     expect(validateCourse(valid({ code: 'CS302' }), ['CS301']).fields.code).toBeUndefined()
   })
 
-  it.each([[''], ['-1'], ['13'], ['2.5'], ['three']])('refuses %j credits', (credits) => {
-    expect(validateCourse(valid({ credits }), []).fields.credits).toBe('Enter a whole number from 0 to 12.')
+  it.each([[''], ['-1'], ['13'], ['2.25'], ['three']])('refuses %j credit hours', (credits) => {
+    expect(validateCourse(valid({ credits }), []).fields.credits).toBe('Enter 0 to 12, in half steps, e.g. 3.')
   })
 
-  it.each([['0'], ['12']])('accepts %j credits', (credits) => {
+  it.each([['0'], ['2.5'], ['12']])('accepts %j credit hours', (credits) => {
     expect(validateCourse(valid({ credits }), []).fields.credits).toBeUndefined()
+  })
+
+  it('ECTS credits go up to 30; with no credit system the hidden value is kept as it is (D-069)', () => {
+    expect(validateCourse(valid({ credits: '30' }), [], 'ects').fields.credits).toBeUndefined()
+    expect(validateCourse(valid({ credits: '31' }), [], 'ects').fields.credits).toBe('Enter 0 to 30, in half steps, e.g. 6.')
+    expect(validateCourse(valid({ credits: '13' }), [], 'none').fields.credits).toBeUndefined()
+  })
+
+  it('a new course starts with a typical value for the system, and its suggested target', () => {
+    expect(emptyCourseValues([], 'ects')).toMatchObject({ credits: '6', weeklyGoalHours: '4.5' })
+    expect(emptyCourseValues([], 'none')).toMatchObject({ credits: '0', weeklyGoalHours: '3' })
+    expect(withCredits(emptyCourseValues([], 'ects'), '10', 'ects')).toMatchObject({ weeklyGoalHours: '7.5' })
   })
 
   it('limits the lengths', () => {

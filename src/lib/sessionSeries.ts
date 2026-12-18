@@ -13,6 +13,7 @@ import type { AcademicEvent, Course, ID, RepeatRule, SessionDraft, StudySession,
 import { classesWindow, dayMonth, parseDateOnly, toDateOnly } from './academicCalendar'
 import { addDays, atMinutes, formatShortDate, minutesOfDay, startOfDay, startOfWeek, weekdayIndex } from './dates'
 import { WEEKDAY_LABEL, WEEKDAYS } from './studyTimes'
+import { orderedWeekdays } from './weekStart'
 import { classesOnDay, noClassesEvent } from './timetable'
 
 type CalendarEvents = Pick<AcademicEvent, 'category' | 'start' | 'end' | 'title'>[]
@@ -30,9 +31,9 @@ export function weekdayOf(date: Date): Weekday {
   return WEEKDAYS[(weekdayIndex(date) + 6) % 7]
 }
 
-/** The weekdays in planner order (Monday first). */
+/** The weekdays in the student's week order (D-069), like the planner's columns. */
 export function sortWeekdays(days: Weekday[]): Weekday[] {
-  return WEEKDAYS.filter((day) => days.includes(day))
+  return orderedWeekdays().filter((day) => days.includes(day))
 }
 
 // ── Defaults ──────────────────────────────────────────────────────────
