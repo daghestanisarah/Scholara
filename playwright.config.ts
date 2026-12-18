@@ -33,6 +33,16 @@ export default defineConfig({
     locale: 'en-GB',
     trace: 'retain-on-failure',
   },
+  /**
+   * Chromium runs everything. WebKit (Safari's engine) runs the time zone spec, in CI only:
+   * Playwright's WebKit builds don't support macOS 13 either, so it can't run on the Mac.
+   */
+  projects: [
+    { name: 'chromium' },
+    ...(process.env.CI
+      ? [{ name: 'webkit', testMatch: /time-zones\.spec\.ts$/, use: { browserName: 'webkit' as const, channel: undefined } }]
+      : []),
+  ],
   // The production build, served by `vite preview`, started (and stopped) by Playwright
   webServer: {
     command: `npm run build && npx vite preview --host 127.0.0.1 --port ${PORT} --strictPort`,

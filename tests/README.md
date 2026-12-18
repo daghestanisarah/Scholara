@@ -41,7 +41,7 @@ e2e-supabase/         # Playwright against a supabase build and the local stack 
 
 Useful options: `npx playwright test tests/e2e/planner.spec.ts`, `-g "Undo"` (by name), `--headed`, `--debug`. A failed test keeps a trace: `npx playwright show-trace test-results/<test>/trace.zip`.
 
-**Browser:** Chromium only. Locally the tests use the installed **Google Chrome** (`channel: 'chrome'`), because Playwright's own Chromium doesn't support macOS 13; in CI they use Playwright's Chromium (`npx playwright install chromium`). Set `PW_CHANNEL=chromium` (or another channel) to override.
+**Browser:** Chromium for everything; in CI also **WebKit** (Safari's engine) for `time-zones.spec.ts` (the Playwright project `webkit`, defined only when `CI` is set, because Playwright's WebKit doesn't support macOS 13 either). Locally the tests use the installed **Google Chrome** (`channel: 'chrome'`), because Playwright's own Chromium doesn't support macOS 13; in CI they use Playwright's Chromium (`npx playwright install chromium`). Set `PW_CHANNEL=chromium` (or another channel) to override.
 
 **Workers:** half the CPU cores locally (2 on a 4-thread laptop was faster than 4), 2 in CI. On a slow machine, keep it awake during long runs (`caffeinate -i npm test` on macOS): a sleeping Mac makes tests time out.
 
@@ -101,4 +101,4 @@ The frozen-date rule applies: times are built from `NOW` (`tests/now.ts`), and s
 
 ## CI
 
-`.github/workflows/test.yml` runs on every push to `main`: `npm ci`, Playwright's Chromium, `npm run lint`, `npm run test:unit` and `npm run test:smoke`. The HTML report is uploaded as an artifact when something fails. A second job (`database`) starts the local Supabase stack on the runner (no secrets), checks that `database.types.ts` matches the migrations and runs `npm run test:integration` and `npm run test:e2e:supabase`.
+`.github/workflows/test.yml` runs on every push to `main`, in parallel jobs: `test` (`npm run lint`, `npm run test:unit`); `e2e`, the **full demo-mode suite** in Chromium split over 3 machines (`--project=chromium --shard=N/3`), merged by `e2e-report` into one HTML report (`playwright-report`, uploaded on every run); `webkit`, `time-zones.spec.ts` in WebKit (`playwright-report-webkit`). Each job installs only the browser it needs. `npm run test:smoke` is still there for a quick local check. A second job (`database`) starts the local Supabase stack on the runner (no secrets), checks that `database.types.ts` matches the migrations and runs `npm run test:integration` and `npm run test:e2e:supabase`.

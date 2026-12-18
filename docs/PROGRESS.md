@@ -54,6 +54,10 @@ Then a beta with 20–50 students, then Launch (domain, real email, Arabic right
 
 ## Done
 
+### 2026-12-18: CI runs the full demo-mode e2e suite, and the time zone spec in WebKit
+
+- `.github/workflows/test.yml`: the full Chromium suite on every push (3 shards, one merged HTML report), plus `time-zones.spec.ts` in WebKit (Safari's engine). Replaces the smoke-only step. Locally nothing changes (Chromium only).
+
 ### 2026-12-18: Backend step 3a: time zones and Intl formats (D-068)
 
 - **Every student has a time zone** (`profiles.time_zone`, checked by the database; set at sign-up from the browser; demo student: Asia/Amman). Today, this week, overdue, due tomorrow, teaching weeks, weekly targets, pace labels and Plan for me use it, not the device's zone. New accounts count teaching weeks from the Monday of their own sign-up week (was Amman's).
