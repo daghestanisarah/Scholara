@@ -2,7 +2,7 @@
  * Calendar maths for the Study Planner: time ranges, snapping, positions,
  * overlaps and side-by-side lanes. Pure functions only (no React).
  */
-import { addDays, startOfDay, toDate } from '@/lib/dates'
+import { addDays, formatClock, formatDateRange, startOfDay, toDate } from '@/lib/dates'
 import type { ID, ISODateString, StudySession } from '@/types'
 
 export const MINUTES_PER_DAY = 24 * 60
@@ -59,22 +59,14 @@ export function dayIndexInWeek(value: ISODateString | Date, weekStart: Date): nu
   return index >= 0 && index < 7 ? index : -1
 }
 
-/** "30 Nov – 6 Dec 2026" (or "28 Dec 2026 – 3 Jan 2027" across years) */
+/** "30 Nov – 6 Dec 2026" (or "28 Dec 2026 – 3 Jan 2027" across years), in the locale's range format */
 export function formatWeekRange(weekStart: Date): string {
-  const end = addDays(weekStart, 6)
-  const sameYear = weekStart.getFullYear() === end.getFullYear()
-  const first = weekStart.toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    ...(sameYear ? {} : { year: 'numeric' }),
-  })
-  const last = end.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
-  return `${first} – ${last}`
+  return formatDateRange(weekStart, addDays(weekStart, 6), { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
-/** "07:00" for an hour of the day (24 → "24:00"). */
+/** "07:00" (or "07 AM") for an hour of the day, in the locale's style (24 → "24:00"). */
 export function formatHour(hour: number): string {
-  return `${String(hour).padStart(2, '0')}:00`
+  return formatClock(hour * 60)
 }
 
 // ── Positions ─────────────────────────────────────────────────────────

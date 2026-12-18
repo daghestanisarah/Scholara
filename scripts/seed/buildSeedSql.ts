@@ -89,6 +89,7 @@ export function seedTables(snapshot: MockSnapshot): SeedTable[] {
           major: student.major,
           academic_year: String(student.academicYear),
           semester: student.semester,
+          time_zone: student.timeZone,
           // The mock's week number becomes the Monday of teaching week 1
           teaching_week_one: { sql: `pg_temp.monday() - ${(student.currentWeek - 1) * 7}` },
           avatar_url: student.avatarUrl ?? null,

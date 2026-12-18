@@ -14,7 +14,7 @@ Update this file after completing each major task. Newest entries at the top of 
 
 1. Accounts and database: **done** (D-053 to D-064)
 2. Reliability basics: **done** (D-065)
-3. Files, time zones and global basics (credit system, week start, "Set up your semester" form)
+3. Files, time zones and global basics, in four parts: **3a time zones and Intl formats: done** (D-068); 3b week start and credit system; 3c "Enter your semester dates" form; 3d files in Supabase Storage
 4. Real AI
 5. Reminders
 6. Privacy and account tools
@@ -22,7 +22,8 @@ Update this file after completing each major task. Newest entries at the top of 
 
 Then a beta with 20–50 students, then Launch (domain, real email, Arabic right-to-left). Later: study profiles per major, a personal development journey, a moderated question-and-answer community.
 
-- [ ] **Step 3: files in Supabase Storage, time zones and global basics.** Uploads and the profile photo go to Storage (until then a material whose file isn't in this tab says "File not stored yet. Upload again to open it.", and uploading again adds a new material). Per-student time zones (the seed and `teaching_week_one` use Asia/Amman for now)
+- [ ] **Step 3b–3d:** week start and credit system (3b), the "Enter your semester dates" form (3c), files in Supabase Storage (3d: uploads and the profile photo; until then a material whose file isn't in this tab says "File not stored yet. Upload again to open it.", and uploading again adds a new material)
+- [ ] **Apply `20261218100000_time_zone.sql` to the hosted project** once it exists or if it runs an older version: `npx supabase db push --remote --dry-run`, then `npx supabase db push --remote` (only adds, so before or after the code; D-068)
 - [ ] **Error reports:** run the 90-day cleanup on a schedule (`pg_cron`), and mention the reports in the privacy text: they stay, without an owner, after an account is deleted (D-065)
 - [ ] **Google sign-in** (a second way to sign in next to email and password)
 - [ ] **Apply `20261217180000_remove_lms.sql` to the hosted project**, if it already runs an older version: first put the new code online, then `npx supabase db push --remote --dry-run` and `npx supabase db push --remote` (D-066)
@@ -52,6 +53,15 @@ Then a beta with 20–50 students, then Launch (domain, real email, Arabic right
 - [ ] Overview height: 1.97 screens at 1440×900 while the "Set up your semester" checklist shows (D-046; it goes away once done or hidden). "Coming up" now only shows when today is free or done (2026-12-15)
 
 ## Done
+
+### 2026-12-18: Backend step 3a: time zones and Intl formats (D-068)
+
+- **Every student has a time zone** (`profiles.time_zone`, checked by the database; set at sign-up from the browser; demo student: Asia/Amman). Today, this week, overdue, due tomorrow, teaching weeks, weekly targets, pace labels and Plan for me use it, not the device's zone. New accounts count teaching weeks from the Monday of their own sign-up week (was Amman's).
+- **Settings → Profile → Time zone:** a searchable list of the zones both the browser and the database accept.
+- **Overview notice** when the device is elsewhere: "Use Berlin" or "Keep Amman" (hidden on that device until its zone changes again). Never switches by itself.
+- **Deadlines** stay the same moment after a zone change; date-only values never shift; daylight-saving days work (skipped hour moves forward).
+- **Formats:** dates, times, ranges and numbers through `Intl` in the browser's locale (the fixed en-GB is gone). Hard-coded English words left are listed in D-068.
+- Migration `20261218100000_time_zone.sql`. Tests: `timeZone` unit tests (Amman, Berlin, Los Angeles, Auckland), `tests/integration/timeZone.test.ts`, `tests/e2e/time-zones.spec.ts`.
 
 ### 2026-12-18: Edits keep the priority; red Delete buttons (D-067)
 

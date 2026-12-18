@@ -1,7 +1,7 @@
 import { Sparkles } from 'lucide-react'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
 import { cn } from '@/lib/cn'
-import { formatDuration, formatTime } from '@/lib/dates'
+import { formatDuration, formatTimeRange } from '@/lib/dates'
 import type { Course, SuggestedSession } from '@/types'
 import type { BlockPosition } from './plannerTime'
 import { suggestionLabel, suggestionShortTitle } from './suggestionText'
@@ -26,7 +26,7 @@ export function SuggestionBlock({ suggestion, course, position, onOpen }: Sugges
   const title = suggestionShortTitle(suggestion, code)
   const size = position.height >= 52 ? 'full' : position.height >= 34 ? 'medium' : 'small'
   const minutes = (new Date(suggestion.end).getTime() - new Date(suggestion.start).getTime()) / 60_000
-  const timeText = `${formatTime(suggestion.start)}–${formatTime(suggestion.end)}`
+  const timeText = `${formatTimeRange(suggestion.start, suggestion.end)}`
   const mark = <Sparkles aria-hidden="true" className="size-3 shrink-0 text-primary-600" />
 
   return (

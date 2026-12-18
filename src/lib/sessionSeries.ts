@@ -11,7 +11,7 @@
  */
 import type { AcademicEvent, Course, ID, RepeatRule, SessionDraft, StudySession, Weekday } from '@/types'
 import { classesWindow, dayMonth, parseDateOnly, toDateOnly } from './academicCalendar'
-import { addDays, atMinutes, formatShortDate, minutesOfDay, startOfDay, startOfWeek } from './dates'
+import { addDays, atMinutes, formatShortDate, minutesOfDay, startOfDay, startOfWeek, weekdayIndex } from './dates'
 import { WEEKDAY_LABEL, WEEKDAYS } from './studyTimes'
 import { classesOnDay, noClassesEvent } from './timetable'
 
@@ -27,7 +27,7 @@ const LISTED_DATES = 4
 const DAY_MS = 24 * 60 * 60 * 1000
 
 export function weekdayOf(date: Date): Weekday {
-  return WEEKDAYS[(date.getDay() + 6) % 7]
+  return WEEKDAYS[(weekdayIndex(date) + 6) % 7]
 }
 
 /** The weekdays in planner order (Monday first). */

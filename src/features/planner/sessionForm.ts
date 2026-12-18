@@ -2,7 +2,7 @@
  * Add / Edit Study Session form: values, validation and conversion to service input.
  * Pure functions, so the rules are easy to read and test.
  */
-import { formatDuration, toDateInputValue } from '@/lib/dates'
+import { formatDuration, parseDateInputValue, toDateInputValue } from '@/lib/dates'
 import type { NewStudySessionInput } from '@/services/studySessionService'
 import { formatShortDate } from '@/lib/dates'
 import { sortWeekdays, weekdayOf } from '@/lib/sessionSeries'
@@ -122,13 +122,9 @@ export function withDate(values: SessionFormValues, date: string): SessionFormVa
   return { ...values, date, weekdays: followsDay ? [weekdayOf(after)] : values.weekdays }
 }
 
-/** "2026-12-03" → local midnight of that day, or null if it isn't a real date. */
+/** "2026-12-03" → midnight of that day in the student's zone, or null if it isn't a real date. */
 function parseDateInput(value: string): Date | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
-  if (!match) return null
-  const [, year, month, day] = match.map(Number)
-  const date = new Date(year, month - 1, day)
-  return date.getMonth() === month - 1 && date.getDate() === day ? date : null
+  return parseDateInputValue(value)
 }
 
 /** "18:30" → 1110, or null if it isn't a valid time. */

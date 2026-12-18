@@ -4,7 +4,8 @@
  * makes the intent explicit.
  */
 import { SETTINGS_ANCHOR, settingsPath } from '@/routes/paths'
-import { avatarProblem, studyPreferencesProblem } from '@/lib/student'
+import { avatarProblem, studyPreferencesProblem, timeZoneProblem } from '@/lib/student'
+import { browserTimeZones, setTimeZone } from '@/lib/timeZone'
 import type { StudentService } from '@/services/studentService'
 import type { Student } from '@/types'
 import { toAuthFailure } from './authErrors'
@@ -21,6 +22,8 @@ async function loadStudent(): Promise<Student> {
     client.auth.getUser(),
   ])
   if (user.error) throw user.error
+  // Before anything is worked out from dates (the current week): the student's zone (D-068)
+  setTimeZone(rowsOrThrow(profile).time_zone)
   return toStudent(rowsOrThrow(profile), rowsOrThrow(preferences), {
     courseIds: rowsOrThrow(courses).map((course) => course.id),
     semesterDates: rowsOrThrow(semesterDates),
@@ -55,8 +58,31 @@ async function requestEmailChange(email: string): Promise<void> {
   if (error) throw toAuthFailure(error, 'email_unavailable')
 }
 
+/** The zones the database accepts, read once per visit. */
+let databaseZones: Promise<string[]> | null = null
+
 export const supabaseStudentService: StudentService = {
   getCurrentStudent: loadStudent,
+
+  async getTimeZoneChoices() {
+    databaseZones ??= (async () => {
+      const { data, error } = await supabase().rpc('time_zone_names')
+      if (error) throw error
+      return data
+    })()
+    databaseZones.catch(() => {
+      databaseZones = null // try again next time
+    })
+    const accepted = new Set(await databaseZones)
+    return browserTimeZones().filter((zone) => accepted.has(zone))
+  },
+
+  async updateStudentTimeZone(timeZone) {
+    const problem = timeZoneProblem(timeZone)
+    if (problem) throw problem
+    await updateProfile({ time_zone: timeZone })
+    return loadStudent()
+  },
 
   async updateStudentProfile(patch) {
     await updateProfile({
@@ -69,6 +95,7 @@ export const supabaseStudentService: StudentService = {
       major: patch.major.trim(),
       academic_year: patch.academicYear === undefined ? null : String(patch.academicYear),
       semester: patch.semester.trim(),
+      time_zone: patch.timeZone.trim(),
     })
     await requestEmailChange(patch.email.trim())
     return loadStudent()

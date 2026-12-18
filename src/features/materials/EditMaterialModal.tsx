@@ -5,6 +5,7 @@ import { Modal } from '@/components/ui/Modal'
 import { Textarea } from '@/components/ui/Textarea'
 import type { MaterialChanges } from '@/services/courseMaterialService'
 import type { CourseMaterial } from '@/types'
+import { formatNumber } from '@/lib/numbers'
 import { normalizeUrl } from '@/lib/validation'
 import { MATERIAL_TITLE_MAX_LENGTH, NOTE_MAX_LENGTH, URL_MAX_LENGTH, validateNoteBody, validateTitle, validateUrl } from './materialForm'
 
@@ -109,7 +110,7 @@ export function EditMaterialModal({ material, onClose, onSubmit }: EditMaterialM
             value={body}
             onChange={(event) => setBody(event.target.value)}
             maxLength={NOTE_MAX_LENGTH}
-            hint={`${body.length.toLocaleString('en-GB')} / ${NOTE_MAX_LENGTH.toLocaleString('en-GB')} characters`}
+            hint={`${formatNumber(body.length, 0)} / ${formatNumber(NOTE_MAX_LENGTH, 0)} characters`}
             error={errors.body}
             required
           />

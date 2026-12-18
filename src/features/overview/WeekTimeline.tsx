@@ -5,7 +5,7 @@ import { ACADEMIC_CATEGORY_ICON, shortEventLabel } from '@/lib/academicCalendar'
 import { formatHours } from '@/lib/academics'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
 import { cn } from '@/lib/cn'
-import { formatWeekday, formatWeekdayDayMonth } from '@/lib/dates'
+import { formatDayOfMonth, formatWeekday, formatWeekdayDayMonth } from '@/lib/dates'
 import { ROUTES } from '@/routes/paths'
 import type { CourseLookup } from '@/lib/courses'
 import type { AcademicEvent } from '@/types'
@@ -75,7 +75,7 @@ function DayColumn({ day, maxHours, courses }: { day: TimelineDay; maxHours: num
         <span
           className={cn('relative text-sm tabular-nums', day.isToday ? 'font-semibold text-primary-700' : 'text-ink')}
         >
-          {day.date.getDate()}
+          {formatDayOfMonth(day.date)}
           {/* Missed sessions: always just right of the date, whatever the column width
               (amber is allowed for missed by the colour budget) */}
           {day.missedCount > 0 && (

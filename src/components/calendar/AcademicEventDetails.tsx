@@ -11,6 +11,7 @@ import {
   parseDateOnly,
 } from '@/lib/academicCalendar'
 import { cn } from '@/lib/cn'
+import { formatWeekdayDayMonth } from '@/lib/dates'
 import type { AcademicEvent, Course } from '@/types'
 
 interface AcademicEventDetailsProps {
@@ -52,7 +53,7 @@ export function AcademicEventDetails({ event, course, weekOne, now }: AcademicEv
         <p className="flex gap-1.5 text-sm text-ink-muted">
           <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           The exact dates aren’t announced yet. Scholara plans for the earliest possible day,{' '}
-          {parseDateOnly(event.start).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}.
+          {formatWeekdayDayMonth(parseDateOnly(event.start))}.
         </p>
       )}
 

@@ -3,6 +3,7 @@
  * services, so both refuse with the same words (the database checks the grade rules too, D-066).
  */
 import type { GradeInput } from '@/types'
+import { formatNumber, formatPercent } from './numbers'
 
 /** The status of graded work follows its grade (D-066). */
 export const GRADED_STATUS_FOLLOWS_GRADE = 'Clear the grade to change the status.'
@@ -17,7 +18,7 @@ export function gradeProblem(input: GradeInput | null | undefined): Error | null
 
 /** A grade as shown everywhere: "17.5 / 20 (88%)". */
 export function formatGrade(grade: number, maxGrade: number): string {
-  return `${grade} / ${maxGrade} (${Math.round((grade * 100) / maxGrade)}%)`
+  return `${formatNumber(grade, 2)} / ${formatNumber(maxGrade, 2)} (${formatPercent(Math.round((grade * 100) / maxGrade))})`
 }
 
 /** An exam's coverage (D-044): the last week must not be before the first. */

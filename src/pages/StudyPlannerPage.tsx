@@ -64,7 +64,7 @@ import { linkedSessionsText } from '@/lib/academics'
 import { eventsBetween, sortEvents, teachingWeekOne } from '@/lib/academicCalendar'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
 import { cn } from '@/lib/cn'
-import { addDays, formatDuration, formatShortDate, formatTime, isSameDay, startOfDay, startOfWeek } from '@/lib/dates'
+import { addDays, formatDuration, formatShortDate, formatTimeRange, isSameDay, startOfDay, startOfWeek } from '@/lib/dates'
 import { NAV } from '@/routes/navigation'
 import { PLANNER_PLAN_PARAM, PLANNER_SESSION_PARAM, PLANNER_WEEK_PARAM } from '@/routes/paths'
 import { newSeriesId, type NewStudySessionInput } from '@/services/studySessionService'
@@ -110,7 +110,7 @@ interface ScopeRequest {
 
 /** "Tue 1 Dec, 18:00–19:30" */
 function describeTime(start: Date | string, end: Date | string): string {
-  return `${formatShortDate(start)}, ${formatTime(start)}–${formatTime(end)}`
+  return `${formatShortDate(start)}, ${formatTimeRange(start, end)}`
 }
 
 /** Below `md` the planner is the one-day agenda (matches DayAgenda's `md:hidden`). */
@@ -366,7 +366,7 @@ export default function StudyPlannerPage() {
           message:
             source.kind === 'move'
               ? `Moved “${session.title}” to ${describeTime(start, end)}.`
-              : `“${session.title}” now lasts ${formatDuration(minutes)} (${formatTime(start)}–${formatTime(end)}).`,
+              : `“${session.title}” now lasts ${formatDuration(minutes)} (${formatTimeRange(start, end)}).`,
           undo: () => updateSession(session.id, previous),
         })
       }
@@ -609,7 +609,7 @@ export default function StudyPlannerPage() {
               dayEvents={eventsBetween(weekEvents, selectedDay, selectedDay)}
               weekOne={weekOne}
               onEventOpen={(event) => setEventId(event.id)}
-              dayClasses={showClasses ? weekClasses.filter((span) => span.start.toDateString() === selectedDay.toDateString()) : []}
+              dayClasses={showClasses ? weekClasses.filter((span) => isSameDay(span.start, selectedDay)) : []}
               showClasses={showClasses}
               onShowClassesChange={setShowClasses}
               // A new week starts on its default day (today, or Monday)
@@ -844,8 +844,7 @@ export default function StudyPlannerPage() {
             <ul className="list-disc space-y-0.5 pl-5">
               {pendingDrop.conflicts.map((conflict) => (
                 <li key={conflict.id}>
-                  {courseLookup.get(conflict.courseId)?.code} · {conflict.title} ({formatTime(conflict.start)}–
-                  {formatTime(conflict.end)})
+                  {courseLookup.get(conflict.courseId)?.code} · {conflict.title} ({formatTimeRange(conflict.start, conflict.end)})
                 </li>
               ))}
               {pendingDrop.classes.map((span) => (

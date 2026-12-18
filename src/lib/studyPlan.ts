@@ -41,7 +41,7 @@ import type {
 } from '@/types'
 import { isOpenTask } from './academics'
 import { dayMonth, earliestDate, examWindow, isVague, teachingWeekNumber, toDateOnly } from './academicCalendar'
-import { addDays, atMinutes, calendarDaysBetween, formatShortDate, formatTime, startOfDay, startOfWeek } from './dates'
+import { addDays, atMinutes, calendarDaysBetween, formatShortDate, formatTime, minutesOfDay, startOfDay, startOfWeek, weekdayIndex } from './dates'
 import { effectiveEstimate, formatEstimate, sessionSplit } from './materialEstimate'
 import { STUDY_TIME_PLURAL, STUDY_TIME_RANGES, STUDY_TIMES, WEEKDAY_LABEL, WEEKDAYS } from './studyTimes'
 import { classesOnDay } from './timetable'
@@ -164,9 +164,12 @@ function toMinutes(time: string): number {
   return hours * 60 + minutes
 }
 
-/** Minutes from `day`'s midnight to `date` (negative = before the day). */
+/**
+ * Minutes on the clock from `day`'s midnight to `date` (negative = before the day), so they match
+ * `atMinutes` also on a day with a daylight-saving change.
+ */
 function offsetMinutes(date: Date, day: Date): number {
-  return Math.round((date.getTime() - startOfDay(day).getTime()) / 60_000)
+  return calendarDaysBetween(day, date) * DAY_MINUTES + minutesOfDay(date)
 }
 
 /**
@@ -184,7 +187,7 @@ export function freeSlots(day: Date, times: StudyTimeOfDay[], busy: Span[], boun
     if (last && range[0] <= last[1]) last[1] = Math.max(last[1], range[1])
     else merged.push([...range])
   }
-  const lower = bounds.from ? Math.ceil(Math.max(0, offsetMinutes(bounds.from, day) + (bounds.from.getSeconds() || bounds.from.getMilliseconds() ? 1 : 0)) / STEP) * STEP : 0
+  const lower = bounds.from ? Math.ceil(Math.max(0, offsetMinutes(bounds.from, day) + (bounds.from.getTime() % 60_000 !== 0 ? 1 : 0)) / STEP) * STEP : 0
   const upper = bounds.until ? Math.min(DAY_MINUTES, Math.floor(offsetMinutes(bounds.until, day) / STEP) * STEP) : DAY_MINUTES
   const blocked = busy
     .map((span) => [offsetMinutes(span.start, day) - GAP_MINUTES, offsetMinutes(span.end, day) + GAP_MINUTES] as [number, number])
@@ -217,7 +220,7 @@ export function studyDaysUntil(now: Date, until: Date, studyDays: StudyPreferenc
   const last = startOfDay(new Date(until.getTime() - 1))
   const days: Date[] = []
   for (let day = startOfDay(now); day <= last; day = addDays(day, 1)) {
-    if (studyDays.includes(WEEKDAYS[(day.getDay() + 6) % 7])) days.push(day)
+    if (studyDays.includes(WEEKDAYS[(weekdayIndex(day) + 6) % 7])) days.push(day)
   }
   return days
 }

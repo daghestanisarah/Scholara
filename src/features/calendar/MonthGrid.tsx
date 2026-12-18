@@ -5,7 +5,7 @@ import { EVENT_DOT_CLASS, eventLook } from '@/components/calendar/eventStyle'
 import { Button } from '@/components/ui/Button'
 import { eventLabel, eventsBetween, layoutBands, monthWeeks, sortEvents, toDateOnly } from '@/lib/academicCalendar'
 import { cn } from '@/lib/cn'
-import { isSameDay } from '@/lib/dates'
+import { dateAt, dayParts, formatDateWith, formatDayOfMonth, isSameDay } from '@/lib/dates'
 import type { AcademicEvent, Course } from '@/types'
 
 /** Lanes of bands a week row shows; more dates on a day become "+N more". */
@@ -44,11 +44,12 @@ export function MonthGrid({
   onMonthChange,
 }: MonthGridProps) {
   const weeks = useMemo(() => monthWeeks(year, monthIndex), [year, monthIndex])
-  const monthLabel = new Date(year, monthIndex, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
-  const isCurrentMonth = now.getFullYear() === year && now.getMonth() === monthIndex
+  const monthLabel = formatDateWith(dateAt(year, monthIndex, 1), { month: 'long', year: 'numeric' })
+  const today = dayParts(now)
+  const isCurrentMonth = today.year === year && today.monthIndex === monthIndex
   const step = (delta: number) => {
-    const target = new Date(year, monthIndex + delta, 1)
-    onMonthChange(target.getFullYear(), target.getMonth())
+    const target = dayParts(dateAt(year, monthIndex + delta, 1))
+    onMonthChange(target.year, target.monthIndex)
   }
 
   return (
@@ -57,7 +58,7 @@ export function MonthGrid({
         <h2 id="calendar-month-heading" className="mr-auto text-h3 text-ink" aria-live="polite">
           {monthLabel}
         </h2>
-        <Button variant="secondary" size="sm" onClick={() => onMonthChange(now.getFullYear(), now.getMonth())} disabled={isCurrentMonth}>
+        <Button variant="secondary" size="sm" onClick={() => onMonthChange(today.year, today.monthIndex)} disabled={isCurrentMonth}>
           Today
         </Button>
         <Button variant="ghost" size="sm" icon={ChevronLeft} aria-label="Previous month" onClick={() => step(-1)} />
@@ -94,7 +95,7 @@ export function MonthGrid({
       <div className="grid grid-cols-7 sm:hidden">
         {weeks.flat().map((day) => {
           const dayEvents = sortEvents(eventsBetween(events, day, day))
-          const inMonth = day.getMonth() === monthIndex
+          const inMonth = dayParts(day).monthIndex === monthIndex
           const today = isSameDay(day, now)
           const selected = selectedDay !== null && isSameDay(day, selectedDay)
           const content = (
@@ -105,7 +106,7 @@ export function MonthGrid({
                   today ? 'bg-primary-fill font-semibold text-white' : inMonth ? 'text-ink' : 'text-ink-muted',
                 )}
               >
-                {day.getDate()}
+                {formatDayOfMonth(day)}
               </span>
               <span className="flex h-1.5 gap-0.5" aria-hidden="true">
                 {dayEvents.slice(0, 3).map((event) => (
@@ -114,7 +115,7 @@ export function MonthGrid({
               </span>
             </>
           )
-          const dayName = day.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+          const dayName = formatDateWith(day, { weekday: 'long', day: 'numeric', month: 'long' })
           return dayEvents.length > 0 ? (
             <button
               key={toDateOnly(day)}
@@ -168,7 +169,7 @@ function WeekRow({ days, firstRow, monthIndex, events, courses, weekOne, now, on
   return (
     <div className="relative grid grid-cols-7 border-b border-line last:border-b-0">
       {days.map((day, column) => {
-        const inMonth = day.getMonth() === monthIndex
+        const inMonth = dayParts(day).monthIndex === monthIndex
         const today = isSameDay(day, now)
         const hidden = hiddenPerDay[column]
         return (
@@ -183,14 +184,14 @@ function WeekRow({ days, firstRow, monthIndex, events, courses, weekOne, now, on
               )}
             >
               <span className="sr-only">{today ? 'Today, ' : ''}</span>
-              {day.getDate()}
+              {formatDayOfMonth(day)}
             </span>
             {hidden > 0 && (
               <button
                 type="button"
                 onClick={() => onSelectDay(day)}
                 className="mt-auto self-start rounded-control px-1 text-xs font-medium text-ink-muted hover:bg-canvas hover:text-ink"
-                aria-label={`${hidden} more on ${day.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`}
+                aria-label={`${hidden} more on ${formatDateWith(day, { day: 'numeric', month: 'long' })}`}
               >
                 +{hidden} more
               </button>

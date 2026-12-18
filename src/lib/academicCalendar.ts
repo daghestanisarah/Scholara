@@ -22,7 +22,7 @@ import {
   Sun,
   type LucideIcon,
 } from 'lucide-react'
-import { addDays, calendarDaysBetween, startOfDay, startOfWeek, toDateInputValue } from '@/lib/dates'
+import { addDays, calendarDaysBetween, dateAt, dayParts, formatDateRange, formatDateWith, formatShortDate, startOfDay, startOfWeek, toDateInputValue } from '@/lib/dates'
 import type {
   AcademicEvent,
   AcademicEventCategory,
@@ -33,7 +33,6 @@ import type {
   ID,
 } from '@/types'
 
-const LOCALE = 'en-GB'
 
 // ── Labels ───────────────────────────────────────────────────────────
 
@@ -123,10 +122,10 @@ export function toDateOnly(date: Date): DateOnlyString {
   return toDateInputValue(date)
 }
 
-/** "2026-11-02" → local midnight of that day. */
+/** "2026-11-02" → midnight of that day in the student's zone (a date-only value never shifts a day). */
 export function parseDateOnly(value: DateOnlyString): Date {
   const [year, month, day] = value.split('-').map(Number)
-  return new Date(year, month - 1, day)
+  return dateAt(year, month - 1, day)
 }
 
 export function isDateOnly(value: string): boolean {
@@ -156,7 +155,7 @@ export function earliestDate(event: Pick<AcademicEvent, 'start'>): Date {
 
 /** First and last day of the month containing `date`. */
 export function monthBounds(year: number, monthIndex: number): { start: DateOnlyString; end: DateOnlyString } {
-  return { start: toDateOnly(new Date(year, monthIndex, 1)), end: toDateOnly(new Date(year, monthIndex + 1, 0)) }
+  return { start: toDateOnly(dateAt(year, monthIndex, 1)), end: toDateOnly(dateAt(year, monthIndex + 1, 0)) }
 }
 
 // ── Teaching weeks ────────────────────────────────────────────────────
@@ -191,15 +190,12 @@ export function teachingWeekNumber(date: Date, weekOne: Date): number {
 
 /** "4 Jan" */
 export function dayMonth(date: Date): string {
-  return date.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' })
+  return formatDateWith(date, { day: 'numeric', month: 'short' })
 }
 
-/** "16–22 Nov", "28 Dec – 3 Jan" */
+/** "16 – 22 Nov", "28 Dec – 3 Jan": the locale's own range format (en-GB puts thin spaces around the dash). */
 export function rangeText(start: Date, end: Date): string {
-  if (start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear()) {
-    return `${start.getDate()}–${dayMonth(end)}`
-  }
-  return `${dayMonth(start)} – ${dayMonth(end)}`
+  return formatDateRange(start, end, { day: 'numeric', month: 'short' })
 }
 
 /**
@@ -214,14 +210,14 @@ export function eventDateText(
 ): string {
   const start = parseDateOnly(event.start)
   const end = parseDateOnly(eventEnd(event))
-  const year = options.year ? ` ${end.getFullYear()}` : ''
+  const year = options.year ? ` ${dayParts(end).year}` : ''
   switch (event.precision) {
     case 'day':
-      return `${start.toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' })}${year}`
+      return `${formatShortDate(start)}${year}`
     case 'range':
       return `${rangeText(start, end)}${year}`
     case 'month':
-      return `${start.toLocaleDateString(LOCALE, { month: 'long' })} (dates TBA)`
+      return `${formatDateWith(start, { month: 'long' })} (dates TBA)`
     case 'week': {
       const week = weekOne ? teachingWeekNumber(start, weekOne) : 0
       return `${week > 0 ? `Week ${week} · ` : 'Week of '}${rangeText(start, end)} (dates TBA)`
@@ -313,7 +309,7 @@ export function groupByMonth<T extends Pick<AcademicEvent, 'start' | 'end' | 'ti
   const groups = new Map<string, { key: string; label: string; events: T[] }>()
   for (const event of sortEvents(events)) {
     const key = event.start.slice(0, 7)
-    const label = parseDateOnly(event.start).toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' })
+    const label = formatDateWith(parseDateOnly(event.start), { month: 'long', year: 'numeric' })
     if (!groups.has(key)) groups.set(key, { key, label, events: [] })
     groups.get(key)!.events.push(event)
   }
@@ -359,8 +355,8 @@ export function layoutBands<T extends Pick<AcademicEvent, 'start' | 'end' | 'tit
 
 /** The weeks (Monday-first rows of 7 days) a month view shows for `year`/`monthIndex`. */
 export function monthWeeks(year: number, monthIndex: number): Date[][] {
-  const first = startOfWeek(new Date(year, monthIndex, 1))
-  const lastDay = new Date(year, monthIndex + 1, 0)
+  const first = startOfWeek(dateAt(year, monthIndex, 1))
+  const lastDay = dateAt(year, monthIndex + 1, 0)
   const weeks: Date[][] = []
   for (let monday = first; monday <= lastDay; monday = addDays(monday, 7)) {
     weeks.push(Array.from({ length: 7 }, (_, index) => addDays(monday, index)))

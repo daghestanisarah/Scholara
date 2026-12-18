@@ -5,7 +5,7 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { TextLink } from '@/components/ui/TextLink'
 import { formatHours, pluralize } from '@/lib/academics'
 import { cn } from '@/lib/cn'
-import { formatTime, isSameDay } from '@/lib/dates'
+import { formatDayOfMonth, formatTimeRange, formatWeekday, isSameDay } from '@/lib/dates'
 import { ROUTES } from '@/routes/paths'
 import type { StudySession } from '@/types'
 import { sessionHours, sessionStatusBadge } from '@/lib/sessions'
@@ -50,9 +50,9 @@ export function StudyActivityCard({ sessions, now, className }: StudyActivityCar
                   )}
                 >
                   <span className="text-xs font-medium">
-                    {start.toLocaleDateString('en-GB', { weekday: 'short' })}
+                    {formatWeekday(start)}
                   </span>
-                  <span className="text-base font-semibold text-ink tabular-nums">{start.getDate()}</span>
+                  <span className="text-base font-semibold text-ink tabular-nums">{formatDayOfMonth(start)}</span>
                 </span>
 
                 {/* Phones: badge under the text so the title keeps the full width. From `sm`: badge on the right. */}
@@ -64,7 +64,7 @@ export function StudyActivityCard({ sessions, now, className }: StudyActivityCar
                     <p className="mt-0.5 flex items-center gap-1 text-xs text-ink-muted tabular-nums">
                       <Clock aria-hidden="true" className="size-3.5 shrink-0" />
                       <span>
-                        {SESSION_TYPE_LABEL[session.type]} · {formatTime(session.start)}–{formatTime(session.end)} ·{' '}
+                        {SESSION_TYPE_LABEL[session.type]} · {formatTimeRange(session.start, session.end)} ·{' '}
                         {formatHours(sessionHours(session))} h
                       </span>
                     </p>

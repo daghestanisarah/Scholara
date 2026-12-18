@@ -10,6 +10,7 @@
  *                rounded and kept within 1–10
  *   complexity = Low 1–3 · Medium 4–6 · High 7–10
  */
+import { formatNumber } from './numbers'
 import type {
   Complexity,
   CourseMaterial,
@@ -276,7 +277,7 @@ export function formatEstimate(minutes: number): { short: string; spoken: string
       : half
         ? `about ${whole} and a half hours`
         : `about ${whole} ${whole === 1 ? 'hour' : 'hours'}`
-  return { short: `~${rounded.hours} h`, spoken }
+  return { short: `~${formatNumber(rounded.hours)} h`, spoken }
 }
 
 /** 90 → "1.5 h", 75 → "1 h 15 min", 45 → "45 min", 120 → "2 h". */

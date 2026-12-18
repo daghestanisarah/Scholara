@@ -11,6 +11,7 @@
  */
 import { mockStudent } from '@/data/mock/student'
 import { setAuthState } from '@/hooks/useAuth'
+import { deviceTimeZone } from '@/lib/timeZone'
 import type { Student } from '@/types'
 import { AuthFailure, MIN_PASSWORD_LENGTH } from './authErrors'
 import { IS_SUPABASE } from './dataSource'
@@ -126,6 +127,7 @@ const mockAuthService: AuthService = {
       major,
       academicYear,
       semester,
+      timeZone: deviceTimeZone(), // like a real sign-up: the browser's zone (D-068)
     })
     setMockSignedIn(true)
     return { status: 'signed_in', student }

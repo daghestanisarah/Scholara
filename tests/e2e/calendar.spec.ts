@@ -14,13 +14,9 @@ async function pasteText(page: Page, text: string) {
   await main(page).getByRole('textbox').fill(text)
 }
 
-/** "14–20 Dec", or "28 Dec – 3 Jan" across months. */
+/** "14 – 20 Dec", or "28 Dec – 3 Jan" across months (Intl's range style, thin spaces around the dash). */
 function weekRange(monday: Date): string {
-  const sunday = addDays(monday, 6)
-  const short = (date: Date) => date.toLocaleDateString('en-GB', { month: 'short' })
-  return monday.getMonth() === sunday.getMonth()
-    ? `${monday.getDate()}–${sunday.getDate()} ${short(sunday)}`
-    : `${monday.getDate()} ${short(monday)} – ${sunday.getDate()} ${short(sunday)}`
+  return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).formatRange(monday, addDays(monday, 6))
 }
 
 /** "28 September 2026", the way a calendar would write it. */

@@ -56,7 +56,7 @@ describe('grid helpers', () => {
     expect(blockPosition(6 * 60, 120, DEFAULT_HOUR_RANGE)).toMatchObject({ top: 0, height: first!.height, clippedTop: true, clippedBottom: false })
   })
   it('formats the week range, with the year once (or twice across years)', () => {
-    expect(formatWeekRange(new Date(2026, 11, 7))).toBe('7 Dec – 13 Dec 2026')
-    expect(formatWeekRange(new Date(2026, 11, 28))).toBe('28 Dec 2026 – 3 Jan 2027')
+    expect(formatWeekRange(new Date(2026, 11, 7))).toBe('7\u2009–\u200913 Dec 2026') // Intl's range: one month, thin spaces (en-GB)
+    expect(formatWeekRange(new Date(2026, 11, 28))).toBe('28 Dec 2026\u2009–\u20093 Jan 2027')
   })
 })

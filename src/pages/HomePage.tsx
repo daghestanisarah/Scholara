@@ -23,7 +23,11 @@ import {
   useNotifications,
 } from '@/hooks/useNotifications'
 import { useNow } from '@/hooks/useNow'
-import { useToast } from '@/hooks/useToast'
+import { setCurrentStudent } from '@/hooks/useCurrentStudent'
+import { queueToast, useToast } from '@/hooks/useToast'
+import { TimeZoneNotice } from '@/features/timeZone/TimeZoneNotice'
+import { timeZoneLabel } from '@/lib/timeZone'
+import { updateStudentTimeZone } from '@/services/studentService'
 import { setTopbarPopover } from '@/hooks/useTopbarPopover'
 import { nextExamPeriod, teachingWeekOne } from '@/lib/academicCalendar'
 import { formatLongDate, getGreeting } from '@/lib/dates'
@@ -116,6 +120,22 @@ export default function HomePage() {
         eyebrow={formatLongDate(now)}
         title={`${getGreeting(now)}, ${displayFirstName(data.student)}`}
         description={view.subtitle}
+      />
+
+      <TimeZoneNotice
+        className="mb-6"
+        timeZone={data.student.timeZone}
+        onUseDeviceZone={async (zone) => {
+          try {
+            const student = await updateStudentTimeZone(zone)
+            // The page opens again in the new zone (AppLayout), so the toast waits for it
+            queueToast({ tone: 'success', message: `Saved. Scholara now uses ${timeZoneLabel(student.timeZone)}.` })
+            setCurrentStudent(student)
+          } catch (caught) {
+            showToast({ tone: 'danger', message: 'Your time zone could not be saved. Please choose it in Settings.' })
+            throw caught
+          }
+        }}
       />
 
       <div className={OVERVIEW_GRID.grid}>

@@ -31,7 +31,7 @@ test.describe('week view', () => {
   test('summary and sessions of the week @smoke', async ({ page }) => {
     await openPage(page, '/planner')
     const main = page.getByRole('main')
-    await expect(main.getByRole('heading', { level: 2 }).first()).toHaveText(/\d+ \w{3} – \d+ \w{3} \d{4}/)
+    await expect(main.getByRole('heading', { level: 2 }).first()).toHaveText(/^\d+( \w{3})?( \d{4})?\s–\s\d+ \w{3} \d{4}$/)
     await expect(main.getByRole('definition').filter({ hasText: /^[\d.]+ h$/ }).first()).toHaveText('12.5 h')
     await expect(main.getByRole('button', { name: /^CS\d+: |^MATH250: / })).toHaveCount(10)
     await expect(page.getByRole('button', { name: 'Today' })).toHaveAttribute('aria-pressed', 'true')

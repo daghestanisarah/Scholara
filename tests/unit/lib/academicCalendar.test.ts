@@ -46,8 +46,8 @@ describe('calendar files', () => {
 describe('date texts and countdowns', () => {
   it('formats each precision', () => {
     expect(eventDateText({ start: '2027-01-01', end: '2027-01-31', precision: 'month' })).toBe('January (dates TBA)')
-    expect(eventDateText({ start: '2026-12-14', end: '2026-12-20', precision: 'week' }, weekOne)).toBe('Week 12 · 14–20 Dec (dates TBA)')
-    expect(eventDateText({ start: '2026-12-28', end: '2027-01-03', precision: 'range' })).toBe('28 Dec – 3 Jan')
+    expect(eventDateText({ start: '2026-12-14', end: '2026-12-20', precision: 'week' }, weekOne)).toBe('Week 12 · 14\u2009–\u200920 Dec (dates TBA)') // Intl's range format (en-GB: thin spaces)
+    expect(eventDateText({ start: '2026-12-28', end: '2027-01-03', precision: 'range' })).toBe('28 Dec 2026\u2009–\u20093 Jan 2027') // Intl shows both years across New Year
     expect(eventDateText({ start: '2026-12-18', precision: 'day' })).toBe('Fri 18 Dec')
     expect(eventDateText({ start: '2026-12-18', precision: 'day' }, null, { year: true })).toBe('Fri 18 Dec 2026')
   })
@@ -123,7 +123,7 @@ describe('event form', () => {
   })
   it('explains vague dates calmly', () => {
     expect(vagueNote(values, weekOne)).toBe('Only the month is given. Scholara will plan for the start of January.')
-    expect(weekOptions(weekOne, '8')[7].label).toBe('Week 8 · 16–22 Nov')
+    expect(weekOptions(weekOne, '8')[7].label).toBe('Week 8 · 16\u2009–\u200922 Nov')
   })
 })
 

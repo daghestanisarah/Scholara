@@ -54,6 +54,7 @@ Useful options: `npx playwright test tests/e2e/planner.spec.ts`, `-g "Undo"` (by
 - **Unit:** `tests/unit/setup.ts` fakes `Date` at NOW (the mock data in `src/data/mock/` is built relative to "now" when it loads). Functions that take a `now` get it **explicitly**, usually a fixed literal date.
 - Expected values that follow "now" (weekday names, "Thu 10 Dec", months of the sample calendar) are **computed** with `tests/dates.ts`, never typed as text.
 - Proof: the whole suite also passes with another date: `TEST_NOW=2027-03-17T09:00:00+03:00 npm test`.
+- **Zone and locale** (D-068): the student's zone is Asia/Amman (`TIME_ZONE` in `tests/now.ts`; the demo student and the test accounts use it) and the locale is `en-GB` (Vitest: `TZ`, `LANG`, `LC_ALL` in both configs; Playwright: `timezoneId`, `locale`). A test of another zone sets the **device** with `test.use({ timezoneId: 'Europe/Berlin' })` (`time-zones.spec.ts`) and changes the student's zone through the app; unit tests pass the zone to the `lib/timeZone.ts` helpers or call `setTimeZone` and reset it after. Date ranges from `Intl` have thin spaces around the dash in en-GB ("14\u2009–\u200920 Dec"): write them that way in expectations.
 
 ## Other rules
 

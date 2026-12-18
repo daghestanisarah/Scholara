@@ -4,6 +4,7 @@
  */
 import { FileText, FileType, Link2, NotebookPen, Presentation, type LucideIcon } from 'lucide-react'
 import { MATERIAL_TYPE_LABEL } from '@/lib/labels'
+import { formatNumber, formatOneDecimal } from '@/lib/numbers'
 import { searchText } from '@/lib/search'
 import type { Course, CourseMaterial } from '@/types'
 
@@ -59,5 +60,5 @@ export function sortMaterials(materials: CourseMaterial[]): CourseMaterial[] {
 
 /** 420 → "420 KB", 3150 → "3.1 MB" */
 export function formatFileSize(kb: number): string {
-  return kb < 1024 ? `${kb} KB` : `${(kb / 1024).toFixed(1)} MB`
+  return kb < 1024 ? `${formatNumber(kb, 0)} KB` : `${formatOneDecimal(kb / 1024)} MB`
 }

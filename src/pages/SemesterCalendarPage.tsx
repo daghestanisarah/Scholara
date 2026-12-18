@@ -18,9 +18,16 @@ import { useCalendarData } from '@/features/calendar/useCalendarData'
 import { useNow } from '@/hooks/useNow'
 import { useToast } from '@/hooks/useToast'
 import { parseDateOnly, teachingWeekOne } from '@/lib/academicCalendar'
+import { dayParts } from '@/lib/dates'
 import { NAV } from '@/routes/navigation'
 import { CALENDAR_EVENT_PARAM, ROUTES } from '@/routes/paths'
 import type { ID } from '@/types'
+
+/** The month view's year and month for `date`, in the student's zone. */
+function monthOf(date: Date): { year: number; monthIndex: number } {
+  const { year, monthIndex } = dayParts(date)
+  return { year, monthIndex }
+}
 
 /** One dialog at a time (they never stack). */
 type Dialog = { name: 'add' } | { name: 'details'; id: ID } | { name: 'edit'; id: ID } | { name: 'delete'; id: ID }
@@ -35,7 +42,7 @@ export default function SemesterCalendarPage() {
   const now = useNow()
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
-  const [month, setMonth] = useState(() => ({ year: now.getFullYear(), monthIndex: now.getMonth() }))
+  const [month, setMonth] = useState(() => monthOf(now))
   const [selectedDay, setSelectedDay] = useState<Date | null>(null)
   const [openDialog, setOpenDialog] = useState<Dialog | null>(null)
   /** Changes every time a form opens, so it starts from fresh values. */
@@ -53,8 +60,7 @@ export default function SemesterCalendarPage() {
   const [shownLinkedId, setShownLinkedId] = useState<string | null>(null)
   if (linkedEvent && linkedEvent.id !== shownLinkedId) {
     setShownLinkedId(linkedEvent.id)
-    const start = parseDateOnly(linkedEvent.start)
-    setMonth({ year: start.getFullYear(), monthIndex: start.getMonth() })
+    setMonth(monthOf(parseDateOnly(linkedEvent.start)))
   }
 
   const clearLinkedEvent = useCallback(() => {
@@ -155,8 +161,7 @@ export default function SemesterCalendarPage() {
           } else {
             const saved = await addEvent({ ...changes, source: 'student' })
             setDialog(null)
-            const start = parseDateOnly(saved.start)
-            setMonth({ year: start.getFullYear(), monthIndex: start.getMonth() })
+            setMonth(monthOf(parseDateOnly(saved.start)))
             showToast({ tone: 'success', message: `Added “${saved.title}” to your calendar.` })
           }
         }}

@@ -6,7 +6,7 @@ import { Modal } from '@/components/ui/Modal'
 import { TextLink } from '@/components/ui/TextLink'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
 import { cn } from '@/lib/cn'
-import { formatDuration, formatLongDate, formatTime } from '@/lib/dates'
+import { formatDuration, formatLongDate, formatTimeRange } from '@/lib/dates'
 import type { ClassSpan } from '@/lib/timetable'
 import { courseDetailPath } from '@/routes/paths'
 import type { StudySession } from '@/types'
@@ -135,7 +135,7 @@ function DetailsBody({
         <Detail label="Date">{formatLongDate(session.start)}</Detail>
         <Detail label="Time">
           <span className="tabular-nums">
-            {formatTime(session.start)}–{formatTime(session.end)} · {formatDuration(durationMinutes(session))}
+            {formatTimeRange(session.start, session.end)} · {formatDuration(durationMinutes(session))}
           </span>
         </Detail>
         <Detail label="Type">{SESSION_TYPE_LABEL[session.type]}</Detail>

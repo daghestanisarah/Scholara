@@ -2,7 +2,7 @@ import type { PointerEvent as ReactPointerEvent } from 'react'
 import { CircleAlert, CircleCheck, Repeat, TriangleAlert } from 'lucide-react'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
 import { cn } from '@/lib/cn'
-import { formatDuration, formatShortDate, formatTime } from '@/lib/dates'
+import { formatDuration, formatShortDate, formatTimeRange } from '@/lib/dates'
 import { repeatsText } from '@/lib/sessionSeries'
 import type { Course, StudySession } from '@/types'
 import type { BlockPosition, Lane } from './plannerTime'
@@ -52,7 +52,7 @@ export function CalendarBlock({
 }: CalendarBlockProps) {
   const accent = course ? COURSE_ACCENT[course.color] : null
   const code = course?.code ?? 'Course'
-  const timeText = `${formatTime(session.start)}–${formatTime(session.end)}`
+  const timeText = `${formatTimeRange(session.start, session.end)}`
   const label = [
     `${code}: ${session.title}`,
     `${formatShortDate(session.start)}, ${timeText} (${formatDuration(minutes)})`,

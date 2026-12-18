@@ -2,6 +2,7 @@ import { CalendarCheck } from 'lucide-react'
 import { Card, CardHeader } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { eventsBetween, groupByMonth, sortEvents, upcomingEvents } from '@/lib/academicCalendar'
+import { formatDateWith } from '@/lib/dates'
 import type { AcademicEvent, Course } from '@/types'
 import { EventListItem } from './EventListItem'
 
@@ -75,7 +76,7 @@ export function AllDatesList({ events, courses, weekOne, now, onOpen }: ListProp
 /** The dates on one day (a day tapped on the phone grid, or "+N more"). */
 export function DayDatesList({ day, events, courses, weekOne, now, onOpen, onClose }: ListProps & { day: Date; onClose: () => void }) {
   const dayEvents = sortEvents(eventsBetween(events, day, day))
-  const label = `On ${day.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`
+  const label = `On ${formatDateWith(day, { day: 'numeric', month: 'long' })}`
   return (
     <Card padding="sm">
       <CardHeader

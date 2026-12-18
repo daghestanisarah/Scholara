@@ -6,7 +6,8 @@
  * - `categorize`: the event's category from keywords.
  * aiService uses them now; a real AI backend can replace them for PDFs, Word files and images.
  */
-import { addDays } from '@/lib/dates'
+import { addDays, dateAt, dayParts, minutesOfDay } from '@/lib/dates'
+import { getTimeZone, isKnownTimeZone, zonedTime } from '@/lib/timeZone'
 import type { AcademicEventCategory, DatePrecision, ExtractedAcademicEvent } from '@/types'
 import { monthBounds, parseDateOnly, teachingWeekBounds, teachingWeekOne, toDateOnly } from './academicCalendar'
 
@@ -76,16 +77,18 @@ const monthIndex = (name: string) => MONTHS[name.toLowerCase()]
 /** The first matching date in the year it most likely belongs to (from 3 months before the reference date). */
 function inferYear(month: number, day: number, reference: Date): number {
   const earliest = addDays(reference, -92)
-  for (const year of [reference.getFullYear() - 1, reference.getFullYear(), reference.getFullYear() + 1]) {
-    if (new Date(year, month, day) >= earliest) return year
+  const { year: referenceYear } = dayParts(reference)
+  for (const year of [referenceYear - 1, referenceYear, referenceYear + 1]) {
+    if (dateAt(year, month, day) >= earliest) return year
   }
-  return reference.getFullYear() + 1
+  return referenceYear + 1
 }
 
 function makeDate(year: number | undefined, month: number, day: number, reference: Date): Date | null {
   const fullYear = year ?? inferYear(month, day, reference)
-  const date = new Date(fullYear, month, day)
-  return date.getMonth() === month && date.getDate() === day ? date : null
+  const date = dateAt(fullYear, month, day)
+  const parts = dayParts(date)
+  return parts.monthIndex === month && parts.day === day ? date : null
 }
 
 interface DateMatch {
@@ -101,7 +104,9 @@ type Matcher = (line: string, context: ParseContext) => DateMatch | null
 
 /** Ends before starts (e.g. "28 Dec – 3 Jan" without years) move to the next year. */
 function orderedRange(start: Date, end: Date): Date {
-  return end < start ? new Date(end.getFullYear() + 1, end.getMonth(), end.getDate()) : end
+  if (end >= start) return end
+  const { year, monthIndex: month, day } = dayParts(end)
+  return dateAt(year + 1, month, day)
 }
 
 const MATCHERS: Matcher[] = [
@@ -127,7 +132,7 @@ const MATCHERS: Matcher[] = [
     if (!m) return null
     const month = monthIndex(m[3])
     const start = makeDate(m[4] ? +m[4] : undefined, month, +m[1], referenceDate)
-    const end = start && makeDate(start.getFullYear(), month, +m[2], referenceDate)
+    const end = start && makeDate(dayParts(start).year, month, +m[2], referenceDate)
     return start && end && end >= start ? { precision: 'range', start, end, text: m[0] } : null
   },
   // "January 5–9, 2027"
@@ -136,7 +141,7 @@ const MATCHERS: Matcher[] = [
     if (!m) return null
     const month = monthIndex(m[1])
     const start = makeDate(m[4] ? +m[4] : undefined, month, +m[2], referenceDate)
-    const end = start && makeDate(start.getFullYear(), month, +m[3], referenceDate)
+    const end = start && makeDate(dayParts(start).year, month, +m[3], referenceDate)
     return start && end && end >= start ? { precision: 'range', start, end, text: m[0] } : null
   },
   // ISO "2026-12-15"
@@ -275,13 +280,17 @@ interface IcsProperty {
   params: Record<string, string>
 }
 
-/** "20261228" or "20261228T090000Z" / floating "20261228T090000" → a local Date (and whether it had a time). */
+/**
+ * "20261228" or "20261228T090000Z" / "TZID=Europe/Berlin:20261228T090000" / floating "20261228T090000"
+ * → a Date (and whether it had a time). A floating time is read in the student's zone.
+ */
 function parseIcsDate(property: IcsProperty): { date: Date; allDay: boolean } | null {
   const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/.exec(property.value.trim())
   if (!m) return null
   const [, y, mo, d, h, mi, s, utc] = m
-  if (h === undefined) return { date: new Date(+y, +mo - 1, +d), allDay: true }
-  const date = utc ? new Date(Date.UTC(+y, +mo - 1, +d, +h, +mi, +(s ?? 0))) : new Date(+y, +mo - 1, +d, +h, +mi, +(s ?? 0))
+  if (h === undefined) return { date: dateAt(+y, +mo - 1, +d), allDay: true }
+  const zone = property.params.TZID && isKnownTimeZone(property.params.TZID) ? property.params.TZID : getTimeZone()
+  const date = utc ? new Date(Date.UTC(+y, +mo - 1, +d, +h, +mi, +(s ?? 0))) : zonedTime(+y, +mo - 1, +d, +h, +mi, +(s ?? 0), 0, zone)
   return { date, allDay: false }
 }
 
@@ -338,7 +347,7 @@ function icsEvent(properties: Map<string, IcsProperty>): ExtractedAcademicEvent 
   let end = start.date
   if (endParsed) {
     // All-day DTEND is the day AFTER the last day; a timed event ending at 00:00 also ends the day before
-    const exclusive = endParsed.allDay || (endParsed.date.getHours() === 0 && endParsed.date.getMinutes() === 0)
+    const exclusive = endParsed.allDay || minutesOfDay(endParsed.date) === 0
     end = exclusive ? addDays(endParsed.date, -1) : endParsed.date
     if (end < start.date) end = start.date
   }

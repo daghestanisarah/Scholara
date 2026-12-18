@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { getAuthState, onAccountChange } from './useAuth'
+import { resetTimeZone, setTimeZone } from '@/lib/timeZone'
 import { getCurrentStudent } from '@/services/studentService'
 import type { Student } from '@/types'
 
@@ -20,6 +21,7 @@ onAccountChange(() => {
   generation += 1
   current = null
   loading = null
+  resetTimeZone() // the next account brings its own (D-068)
   listeners.forEach((listener) => listener())
 })
 
@@ -31,6 +33,7 @@ function subscribe(listener: () => void) {
 /** Publishes a saved student (e.g. after updating the profile) to every `useCurrentStudent()`. */
 export function setCurrentStudent(student: Student) {
   current = student
+  setTimeZone(student.timeZone) // every date follows the student's zone (D-068)
   listeners.forEach((listener) => listener())
 }
 

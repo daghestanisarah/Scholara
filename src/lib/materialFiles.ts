@@ -3,6 +3,7 @@
  * Used by the upload form (instant feedback) and by the service (final check).
  */
 import type { MaterialFileType } from '@/types'
+import { formatNumber, formatOneDecimal } from './numbers'
 
 export const MAX_UPLOAD_MB = 25
 export const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024
@@ -52,9 +53,9 @@ export function titleFromFileName(fileName: string): string {
 
 /** 2_400_000 → "2.3 MB" */
 export function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+  if (bytes < 1024) return `${formatNumber(bytes, 0)} B`
+  if (bytes < 1024 * 1024) return `${formatNumber(Math.round(bytes / 1024), 0)} KB`
+  return `${formatOneDecimal(bytes / (1024 * 1024))} MB`
 }
 
 /** Checks name and size. Returns an error message for the student, or null if the file is acceptable. */

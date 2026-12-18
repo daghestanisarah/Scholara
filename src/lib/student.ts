@@ -1,5 +1,6 @@
 /** Display helpers and save checks for the student's profile. */
 import type { AcademicYear, Student, StudyPreferences } from '@/types'
+import { isKnownTimeZone } from './timeZone'
 
 /** The name to greet the student with: the preferred name when set, otherwise the first name. */
 export function displayFirstName(student: Pick<Student, 'firstName' | 'preferredName'>): string {
@@ -23,6 +24,17 @@ export function studyPreferencesProblem(preferences: StudyPreferences): Error | 
   if (preferences.preferredStudyTimes.length === 0 || preferences.studyDays.length === 0) {
     return new Error('Choose at least one study time and one study day')
   }
+  return null
+}
+
+export const TIME_ZONE_PROBLEM = 'Choose a time zone from the list.'
+
+/**
+ * Why a time zone can't be saved, or null. `choices` (when known) are the zones both the browser and
+ * the database accept (D-068).
+ */
+export function timeZoneProblem(zone: string, choices?: readonly string[]): Error | null {
+  if (!isKnownTimeZone(zone) || (choices && !choices.includes(zone))) return new Error(TIME_ZONE_PROBLEM)
   return null
 }
 

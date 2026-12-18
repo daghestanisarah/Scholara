@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Outlet, ScrollRestoration } from 'react-router-dom'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
+import { Outlet, ScrollRestoration, useLocation } from 'react-router-dom'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { Topbar } from '@/components/layout/Topbar'
 import { useActiveNavItem } from '@/hooks/useActiveNavItem'
 import { useCurrentStudent } from '@/hooks/useCurrentStudent'
+import { getTimeZone, subscribeTimeZone } from '@/lib/timeZone'
 import { ROUTES } from '@/routes/paths'
 
 /** Matches Tailwind's `lg` breakpoint, where the sidebar becomes permanent. */
@@ -18,6 +19,11 @@ export default function AppLayout() {
   const closeMenu = useCallback(() => setMenuOpen(false), [])
   const student = useCurrentStudent()
   const activeItem = useActiveNavItem()
+  const timeZone = useSyncExternalStore(subscribeTimeZone, getTimeZone)
+  const { pathname } = useLocation()
+  // A new time zone (D-068) opens the page again, so every date is read in it. Not Settings, where the
+  // zone is changed: its other sections keep their unsaved edits, and its few dates follow on render.
+  const pageKey = pathname === ROUTES.SETTINGS ? 'settings' : timeZone
 
   // Browser tab title follows the current section
   useEffect(() => {
@@ -67,7 +73,7 @@ export default function AppLayout() {
           tabIndex={-1}
           className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 focus:outline-none sm:px-6 lg:px-8 lg:py-8"
         >
-          <Outlet />
+          <Outlet key={pageKey} />
         </main>
       </div>
 

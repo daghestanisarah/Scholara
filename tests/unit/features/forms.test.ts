@@ -115,7 +115,7 @@ describe('study session form', () => {
 describe('Settings forms', () => {
   const profile: ProfileValues = {
     firstName: 'Lina', lastName: 'Haddad', preferredName: '', email: 'lina@uni.edu', studentNumber: '', university: 'Uni',
-    faculty: '', major: 'CS', academicYear: '3', semester: '',
+    faculty: '', major: 'CS', academicYear: '3', semester: '', timeZone: 'Asia/Amman',
   }
   it('validates the profile', () => {
     expect(validateProfile(profile)).toEqual({})
@@ -134,6 +134,12 @@ describe('Settings forms', () => {
       academicYear: 'Choose your year of study.',
       faculty: 'Use at most 100 characters.',
     })
+  })
+  it('checks the time zone against the zones on offer (D-068)', () => {
+    expect(validateProfile({ ...profile, timeZone: 'Mars/Olympus' }).timeZone).toBe('Choose a time zone from the list.')
+    expect(validateProfile({ ...profile, timeZone: 'Europe/Berlin' }, ['Asia/Amman', 'Europe/Berlin'])).toEqual({})
+    // Known to the browser, but not on offer (the database doesn't accept it)
+    expect(validateProfile({ ...profile, timeZone: 'Europe/Berlin' }, ['Asia/Amman']).timeZone).toBe('Choose a time zone from the list.')
   })
   it('ignores trailing spaces when comparing', () => {
     expect(sameProfile(profile, { ...profile, major: 'CS ' })).toBe(true)

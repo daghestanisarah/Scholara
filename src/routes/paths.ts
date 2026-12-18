@@ -3,6 +3,8 @@
  * hard-coded strings so URLs can be changed in one place.
  * Add new entries here when a page is created.
  */
+import { toDateInputValue } from '@/lib/dates'
+
 export const ROUTES = {
   OVERVIEW: '/',
   COURSES: '/courses',
@@ -98,7 +100,7 @@ export const PLANNER_SESSION_PARAM = 'session'
 
 /** The Study Planner on the week of `date`, e.g. `/planner?week=2026-12-14`. */
 export function plannerWeekPath(date: Date): string {
-  const day = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-')
+  const day = toDateInputValue(date)
   return `${ROUTES.PLANNER}?${PLANNER_WEEK_PARAM}=${day}`
 }
 

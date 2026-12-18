@@ -8,6 +8,7 @@
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { TIME_ZONE } from '../../now'
 
 interface StackStatus {
   API_URL: string
@@ -64,15 +65,15 @@ export interface TestStudent {
 
 export const uniqueEmail = (label: string) => `it-${label}-${randomUUID()}@example.com`
 
-/** A confirmed account, signed in. */
-export async function createStudent(firstName = 'Test'): Promise<TestStudent> {
+/** A confirmed account, signed in. Its time zone is the tests' (like a sign-up from a browser there, D-068). */
+export async function createStudent(firstName = 'Test', timeZone: string | null = TIME_ZONE): Promise<TestStudent> {
   const email = uniqueEmail(firstName.toLowerCase())
   const password = `pw-${randomUUID()}`
   const { data, error } = await adminClient().auth.admin.createUser({
     email,
     password,
     email_confirm: true,
-    user_metadata: { first_name: firstName, last_name: 'Student' },
+    user_metadata: { first_name: firstName, last_name: 'Student', ...(timeZone !== null && { time_zone: timeZone }) },
   })
   if (error) throw error
   const db = anonClient()

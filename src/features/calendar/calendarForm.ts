@@ -12,6 +12,7 @@ import {
   teachingWeekNumber,
   toDateOnly,
 } from '@/lib/academicCalendar'
+import { dateAt, dayParts, formatDateWith } from '@/lib/dates'
 import type { AcademicEvent, AcademicEventCategory, DatePrecision } from '@/types'
 
 export interface EventFormValues {
@@ -126,13 +127,14 @@ export function weekOptions(weekOne: Date, current: string): { value: string; la
 export function monthOptions(referenceDate: Date, current: string): { value: string; label: string }[] {
   const values = new Set<string>()
   for (let offset = -6; offset <= 12; offset += 1) {
-    const date = new Date(referenceDate.getFullYear(), referenceDate.getMonth() + offset, 1)
+    const { year, monthIndex } = dayParts(referenceDate)
+    const date = dateAt(year, monthIndex + offset, 1)
     values.add(toDateOnly(date).slice(0, 7))
   }
   if (/^\d{4}-\d{2}$/.test(current)) values.add(current)
   return [...values].sort().map((value) => ({
     value,
-    label: parseDateOnly(`${value}-01`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }),
+    label: formatDateWith(parseDateOnly(`${value}-01`), { month: 'long', year: 'numeric' }),
   }))
 }
 
@@ -142,12 +144,12 @@ export function monthOptions(referenceDate: Date, current: string): { value: str
  */
 export function vagueNote(values: Pick<EventFormValues, 'precision' | 'month' | 'week'>, weekOne: Date): string | null {
   if (values.precision === 'month' && /^\d{4}-\d{2}$/.test(values.month)) {
-    const month = parseDateOnly(`${values.month}-01`).toLocaleDateString('en-GB', { month: 'long' })
+    const month = formatDateWith(parseDateOnly(`${values.month}-01`), { month: 'long' })
     return `Only the month is given. Scholara will plan for the start of ${month}.`
   }
   if (values.precision === 'week' && Number(values.week) >= 1) {
     const start = parseDateOnly(teachingWeekBounds(Number(values.week), weekOne).start)
-    return `Only the week is given. Scholara will plan for ${start.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}.`
+    return `Only the week is given. Scholara will plan for ${formatDateWith(start, { weekday: 'long', day: 'numeric', month: 'long' })}.`
   }
   return null
 }

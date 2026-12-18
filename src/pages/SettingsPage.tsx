@@ -19,6 +19,7 @@ import { useSettingsData } from '@/features/settings/useSettingsData'
 import { retryNotifications, saveNotificationSettings, useNotificationStore } from '@/hooks/useNotifications'
 import { useNow } from '@/hooks/useNow'
 import { useToast } from '@/hooks/useToast'
+import { timeZoneLabel } from '@/lib/timeZone'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 import { pluralize } from '@/lib/academics'
 import { THEME_OPTIONS } from '@/lib/theme'
@@ -32,7 +33,7 @@ import type { NotificationSettingsPatch } from '@/services/notificationSettingsS
  * Profile and Study preferences save with "Save changes" (Cancel restores the saved values).
  */
 export default function SettingsPage() {
-  const { data, error: settingsError, retry: retrySettings, saveProfile, savePreferences, saveAvatar, removeAvatar, removeCalendar } =
+  const { data, error: settingsError, retry: retrySettings, saveProfile, saveTimeZone, savePreferences, saveAvatar, removeAvatar, removeCalendar } =
     useSettingsData()
   // Notification settings come from the shared store, so a switch here updates the bell and the Overview at once
   const { settings: notificationSettings, error: notificationsError } = useNotificationStore()
@@ -114,7 +115,17 @@ export default function SettingsPage() {
         <div className={settingsLayout.content}>
           <ProfileSection
             student={data.student}
+            timeZones={data.timeZones}
             onDirtyChange={setProfileDirty}
+            onUseDeviceZone={async (zone) => {
+              try {
+                const student = await saveTimeZone(zone)
+                saved(`Saved. Scholara now uses ${timeZoneLabel(student.timeZone)}.`)
+              } catch (caught) {
+                failed('Your time zone could not be saved. Please choose it in your profile.')
+                throw caught
+              }
+            }}
             onUploadPhoto={async (dataUrl) => {
               try {
                 await saveAvatar(dataUrl)

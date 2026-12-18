@@ -32,6 +32,11 @@ export interface Student {
   academicYear?: AcademicYear
   /** Display label, e.g. "Fall 2026". */
   semester: string
+  /**
+   * IANA time zone ("Asia/Amman", "Europe/Berlin", D-068). "Today", "this week", deadlines and teaching
+   * weeks are worked out in it, not in the device's zone.
+   */
+  timeZone: string
   /** Current teaching week of the semester (1-based). */
   currentWeek: number
   avatarUrl?: string

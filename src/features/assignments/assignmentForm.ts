@@ -2,7 +2,7 @@
  * Assignment form (add and edit): field values, validation and conversion to a service input.
  * Pure functions, so the rules are easy to read and test.
  */
-import { startOfDay, toDateInputValue } from '@/lib/dates'
+import { parseDateInputValue, startOfDay, toDateInputValue, toTimeInputValue } from '@/lib/dates'
 import type { AssignmentType, Complexity, ExamType, GradeInput, ID } from '@/types'
 import { ASSIGNMENT_TYPE_LABEL, EXAM_TYPE_LABEL } from '@/lib/labels'
 import type { AssessmentListItem } from '@/lib/assessments'
@@ -103,9 +103,6 @@ const DUE_TIME = { hours: 23, minutes: 59 }
 
 /** "2026-12-03" → that day at 23:59 (or at `time` "HH:mm") local time, or null if it isn't valid. */
 function parseDueDate(value: string, time?: string): Date | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
-  if (!match) return null
-  const [, year, month, day] = match.map(Number)
   let hours = DUE_TIME.hours
   let minutes = DUE_TIME.minutes
   if (time !== undefined) {
@@ -115,16 +112,8 @@ function parseDueDate(value: string, time?: string): Date | null {
     minutes = Number(timeMatch[2])
     if (hours > 23 || minutes > 59) return null
   }
-  const date = new Date(year, month - 1, day, hours, minutes)
-  // Rejects impossible dates such as 2026-02-31 (which JS would roll over to March)
-  return date.getMonth() === month - 1 && date.getDate() === day ? date : null
-}
-
-const pad = (value: number) => String(value).padStart(2, '0')
-
-/** A time as "HH:mm" in local time (time inputs). */
-export function toTimeInputValue(date: Date): string {
-  return `${pad(date.getHours())}:${pad(date.getMinutes())}`
+  // In the student's zone (D-068): "23:59 on 20 Dec" stays 23:59 on 20 Dec; impossible dates are refused
+  return parseDateInputValue(value, hours * 60 + minutes)
 }
 
 /** The non-empty, trimmed lines of the topics field. */

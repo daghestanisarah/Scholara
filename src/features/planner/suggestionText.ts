@@ -1,6 +1,6 @@
 /** Text for "Plan for me" suggestions (D-043), shared by the week grid, the phone agenda and the review list. */
 import { dayMonth } from '@/lib/academicCalendar'
-import { formatShortDate, formatTime, formatWeekdayDayMonth } from '@/lib/dates'
+import { formatShortDate, formatTime, formatTimeRange, formatWeekdayDayMonth } from '@/lib/dates'
 import { STUDY_TIME_PLURAL, WEEKDAY_LABEL } from '@/lib/studyTimes'
 import type { NewStudySessionInput } from '@/services/studySessionService'
 import type { PlanHorizon, PlanOptions, PlanTarget, SuggestedSession } from '@/types'
@@ -28,7 +28,7 @@ export function suggestionLabel(suggestion: SuggestedSession, code: string): str
 
 /** "Thu 17 Dec · 18:00–19:30" */
 export function suggestionTime(suggestion: SuggestedSession): string {
-  return `${formatShortDate(suggestion.start)} · ${formatTime(suggestion.start)}–${formatTime(suggestion.end)}`
+  return `${formatShortDate(suggestion.start)} · ${formatTimeRange(suggestion.start, suggestion.end)}`
 }
 
 /** "Exam on Tue 15 Dec", "Exams from ~4 Jan", "Due Thu 10 Dec" */

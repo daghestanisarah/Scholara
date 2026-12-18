@@ -10,7 +10,7 @@ import { pluralize } from '@/lib/academics'
 import { ASSESSMENT_CATEGORY_ICON, assessmentSearchText, itemDateText, toAssessmentItems } from '@/lib/assessments'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
 import { courseSearchText } from '@/lib/courses'
-import { addDays, formatRelativeTime, formatShortDate, formatTime } from '@/lib/dates'
+import { addDays, formatRelativeTime, formatShortDate, formatTimeRange } from '@/lib/dates'
 import { itemPath } from '@/lib/itemPath'
 import { MATERIAL_TYPE_LABEL } from '@/lib/labels'
 import { linkHost, MATERIAL_FORMAT_ICON, materialFormat, materialSearchText, sortMaterials } from '@/lib/materials'
@@ -263,7 +263,7 @@ function sessionEntries(data: SearchData, now: Date, courseById: Map<string, Cou
       // "CS301 · Thu 17 Dec, 19:00–20:30 · Planned · Repeats"
       meta: [
         ...(course ? [{ text: course.code }] : []),
-        { text: `${formatShortDate(session.start)}, ${formatTime(session.start)}–${formatTime(session.end)}` },
+        { text: `${formatShortDate(session.start)}, ${formatTimeRange(session.start, session.end)}` },
         { text: sessionStatusBadge(session, now).label },
         ...(session.repeat ? [{ text: 'Repeats' }] : []),
       ],

@@ -277,14 +277,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "academic_year": string | null,"avatar_url": string | null,"created_at": string,"email": string,"faculty": string,"first_name": string,"last_name": string,"major": string,"preferred_name": string | null,"semester": string,"student_number": string,"teaching_week_one": string,"university": string,"user_id": string
+                    "academic_year": string | null,"avatar_url": string | null,"created_at": string,"email": string,"faculty": string,"first_name": string,"last_name": string,"major": string,"preferred_name": string | null,"semester": string,"student_number": string,"teaching_week_one": string,"time_zone": string,"university": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "academic_year"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"email"?: string,"faculty"?: string,"first_name"?: string,"last_name"?: string,"major"?: string,"preferred_name"?: string | null,"semester"?: string,"student_number"?: string,"teaching_week_one"?: string,"university"?: string,"user_id"?: string
+                    "academic_year"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"email"?: string,"faculty"?: string,"first_name"?: string,"last_name"?: string,"major"?: string,"preferred_name"?: string | null,"semester"?: string,"student_number"?: string,"teaching_week_one"?: string,"time_zone"?: string,"university"?: string,"user_id"?: string
                   }
                   Update: {
-                    "academic_year"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"email"?: string,"faculty"?: string,"first_name"?: string,"last_name"?: string,"major"?: string,"preferred_name"?: string | null,"semester"?: string,"student_number"?: string,"teaching_week_one"?: string,"university"?: string,"user_id"?: string
+                    "academic_year"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"email"?: string,"faculty"?: string,"first_name"?: string,"last_name"?: string,"major"?: string,"preferred_name"?: string | null,"semester"?: string,"student_number"?: string,"teaching_week_one"?: string,"time_zone"?: string,"university"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -474,6 +474,9 @@ isOneToOne: false
                            },
 "save_course":
 { Args: { "p_course": Json,"p_id"?: string,"p_meetings": Json }; Returns: string
+                           },
+"time_zone_names":
+{ Args: Record<PropertyKey, never>; Returns: (string)[]
                            }
           }
           Enums: {

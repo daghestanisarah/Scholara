@@ -7,6 +7,7 @@ import { test as base, expect, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
+import { TIME_ZONE } from '../now'
 
 interface Stack {
   API_URL: string
@@ -36,7 +37,8 @@ export async function createAccount(firstName: string) {
     email,
     password,
     email_confirm: true,
-    user_metadata: { first_name: firstName, last_name: 'Tester' },
+    // The browser's zone, as the sign-up form sends it (D-068)
+    user_metadata: { first_name: firstName, last_name: 'Tester', time_zone: TIME_ZONE },
   })
   if (error) throw error
   created.push(data.user.id)

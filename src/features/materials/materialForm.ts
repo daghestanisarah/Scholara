@@ -3,6 +3,7 @@
  * Pure functions, so the rules are easy to read and test.
  */
 import { checkUploadFile, fileTypeFromName } from '@/lib/materialFiles'
+import { formatNumber } from '@/lib/numbers'
 import { normalizeUrl } from '@/lib/validation'
 import type { ID, MaterialType } from '@/types'
 
@@ -49,7 +50,7 @@ export function validateUrl(url: string): string | undefined {
 
 export function validateNoteBody(body: string): string | undefined {
   if (!body.trim()) return 'Write something in your note.'
-  if (body.length > NOTE_MAX_LENGTH) return `Notes can be up to ${NOTE_MAX_LENGTH.toLocaleString('en-GB')} characters.`
+  if (body.length > NOTE_MAX_LENGTH) return `Notes can be up to ${formatNumber(NOTE_MAX_LENGTH, 0)} characters.`
   return undefined
 }
 

@@ -3,6 +3,7 @@
  * reset links. supabase-js keeps the session in localStorage (`scholara-auth`) and refreshes it.
  */
 import { getAuthState, setAuthState } from '@/hooks/useAuth'
+import { deviceTimeZone } from '@/lib/timeZone'
 import { ROUTES } from '@/routes/paths'
 import type { AuthService } from '@/services/authService'
 import { toAuthFailure } from './authErrors'
@@ -56,8 +57,8 @@ export const supabaseAuthService: AuthService = {
       password,
       options: {
         emailRedirectTo: appLink(CONFIRMED_LINK),
-        // Read by the database's signup trigger to fill in the new profile
-        data: { first_name: firstName.trim(), last_name: lastName.trim() },
+        // Read by the database's signup trigger to fill in the new profile (and the browser's time zone, D-068)
+        data: { first_name: firstName.trim(), last_name: lastName.trim(), time_zone: deviceTimeZone() },
       },
     })
     if (error) {

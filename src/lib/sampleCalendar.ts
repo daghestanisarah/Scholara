@@ -1,12 +1,15 @@
 import { monthBounds, teachingWeekBounds, toDateOnly } from '@/lib/academicCalendar'
 import { MONTH_ONLY_WARNING, WEEK_ONLY_WARNING } from '@/lib/calendarParsing'
-import { addDays, startOfWeek } from '@/lib/dates'
+import { addDays, dayParts, formatDateWith, isSameMonth, startOfWeek } from '@/lib/dates'
 import type { Exam, ExtractedAcademicEvent } from '@/types'
 
-const longDate = (date: Date) =>
-  date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
-const shortDate = (date: Date) => date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })
-const monthName = (date: Date) => date.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
+const longDate = (date: Date) => formatDateWith(date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+const shortDate = (date: Date) => formatDateWith(date, { day: 'numeric', month: 'long' })
+const monthName = (date: Date) => formatDateWith(date, { month: 'long', year: 'numeric' })
+const monthOf = (date: Date) => {
+  const { year, monthIndex } = dayParts(date)
+  return monthBounds(year, monthIndex)
+}
 
 export interface SampleCalendarOptions {
   now: Date
@@ -44,14 +47,14 @@ export function buildSampleCalendar({ now, weekOne, exams }: SampleCalendarOptio
   const semesterEnd = addDays(startOfWeek(lastFinal), 11)
   const holiday = addDays(startOfWeek(now), 3)
   const registration = teachingWeekBounds(12, weekOne)
-  const midtermMonth = monthBounds(firstMidterm.getFullYear(), firstMidterm.getMonth())
+  const midtermMonth = monthOf(firstMidterm)
 
-  const finalsInOneMonth = firstFinal.getMonth() === lastFinal.getMonth()
+  const finalsInOneMonth = isSameMonth(firstFinal, lastFinal)
   const finalPeriod: ExtractedAcademicEvent = finalsInOneMonth
     ? {
         title: 'Final exams',
         category: 'final_period',
-        ...monthBounds(firstFinal.getFullYear(), firstFinal.getMonth()),
+        ...monthOf(firstFinal),
         precision: 'month',
         confidence: 'medium',
         originalText: `Final examinations: ${monthName(firstFinal)} (timetable to be announced)`,

@@ -4,7 +4,7 @@
  *   after "Classes end" when the calendar has them. Without a calendar, classes run every week.
  * - Overlaps with study sessions are warnings, never blocked (like session overlaps, D-022).
  */
-import { addDays, formatTime, startOfDay } from '@/lib/dates'
+import { addDays, atMinutes, formatTimeRange, startOfDay, weekdayIndex } from '@/lib/dates'
 import type { AcademicEvent, ClassMeeting, ClassMeetingType, Course, ID, ISODateString } from '@/types'
 import { eventEnd, isNonTeachingCategory, toDateOnly } from './academicCalendar'
 import { WEEKDAYS } from './studyTimes'
@@ -45,15 +45,13 @@ export function isTeachingDay(events: CalendarEvents, day: Date): boolean {
 
 function at(day: Date, time: string): Date {
   const [hours, minutes] = time.split(':').map(Number)
-  const date = startOfDay(day)
-  date.setHours(hours, minutes, 0, 0)
-  return date
+  return atMinutes(day, hours * 60 + minutes)
 }
 
 /** The classes on `day`, in time order. */
 export function classesOnDay(courses: Course[], events: CalendarEvents, day: Date): ClassSpan[] {
   if (!isTeachingDay(events, day)) return []
-  const weekday = WEEKDAYS[(day.getDay() + 6) % 7]
+  const weekday = WEEKDAYS[(weekdayIndex(day) + 6) % 7]
   const spans: ClassSpan[] = []
   for (const course of courses) {
     for (const meeting of course.meetings) {
@@ -101,5 +99,5 @@ export function sessionsOverlappingClasses(sessions: (Span & { id: ID })[], clas
 
 /** "CS301 Lecture, 10:00–11:30, Engineering Hall 210" (lists and screen readers). */
 export function classText(span: ClassSpan, courseCode: string): string {
-  return `${courseCode} ${CLASS_TYPE_LABEL[span.meeting.type]}, ${formatTime(span.start)}–${formatTime(span.end)}${span.meeting.location ? `, ${span.meeting.location}` : ''}`
+  return `${courseCode} ${CLASS_TYPE_LABEL[span.meeting.type]}, ${formatTimeRange(span.start, span.end)}${span.meeting.location ? `, ${span.meeting.location}` : ''}`
 }

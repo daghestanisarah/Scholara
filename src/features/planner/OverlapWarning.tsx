@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { TriangleAlert } from 'lucide-react'
-import { formatShortDate, formatTime } from '@/lib/dates'
+import { formatShortDate, formatTimeRange } from '@/lib/dates'
 import type { CourseLookup } from '@/lib/courses'
 import { classText, type ClassSpan } from '@/lib/timetable'
 import type { StudySession } from '@/types'
@@ -31,7 +31,7 @@ export function OverlapWarning({ lead, sessions, classes, courses, children, liv
         {sessions.map((conflict) => (
           <li key={conflict.id}>
             {courses.get(conflict.courseId)?.code} · {conflict.title} ({formatShortDate(conflict.start)},{' '}
-            {formatTime(conflict.start)}–{formatTime(conflict.end)})
+            {formatTimeRange(conflict.start, conflict.end)})
           </li>
         ))}
         {classes.map((span) => (

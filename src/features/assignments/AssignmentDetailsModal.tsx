@@ -7,7 +7,7 @@ import { Modal } from '@/components/ui/Modal'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { TextLink } from '@/components/ui/TextLink'
 import { COMPLEXITY_LABEL, formatHours } from '@/lib/academics'
-import { formatDuration, formatLongDate, formatShortDate, formatTime } from '@/lib/dates'
+import { formatDuration, formatLongDate, formatShortDate, formatTime, formatTimeRange } from '@/lib/dates'
 import { courseDetailPath } from '@/routes/paths'
 import type { ExamCoverage, ID, StudentTaskStatus, StudySession } from '@/types'
 import { SESSION_TYPE_LABEL } from '@/lib/labels'
@@ -228,7 +228,7 @@ function DetailsBody({
                     <p className="mt-0.5 flex items-center gap-1 text-xs text-ink-muted tabular-nums">
                       <Clock aria-hidden="true" className="size-3.5 shrink-0" />
                       <span>
-                        {formatShortDate(session.start)} · {formatTime(session.start)}–{formatTime(session.end)} ·{' '}
+                        {formatShortDate(session.start)} · {formatTimeRange(session.start, session.end)} ·{' '}
                         {formatHours(sessionHours(session))} h · {SESSION_TYPE_LABEL[session.type]}
                       </span>
                     </p>

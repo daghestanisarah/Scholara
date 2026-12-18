@@ -5,7 +5,7 @@
 import { clampPercent, isOpenTask, toPercent } from '@/lib/academics'
 import { compareByRisk, expectedHoursByNow, getPaceStatus, getRiskScore, paceSessionDay, paceStatusLabel, type PaceStatus } from '@/lib/coursePace'
 import type { CourseLookup } from '@/lib/courses'
-import { calendarDaysBetween, startOfWeek } from '@/lib/dates'
+import { addDays, calendarDaysBetween, startOfWeek } from '@/lib/dates'
 import { EXAM_TYPE_LABEL } from '@/lib/labels'
 import { sessionHours } from '@/lib/sessions'
 import type { Assignment, Course, Exam, ID, ISODateString, Project, StudyProgress, StudySession } from '@/types'
@@ -31,8 +31,7 @@ export function selectWeeklyProgress(
   everyCourse = false,
 ): WeeklyProgressItem[] {
   const weekStart = startOfWeek(now)
-  const weekEnd = new Date(weekStart)
-  weekEnd.setDate(weekEnd.getDate() + 7)
+  const weekEnd = addDays(weekStart, 7)
 
   const completedThisWeek = sessions.filter((session) => {
     const start = new Date(session.start)

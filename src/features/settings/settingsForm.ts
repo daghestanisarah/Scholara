@@ -3,7 +3,7 @@
  * Pure functions, like the Assignments and Study Materials forms.
  */
 import { formatHours } from '@/lib/academics'
-import { ACADEMIC_YEARS } from '@/lib/student'
+import { ACADEMIC_YEARS, TIME_ZONE_PROBLEM, timeZoneProblem } from '@/lib/student'
 import { STUDY_TIMES, WEEKDAYS } from '@/lib/studyTimes'
 import type { StudentProfilePatch } from '@/services/studentService'
 import type { AcademicYear, Student, StudyPreferences, StudyTimeOfDay, Weekday } from '@/types'
@@ -23,6 +23,8 @@ export interface ProfileValues {
   /** "1"…"6", "postgraduate" or "" (from the select). */
   academicYear: string
   semester: string
+  /** IANA name ("Europe/Berlin"), D-068. */
+  timeZone: string
 }
 
 export type ProfileField = keyof ProfileValues
@@ -39,6 +41,7 @@ const PROFILE_MAX_LENGTH: Record<ProfileField, number> = {
   major: 100,
   academicYear: 20,
   semester: 30,
+  timeZone: 64,
 }
 
 /** Order used to focus the first invalid field. */
@@ -53,6 +56,7 @@ export const PROFILE_FIELDS: ProfileField[] = [
   'major',
   'academicYear',
   'semester',
+  'timeZone',
 ]
 
 /** Only the name and email are required: a new account can save a preferred name or photo right away. */
@@ -75,6 +79,7 @@ export function profileToValues(student: Student): ProfileValues {
     major: student.major,
     academicYear: student.academicYear === undefined ? '' : String(student.academicYear),
     semester: student.semester,
+    timeZone: student.timeZone,
   }
 }
 
@@ -82,7 +87,8 @@ function parseAcademicYear(value: string): AcademicYear | null {
   return ACADEMIC_YEARS.find((year) => String(year) === value) ?? null
 }
 
-export function validateProfile(values: ProfileValues): ProfileErrors {
+/** `timeZones`: the zones the student can choose (both the browser and the data source know them, D-068). */
+export function validateProfile(values: ProfileValues, timeZones?: readonly string[]): ProfileErrors {
   const errors: ProfileErrors = {}
   for (const field of PROFILE_FIELDS) {
     const value = values[field].trim()
@@ -96,6 +102,7 @@ export function validateProfile(values: ProfileValues): ProfileErrors {
   if (!errors.academicYear && values.academicYear && !parseAcademicYear(values.academicYear)) {
     errors.academicYear = 'Choose your year of study.'
   }
+  if (!errors.timeZone && timeZoneProblem(values.timeZone.trim(), timeZones)) errors.timeZone = TIME_ZONE_PROBLEM
   return errors
 }
 

@@ -64,8 +64,7 @@ export function selectStudyPlan(sessions: StudySession[], now: Date, minItems = 
   const sorted = [...sessions].sort((a, b) => a.start.localeCompare(b.start))
   const today = sorted.filter((session) => isSameDay(session.start, now)).slice(0, maxItems)
   if (today.some((session) => session.status !== 'completed')) return { today, comingUp: [] }
-  const tomorrowStart = startOfDay(now)
-  tomorrowStart.setDate(tomorrowStart.getDate() + 1)
+  const tomorrowStart = addDays(startOfDay(now), 1)
   const comingUp = sorted
     .filter((session) => new Date(session.start) >= tomorrowStart)
     .slice(0, Math.max(1, minItems - today.length))

@@ -198,6 +198,7 @@ export function toStudent(
     faculty: profile.faculty,
     major: profile.major,
     semester: profile.semester,
+    timeZone: profile.time_zone,
     currentWeek: Math.max(1, teachingWeekNumber(extra.now, weekOne)),
     enrolledCourseIds: extra.courseIds,
     preferences: toStudyPreferences(preferences),

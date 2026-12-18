@@ -1,5 +1,6 @@
 import { mockStudent } from '@/data/mock/student'
-import { avatarProblem, studyPreferencesProblem } from '@/lib/student'
+import { avatarProblem, studyPreferencesProblem, timeZoneProblem } from '@/lib/student'
+import { browserTimeZones, setTimeZone } from '@/lib/timeZone'
 import type { AcademicYear, SemesterSetup, Student, StudyPreferences } from '@/types'
 import { IS_SUPABASE } from './dataSource'
 import { mockResponse } from './mockApi'
@@ -19,12 +20,18 @@ export interface StudentProfilePatch {
   /** Undefined = not set. */
   academicYear: AcademicYear | undefined
   semester: string
+  /** IANA time zone (D-068), one of `getTimeZoneChoices()`. */
+  timeZone: string
 }
 
 /** The student functions; each data source implements all of them (D-053). */
 export interface StudentService {
-  /** The signed-in student. */
+  /** The signed-in student. Also makes their time zone the one every date uses (D-068). */
   getCurrentStudent(): Promise<Student>
+  /** The time zones a student can choose: those both the browser and the data source know (D-068). */
+  getTimeZoneChoices(): Promise<string[]>
+  /** Saves only the time zone (the device notice's "Use Berlin", D-068). */
+  updateStudentTimeZone(timeZone: string): Promise<Student>
   /**
    * Saves the student's profile. The caller validates; values are trimmed here too.
    * Supabase: a changed email only changes once the student opens the confirmation links
@@ -44,10 +51,24 @@ export interface StudentService {
 /** Mock: one fictional profile, changed in memory until reload. */
 const mockStudentService: StudentService = {
   getCurrentStudent() {
+    setTimeZone(mockStudent.timeZone)
+    return mockResponse(mockStudent)
+  },
+
+  getTimeZoneChoices() {
+    return mockResponse(browserTimeZones())
+  },
+
+  updateStudentTimeZone(timeZone) {
+    const problem = timeZoneProblem(timeZone)
+    if (problem) return Promise.reject(problem)
+    mockStudent.timeZone = timeZone
     return mockResponse(mockStudent)
   },
 
   updateStudentProfile(patch) {
+    const problem = timeZoneProblem(patch.timeZone.trim())
+    if (problem) return Promise.reject(problem)
     const { preferredName, academicYear, ...text } = patch
     for (const [key, value] of Object.entries(text) as [keyof typeof text, string][]) mockStudent[key] = value.trim()
     if (academicYear === undefined) delete mockStudent.academicYear
@@ -85,6 +106,8 @@ const mockStudentService: StudentService = {
 
 export const {
   getCurrentStudent,
+  getTimeZoneChoices,
+  updateStudentTimeZone,
   updateStudentProfile,
   updateStudyPreferences,
   updateSemesterSetup,

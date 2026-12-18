@@ -7,7 +7,7 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { pluralize } from '@/lib/academics'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
 import { cn } from '@/lib/cn'
-import { formatDuration, formatTime, isSameDay } from '@/lib/dates'
+import { formatDateWith, formatDayOfMonth, formatDuration, formatTimeRange, formatWeekdayDayMonth, isSameDay } from '@/lib/dates'
 import { ACADEMIC_CATEGORY_ICON, eventDateText, eventLabel } from '@/lib/academicCalendar'
 import { CLASS_TYPE_LABEL, type ClassSpan } from '@/lib/timetable'
 import type { AcademicEvent, Course, ID, StudySession, SuggestedSession } from '@/types'
@@ -80,8 +80,8 @@ export function DayAgenda({
   onAcceptSuggestion,
   onSkipSuggestion,
 }: DayAgendaProps) {
-  const dayName = selectedDay.toLocaleDateString('en-GB', { weekday: 'long' })
-  const dayHeading = selectedDay.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+  const dayName = formatDateWith(selectedDay, { weekday: 'long' })
+  const dayHeading = formatWeekdayDayMonth(selectedDay)
 
   return (
     <Card padding="none" className="overflow-hidden">
@@ -110,7 +110,7 @@ export function DayAgenda({
         {days.map((day) => {
           const selected = isSameDay(day.date, selectedDay)
           const label = [
-            day.date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }),
+            formatWeekdayDayMonth(day.date),
             day.isToday ? 'today' : null,
             day.sessionCount === 0 ? 'no sessions' : pluralize(day.sessionCount, 'session'),
           ]
@@ -132,7 +132,7 @@ export function DayAgenda({
                 aria-hidden="true"
                 className={cn('text-xs font-medium', selected || day.isToday ? 'text-primary-700' : 'text-ink-muted')}
               >
-                {day.date.toLocaleDateString('en-GB', { weekday: 'narrow' })}
+                {formatDateWith(day.date, { weekday: 'narrow' })}
               </span>
               <span
                 aria-hidden="true"
@@ -141,7 +141,7 @@ export function DayAgenda({
                   day.isToday ? 'bg-primary-fill text-white' : 'text-ink',
                 )}
               >
-                {day.date.getDate()}
+                {formatDayOfMonth(day.date)}
               </span>
               {/* Always takes its space, so chips with and without sessions line up */}
               <span
@@ -200,7 +200,7 @@ export function DayAgenda({
                     <span aria-hidden="true" className={cn('size-2 shrink-0 rounded-full', course ? COURSE_ACCENT[course.color].line : 'bg-line-strong')} />
                     <span className="min-w-0 truncate">
                       <span className="tabular-nums">
-                        {formatTime(span.start)}–{formatTime(span.end)}
+                        {formatTimeRange(span.start, span.end)}
                       </span>{' '}
                       · {course?.code ?? 'Class'} {CLASS_TYPE_LABEL[span.meeting.type]}
                       {span.meeting.location && ` · ${span.meeting.location}`}
@@ -282,7 +282,7 @@ interface AgendaSessionCardProps {
 function AgendaSessionCard({ session, course, overlap, onOpen }: AgendaSessionCardProps) {
   const accent = course ? COURSE_ACCENT[course.color] : null
   const code = course?.code ?? 'Course'
-  const timeText = `${formatTime(session.start)}–${formatTime(session.end)}`
+  const timeText = `${formatTimeRange(session.start, session.end)}`
   const completed = session.status === 'completed'
   const missed = session.status === 'missed'
   const label = [

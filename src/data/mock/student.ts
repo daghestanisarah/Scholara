@@ -1,4 +1,5 @@
 import type { Student } from '@/types'
+import { MOCK_TIME_ZONE } from './dateHelpers'
 
 /**
  * FICTIONAL student profile. The person, university, email domain
@@ -15,6 +16,7 @@ export const mockStudent: Student = {
   major: 'Computer Science',
   academicYear: 3,
   semester: 'Fall 2026',
+  timeZone: MOCK_TIME_ZONE,
   currentWeek: 11,
   enrolledCourseIds: [
     'course-cs301',

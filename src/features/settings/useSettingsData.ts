@@ -4,9 +4,11 @@ import { clearAcademicCalendar, getAcademicCalendar } from '@/services/academicC
 import { getStudyProgress } from '@/services/studyProgressService'
 import {
   getCurrentStudent,
+  getTimeZoneChoices,
   removeStudentAvatar,
   updateStudentAvatar,
   updateStudentProfile,
+  updateStudentTimeZone,
   updateStudyPreferences,
   type StudentProfilePatch,
 } from '@/services/studentService'
@@ -18,6 +20,8 @@ export interface SettingsData {
   calendar: AcademicCalendar | null
   /** All courses' weekly study targets together, in hours (D-064). */
   courseHours: number
+  /** The time zones on offer (D-068); null if the list couldn't be read (the database still checks). */
+  timeZones: string[] | null
 }
 
 /**
@@ -34,10 +38,10 @@ export function useSettingsData() {
 
   useEffect(() => {
     let active = true
-    Promise.all([getCurrentStudent(), getAcademicCalendar(), getStudyProgress()])
-      .then(([student, calendar, progress]) => {
+    Promise.all([getCurrentStudent(), getAcademicCalendar(), getStudyProgress(), getTimeZoneChoices().catch(() => null)])
+      .then(([student, calendar, progress, timeZones]) => {
         const courseHours = progress.reduce((total, { weeklyGoalHours }) => total + weeklyGoalHours, 0)
-        if (active) setData({ student, calendar, courseHours })
+        if (active) setData({ student, calendar, courseHours, timeZones })
       })
       .catch(() => {
         if (active) setError('Your settings could not be loaded.')
@@ -70,6 +74,9 @@ export function useSettingsData() {
     [saveStudent],
   )
 
+  /** The device notice's "Use Berlin" (D-068): only the time zone. */
+  const saveTimeZone = useCallback(async (zone: string) => saveStudent(await updateStudentTimeZone(zone)), [saveStudent])
+
   /** The photo applies on its own, not with the profile form's Save button (D-028). */
   const saveAvatar = useCallback(async (dataUrl: string) => saveStudent(await updateStudentAvatar(dataUrl)), [saveStudent])
   const removeAvatar = useCallback(async () => saveStudent(await removeStudentAvatar()), [saveStudent])
@@ -81,5 +88,5 @@ export function useSettingsData() {
     setData((current) => current && { ...current, calendar: null })
   }, [])
 
-  return { data, error, retry, saveProfile, savePreferences, saveAvatar, removeAvatar, removeCalendar }
+  return { data, error, retry, saveProfile, saveTimeZone, savePreferences, saveAvatar, removeAvatar, removeCalendar }
 }

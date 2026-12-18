@@ -4,7 +4,7 @@ import { CalendarPlus, Download, ExternalLink, Pencil, Sparkles, Trash2 } from '
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { COMPLEXITY_LABEL } from '@/lib/academics'
-import { formatDate, formatShortDate, formatTime } from '@/lib/dates'
+import { formatDate, formatShortDate, formatTimeRange } from '@/lib/dates'
 import { formatEstimate, plannedComplexity, plannedMinutes } from '@/lib/materialEstimate'
 import { ROUTES } from '@/routes/paths'
 import { getMaterialFile, type EstimateOverrideInput } from '@/services/courseMaterialService'
@@ -172,7 +172,7 @@ export function MaterialDetailsModal({
               {sessions.map((session) => (
                 <li key={session.id} className="flex flex-wrap justify-between gap-x-3 text-ink">
                   <span className="tabular-nums">
-                    {formatShortDate(session.start)}, {formatTime(session.start)}–{formatTime(session.end)}
+                    {formatShortDate(session.start)}, {formatTimeRange(session.start, session.end)}
                   </span>
                   <span className="text-ink-muted capitalize">{session.status}</span>
                 </li>

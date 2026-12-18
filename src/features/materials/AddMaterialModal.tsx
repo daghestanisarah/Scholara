@@ -19,6 +19,7 @@ import {
 } from '@/lib/materialFiles'
 import type { Course, CourseMaterial, ID, MaterialType } from '@/types'
 import { MATERIAL_TYPE_LABEL } from '@/lib/labels'
+import { formatNumber } from '@/lib/numbers'
 import { normalizeUrl } from '@/lib/validation'
 import { MATERIAL_FORMAT_ICON, MATERIAL_FORMAT_LABEL } from '@/lib/materials'
 import { categoryForFile, emptyAddValues, MATERIAL_TITLE_MAX_LENGTH, NOTE_MAX_LENGTH, URL_MAX_LENGTH, validateAddMaterial, type AddMaterialValues, type AddMode } from './materialForm'
@@ -323,7 +324,7 @@ export function AddMaterialModal({ open, onClose, courses, defaultCourseId, acti
             onChange={(event) => set('body', event.target.value)}
             maxLength={NOTE_MAX_LENGTH}
             placeholder="Write your notes here…"
-            hint={`${values.body.length.toLocaleString('en-GB')} / ${NOTE_MAX_LENGTH.toLocaleString('en-GB')} characters`}
+            hint={`${formatNumber(values.body.length, 0)} / ${formatNumber(NOTE_MAX_LENGTH, 0)} characters`}
             error={errors.body}
             required
           />

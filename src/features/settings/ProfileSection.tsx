@@ -3,6 +3,8 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { academicYearLabel, ACADEMIC_YEARS, displayFullName } from '@/lib/student'
+import { timeZoneLabel } from '@/lib/timeZone'
+import { TimeZoneNotice } from '@/features/timeZone/TimeZoneNotice'
 import type { StudentProfilePatch } from '@/services/studentService'
 import type { Student } from '@/types'
 import {
@@ -19,6 +21,10 @@ import { SettingsSection } from './SettingsSection'
 
 interface ProfileSectionProps {
   student: Student
+  /** The time zones on offer (D-068); null = not known (the browser's check only). */
+  timeZones: string[] | null
+  /** The device notice's "Use Berlin": saves only the zone; shows its own toast and throws on failure. */
+  onUseDeviceZone: (zone: string) => Promise<void>
   /** Saves and returns the saved student; shows its own toast and throws on failure (the form then keeps the changes). */
   onSave: (patch: StudentProfilePatch) => Promise<Student>
   onDirtyChange: (dirty: boolean) => void
@@ -31,14 +37,21 @@ const FORM_ID = 'settings-profile-form'
 const fieldId = (field: ProfileField) => `profile-${field}`
 
 /** Profile details the student types in, saved with "Save changes". */
-export function ProfileSection({ student, onSave, onDirtyChange, onUploadPhoto, onRemovePhoto }: ProfileSectionProps) {
+export function ProfileSection({ student, timeZones, onUseDeviceZone, onSave, onDirtyChange, onUploadPhoto, onRemovePhoto }: ProfileSectionProps) {
   const saved = profileToValues(student)
   const [values, setValues] = useState<ProfileValues>(saved)
   const [submitted, setSubmitted] = useState(false)
   const [saving, setSaving] = useState(false)
+  // The zone can be saved on its own (the device notice): the field follows, other typed values stay
+  const [savedZone, setSavedZone] = useState(student.timeZone)
+  if (student.timeZone !== savedZone) {
+    setSavedZone(student.timeZone)
+    setValues((current) => ({ ...current, timeZone: student.timeZone }))
+  }
+  const zoneChoices = timeZones ?? undefined
 
   const dirty = !sameProfile(values, saved)
-  const errors = submitted ? validateProfile(values) : {}
+  const errors = submitted ? validateProfile(values, zoneChoices) : {}
 
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange])
 
@@ -47,7 +60,7 @@ export function ProfileSection({ student, onSave, onDirtyChange, onUploadPhoto, 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
     setSubmitted(true)
-    const found = validateProfile(values)
+    const found = validateProfile(values, zoneChoices)
     const firstInvalid = PROFILE_FIELDS.find((field) => found[field])
     if (firstInvalid) {
       document.getElementById(fieldId(firstInvalid))?.focus()
@@ -107,6 +120,8 @@ export function ProfileSection({ student, onSave, onDirtyChange, onUploadPhoto, 
         onRemove={onRemovePhoto}
       />
 
+      <TimeZoneNotice timeZone={student.timeZone} onUseDeviceZone={onUseDeviceZone} />
+
       <form id={FORM_ID} onSubmit={handleSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
         {text('firstName', 'First name', { autoComplete: 'given-name' })}
         {text('lastName', 'Last name', { autoComplete: 'family-name' })}
@@ -140,6 +155,24 @@ export function ProfileSection({ student, onSave, onDirtyChange, onUploadPhoto, 
           ))}
         </Select>
         {text('semester', 'Semester', { hint: 'For example “Fall 2026”.' })}
+        <Input
+          id={fieldId('timeZone')}
+          label="Time zone"
+          list="profile-time-zone-options"
+          autoComplete="off"
+          spellCheck={false}
+          value={values.timeZone}
+          onChange={(event) => set('timeZone')(event.target.value)}
+          error={errors.timeZone}
+          hint="Type a city to search. Today, this week and your deadlines follow this time zone."
+        />
+        <datalist id="profile-time-zone-options">
+          {(timeZones ?? [student.timeZone]).map((zone) => (
+            <option key={zone} value={zone}>
+              {timeZoneLabel(zone)}
+            </option>
+          ))}
+        </datalist>
       </form>
     </SettingsSection>
   )

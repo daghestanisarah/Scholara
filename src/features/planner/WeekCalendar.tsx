@@ -6,7 +6,7 @@ import { Select } from '@/components/ui/Select'
 import { pluralize } from '@/lib/academics'
 import { COURSE_ACCENT } from '@/lib/courseAccent'
 import { cn } from '@/lib/cn'
-import { formatDuration, formatTime, isSameDay } from '@/lib/dates'
+import { formatDateWith, formatDayOfMonth, formatDuration, formatTimeRange, formatWeekday, isSameDay } from '@/lib/dates'
 import { noClassesEvent, classText, type ClassSpan } from '@/lib/timetable'
 import type { AcademicEvent, ID, StudySession, SuggestedSession } from '@/types'
 import type { CourseLookup } from '@/lib/courses'
@@ -201,7 +201,7 @@ export function WeekCalendar({
                     className={cn('border-l border-line px-1 py-2 text-center', today && 'bg-primary-50')}
                   >
                     <p className={cn('text-xs font-medium', today ? 'text-primary-700' : 'text-ink-muted')}>
-                      {day.toLocaleDateString('en-GB', { weekday: 'short' })}
+                      {formatWeekday(day)}
                       {today && <span className="sr-only"> (today)</span>}
                     </p>
                     <p
@@ -210,7 +210,7 @@ export function WeekCalendar({
                         today ? 'bg-primary-fill text-white' : 'text-ink',
                       )}
                     >
-                      {day.getDate()}
+                      {formatDayOfMonth(day)}
                     </p>
                   </div>
                 )
@@ -253,7 +253,7 @@ export function WeekCalendar({
                     {noClasses && <div aria-hidden="true" data-no-classes className="pointer-events-none absolute inset-0 bg-hatch" />}
                     {dayClasses.length > 0 && (
                       <span className="sr-only">
-                        Classes on {day.toLocaleDateString('en-GB', { weekday: 'long' })}:{' '}
+                        Classes on {formatDateWith(day, { weekday: 'long' })}:{' '}
                         {dayClasses.map((span) => classText(span, courses.get(span.courseId)?.code ?? 'Class')).join('; ')}
                       </span>
                     )}
@@ -400,7 +400,7 @@ function DropPreview({ day, startMinutes, minutes, valid, range, courseLine }: D
         <span className={cn('w-1 shrink-0', valid ? courseLine : 'bg-danger')} />
         <span className="min-w-0 flex-1 px-1.5 py-0.5">
           <span className={cn('block truncate font-semibold tabular-nums', valid ? 'text-primary-700' : 'text-danger')}>
-            {formatTime(start)}–{formatTime(end)}
+            {formatTimeRange(start, end)}
           </span>
           <span className={cn('block truncate', valid ? 'text-ink-muted' : 'text-danger')}>
             {valid ? formatDuration(minutes) : 'Can’t start in the past'}

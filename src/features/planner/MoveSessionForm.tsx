@@ -3,10 +3,9 @@ import { MoveRight } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Select } from '@/components/ui/Select'
 import { parseDateOnly, toDateOnly } from '@/lib/academicCalendar'
-import { addDays, atMinutes, formatShortDate, minutesOfDay, startOfDay } from '@/lib/dates'
+import { addDays, atMinutes, formatClock, formatShortDate, minutesOfDay, startOfDay } from '@/lib/dates'
 import type { StudySession } from '@/types'
 import { durationMinutes } from './plannerTime'
-import { toTimeInputValue } from './sessionForm'
 
 /** The days offered: today and the next 13. */
 export const MOVE_DAYS = 14
@@ -82,13 +81,13 @@ export function MoveSessionForm({ session, now, onMove, onCancel }: MoveSessionF
         >
           {times.map((option) => (
             <option key={option} value={option}>
-              {toTimeInputValue(option)}
+              {formatClock(option)}
             </option>
           ))}
         </Select>
       </div>
       <p className="text-sm text-ink-muted">
-        Ends at {toTimeInputValue(start + minutes)}. The length stays the same.
+        Ends at {formatClock(start + minutes)}. The length stays the same.
       </p>
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button variant="secondary" size="sm" onClick={onCancel}>

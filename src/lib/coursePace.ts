@@ -3,7 +3,7 @@
  * Pure functions only (no React, no data loading), so they are easy to test
  * and can be reused by other pages later (e.g. My Courses, Study Planner).
  */
-import { startOfWeek } from './dates'
+import { dayParts, startOfWeek } from './dates'
 
 export type PaceStatus = 'at_risk' | 'behind' | 'on_track'
 
@@ -14,12 +14,12 @@ export const PACE_STATUS_LABEL: Record<PaceStatus, string> = {
   on_track: 'On track',
 }
 
-/** From this hour (local time) "today" is nearly over, so "Start today" reads "Start tomorrow". */
+/** From this hour (the student's clock) "today" is nearly over, so "Start today" reads "Start tomorrow". */
 export const PACE_LATE_HOUR = 20
 
 /** "today", or "tomorrow" from 20:00: the day a study session can still realistically happen. */
 export function paceSessionDay(now: Date): 'today' | 'tomorrow' {
-  return now.getHours() >= PACE_LATE_HOUR ? 'tomorrow' : 'today'
+  return dayParts(now).hour >= PACE_LATE_HOUR ? 'tomorrow' : 'today'
 }
 
 /**

@@ -6,7 +6,7 @@ import { ProgressRing } from '@/components/ui/ProgressRing'
 import { TextLink } from '@/components/ui/TextLink'
 import { formatHours, toPercent } from '@/lib/academics'
 import { cn } from '@/lib/cn'
-import { formatTime, formatWeekday } from '@/lib/dates'
+import { formatTimeRange, formatWeekday } from '@/lib/dates'
 import { ROUTES } from '@/routes/paths'
 import type { ID, StudySession } from '@/types'
 import { isSessionInProgress, sessionHours } from '@/lib/sessions'
@@ -145,7 +145,7 @@ function SessionRow({ session, courseLabel, now, upcomingDay, onToggleCompleted 
           <Clock aria-hidden="true" className="size-3.5 shrink-0" />
           <span>
             {upcomingDay ? `${upcomingDay} · ` : ''}
-            {formatTime(session.start)}–{formatTime(session.end)} · {formatHours(sessionHours(session))} h
+            {formatTimeRange(session.start, session.end)} · {formatHours(sessionHours(session))} h
           </span>
         </p>
       </div>

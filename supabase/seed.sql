@@ -63,6 +63,7 @@ update public.profiles set
   major = 'Computer Science',
   academic_year = '3',
   semester = 'Fall 2026',
+  time_zone = 'Asia/Amman',
   teaching_week_one = pg_temp.monday() - 70,
   avatar_url = null
 where user_id = pg_temp.id('student-001');

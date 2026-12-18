@@ -20,7 +20,7 @@ let student: TestStudent | undefined
 
 beforeAll(async () => {
   for (const [name, value] of Object.entries(browserEnv())) vi.stubEnv(name, value)
-  student = await createStudent('Services')
+  student = await createStudent('Services', null) // no zone in its metadata: the database's fallback (D-068)
 })
 
 afterAll(async () => {
@@ -68,6 +68,7 @@ describe('a new student saves their settings', () => {
       lastName: 'Student',
       email: student?.email,
       currentWeek: 1,
+      timeZone: 'UTC', // created without a zone in its metadata: the database's fallback (D-068)
       enrolledCourseIds: [],
       preferences: { dailyStudyHours: 2, preferredStudyTimes: ['evening'], maxSessionMinutes: 60 },
     })
@@ -89,17 +90,18 @@ describe('a new student saves their settings', () => {
       major: 'Computer Engineering',
       academicYear: 'postgraduate',
       semester: 'Spring 2027',
+      timeZone: ' Europe/Berlin ',
     })
-    expect(saved).toMatchObject({ firstName: 'Nour', preferredName: 'Noor', academicYear: 'postgraduate', semester: 'Spring 2027' })
+    expect(saved).toMatchObject({ firstName: 'Nour', preferredName: 'Noor', academicYear: 'postgraduate', semester: 'Spring 2027', timeZone: 'Europe/Berlin' })
     const cleared = await studentService.updateStudentProfile({
       firstName: 'Nour', lastName: 'Saleh', preferredName: '', email: student?.email ?? '', studentNumber: '', university: '',
-      faculty: '', major: '', academicYear: 2, semester: '',
+      faculty: '', major: '', academicYear: 2, semester: '', timeZone: 'Europe/Berlin',
     })
     expect(cleared).not.toHaveProperty('preferredName')
     expect(cleared.academicYear).toBe(2)
     const noYear = await studentService.updateStudentProfile({
       firstName: 'Nour', lastName: 'Saleh', preferredName: '', email: student?.email ?? '', studentNumber: '', university: '',
-      faculty: '', major: '', academicYear: undefined, semester: '',
+      faculty: '', major: '', academicYear: undefined, semester: '', timeZone: 'Europe/Berlin',
     })
     expect(noYear).not.toHaveProperty('academicYear')
   })
@@ -149,7 +151,7 @@ describe('a new student saves their settings', () => {
     const saved = await studentService.updateStudentProfile({
       firstName: current.firstName, lastName: current.lastName, preferredName: '', email: ` ${newEmail} `,
       studentNumber: current.studentNumber, university: current.university, faculty: current.faculty, major: current.major,
-      academicYear: current.academicYear, semester: current.semester,
+      academicYear: current.academicYear, semester: current.semester, timeZone: current.timeZone,
     })
     expect(saved.email).toBe(student?.email)
     expect(saved.pendingEmail).toBe(newEmail)

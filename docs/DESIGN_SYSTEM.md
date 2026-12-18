@@ -403,6 +403,7 @@ No shadows on buttons or inputs.
 - **Locked options:** shown as a disabled `Switch` with a reason (e.g. "Overdue alerts: Always on, so nothing slips through"), never just hidden.
 - **Semester calendar section** (`CalendarSection`, D-037, between Study preferences and Notifications): a 3-column `dl` (Semester, Dates, Source), then a bordered action row: secondary "Open Semester calendar", ghost "Replace calendar" (`FileUp`) and `danger-ghost` "Remove" (`Trash2`, danger confirm dialog). Without a calendar: one muted sentence and a primary "Upload semester calendar".
 - **Profile photo control:** at the top of the Profile card: `xl` avatar with a `ring-4 ring-primary-50`, secondary `sm` "Upload photo" (opens a hidden file input; spinner + "Processing…" while working) and `danger-ghost` `sm` "Remove" (only with a photo). Hint "JPG, PNG or WebP, up to 5 MB. Cropped to a square."; problems appear in `text-xs text-danger` under it (`role="alert"`).
+- **Time zone field** (D-068): the last field of the Profile form, a normal `Input` with a datalist, so typing a city filters the list ("Berlin (GMT+1)"). Hint: "Type a city to search. Today, this week and your deadlines follow this time zone." A name that isn't in the list gets the usual field error after Save ("Choose a time zone from the list.").
 - **Anchors:** links can open Settings at `#settings-profile`, `#settings-photo`, `#settings-calendar` or `#settings-notifications`; the page scrolls there and focuses the section heading (or the upload button).
 - **Loading:** `SettingsSkeleton` (static `bg-line` blocks). **Error:** a Card with `EmptyState` and a "Try again" button.
 
@@ -425,6 +426,14 @@ No shadows on buttons or inputs.
 - Focus moves to the title; the sentence has `role="alert"`.
 - The sentence says what helps: "Your data is safe. Reload the page to try again." · "Scholara was just updated. Reload to get the latest version." · "This page couldn’t load. Check your connection and reload."
 - While the app finds out whether a reload helps, the area is blank (`PageLoading`), like any page that is loading.
+
+## Time zone notice (D-068)
+
+`features/timeZone/TimeZoneNotice.tsx`, on the Overview under the `PageHeader` (`mb-6`), only when the device's zone isn't the student's and the student hasn't chosen Keep on this device. Neutral, not a warning: `rounded-control border border-line bg-canvas px-3 py-2 text-sm`, a muted `Globe` icon, one sentence "Your device is set to Berlin (GMT+1). Scholara uses Amman (GMT+3).", then secondary `sm` "Use Berlin" (spinner while saving; success toast "Saved. Scholara now uses Berlin (GMT+1).") and ghost `sm` "Keep Amman". `role="status"`. Stacks under the text below `sm`. Zone labels: the city from the IANA name plus the current offset ("GMT−8", "GMT+5:30").
+
+## Dates, times and numbers (D-068)
+
+Written through `Intl` in the **browser's locale** and the **student's zone** (helpers in `lib/dates.ts` and `lib/numbers.ts`; never `toLocale*` or hand-built strings). In en-GB: "Wed 9 Dec", "Wednesday, 9 December 2026", "14 – 20 Dec 2026" (a range keeps one month name; across New Year both years), "10:00–11:30", 24-hour clock; in en-US "Dec 9", "10:00 – 11:30 AM". Numbers: "1.5 h", "87.5%", "2.4 MB" with the locale's decimal sign. The words around them ("Due tomorrow", "in 3 days", "1 h 30 min") are still English until translations exist.
 
 ## Interaction states
 
