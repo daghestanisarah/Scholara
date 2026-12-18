@@ -4,6 +4,7 @@
  */
 import type { Page } from '@playwright/test'
 import {
+  accountClient,
   authLink,
   createAccount,
   deleteAccounts,
@@ -21,9 +22,10 @@ import {
 
 const signUpEmail = uniqueEmail('signup')
 const limitedEmail = uniqueEmail('limited')
+const usEmail = uniqueEmail('us')
 
 test.afterAll(async () => {
-  await deleteAccounts(signUpEmail, limitedEmail)
+  await deleteAccounts(signUpEmail, limitedEmail, usEmail)
 })
 
 async function fillSignUp(page: Page, email: string, password: string) {
@@ -75,6 +77,30 @@ test('sign up, confirm the email, and only then sign in', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => localStorage.getItem('scholara-auth') !== null)).toBe(false)
   await page.goto('/planner')
   await expect(page).toHaveURL(/\/login\?redirect=%2Fplanner$/)
+})
+
+test.describe('a sign-up from a US browser in New York', () => {
+  test.use({ locale: 'en-US', timezoneId: 'America/New_York' })
+
+  test('the new profile gets the browser’s zone (D-068) and first day of the week (D-069)', async ({ page }) => {
+    const password = newPassword()
+    await fillSignUp(page, usEmail, password)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Check your email')
+    const [email] = await emailsTo(usEmail)
+    await page.goto(authLink(email.text))
+    await expect(page.getByRole('button', { name: 'Account menu for Nour Saleh' })).toBeVisible()
+
+    // Stored by the sign-up trigger from the form's metadata
+    const client = await accountClient({ email: usEmail, password })
+    expect((await client.from('profiles').select('time_zone').single()).data).toEqual({ time_zone: 'America/New_York' })
+    expect((await client.from('preferences').select('week_start').single()).data).toEqual({ week_start: 'sunday' })
+
+    // And the app uses them: no device notice, Settings shows both
+    await expect(page.getByRole('status').filter({ hasText: 'Your device is set to' })).toHaveCount(0)
+    await page.goto('/settings')
+    await expect(section(page, 'Profile').getByRole('combobox', { name: 'Time zone' })).toHaveValue('America/New_York')
+    await expect(section(page, 'Study preferences').getByRole('combobox', { name: 'Week starts on' })).toHaveValue('sunday')
+  })
 })
 
 test('an email limit (429) shows no error and reveals nothing; Resend waits calmly', async ({ page }) => {
