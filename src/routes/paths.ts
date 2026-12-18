@@ -14,6 +14,8 @@ export const ROUTES = {
   /** Semester calendar (D-037) and its import flow (upload → review → save). */
   CALENDAR: '/calendar',
   CALENDAR_IMPORT: '/calendar/import',
+  /** "Enter your semester dates" (D-070): the calendar typed in by hand. */
+  CALENDAR_DATES: '/calendar/dates',
   ASSIGNMENTS: '/assignments',
   ASSISTANT: '/assistant',
   MATERIALS: '/materials',

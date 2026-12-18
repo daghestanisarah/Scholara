@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Info, LoaderCircle, Plus, TriangleAlert } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
@@ -189,6 +189,12 @@ export default function CalendarImportPage() {
           Step 1 of 2 · Your calendar
         </h2>
         <ImportChooser initial={source} error={step.error} onChange={setSource} onSubmit={read} />
+        <p className="mt-5 border-t border-line pt-4 text-sm text-ink-muted">
+          No calendar file?{' '}
+          <Link to={ROUTES.CALENDAR_DATES} state={{ from: returnTo }} className="font-medium text-primary-600 hover:text-primary-700 hover:underline">
+            Enter the dates yourself
+          </Link>
+        </p>
       </Card>
     )
   } else if (step.name === 'reading') {

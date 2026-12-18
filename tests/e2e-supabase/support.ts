@@ -128,6 +128,7 @@ export function appPages(courseId?: string): { path: string; heading: string | R
     { path: '/planner', heading: 'Study Planner' },
     { path: '/calendar', heading: 'Semester calendar' },
     { path: '/calendar/import', heading: 'Import your semester calendar' },
+    { path: '/calendar/dates', heading: 'Enter your semester dates' },
     { path: '/assignments', heading: 'Assignments' },
     { path: '/assistant', heading: 'AI Assistant' },
     { path: '/materials', heading: 'Study Materials' },

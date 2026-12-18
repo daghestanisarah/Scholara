@@ -157,6 +157,37 @@ describe('the semester calendar', () => {
   })
 })
 
+describe('the semester dates form (D-070)', () => {
+  beforeAll(() => signInAs(owner.email, owner.password))
+  afterAll(() => calendar.clearAcademicCalendar())
+
+  const start: NewAcademicEvent = { title: 'Semester starts', category: 'semester_start', start: '2027-02-01', precision: 'day', source: 'student' }
+
+  it('dates typed in make a calendar that wasn’t uploaded, and rename the profile’s semester in the same step', async () => {
+    const saved = await calendar.saveAcademicCalendar({ events: [start], semester: ' Spring 2027 ', keepUpload: true })
+    expect(saved).toEqual({ semester: 'Spring 2027', events: [{ ...start, id: expect.any(String) }] }) // no time, no file
+    expect((await students.getCurrentStudent()).semester).toBe('Spring 2027')
+    expect(psqlJson(`select to_json(semester) from public.profiles where user_id = '${other.id}'`)).toBe('') // nobody else's
+  })
+
+  it('saved over an import, they keep the upload’s time and file', async () => {
+    const imported = await calendar.saveAcademicCalendar({ events: [holiday], fileName: 'spring.pdf' })
+    const saved = await calendar.saveAcademicCalendar({ events: [start, holiday], semester: 'Spring 2027', keepUpload: true })
+    expect(saved).toMatchObject({ uploadedAt: imported.uploadedAt, fileName: 'spring.pdf' })
+    expect(saved.events).toHaveLength(2)
+  })
+
+  it('all or nothing: a semester name that is empty or too long changes neither the calendar nor the profile', async () => {
+    const before = await calendar.getAcademicCalendar()
+    for (const semester of [' ', 'x'.repeat(31)]) {
+      await expect(calendar.saveAcademicCalendar({ events: [], semester, keepUpload: true })).rejects.toMatchObject({ code: '22023' })
+    }
+    await expect(calendar.saveAcademicCalendar({ events: [{ ...start, end: '2027-01-01' }], semester: 'Renamed', keepUpload: true })).rejects.toBeDefined()
+    expect(await calendar.getAcademicCalendar()).toEqual(before)
+    expect((await students.getCurrentStudent()).semester).toBe('Spring 2027')
+  })
+})
+
 describe('notifications', () => {
   beforeAll(async () => {
     await signInAs(owner.email, owner.password)

@@ -20,6 +20,7 @@ export const APP_ROUTES = [
   { path: '/planner', heading: 'Study Planner' },
   { path: '/calendar', heading: 'Semester calendar' },
   { path: '/calendar/import', heading: /calendar/i },
+  { path: '/calendar/dates', heading: 'Enter your semester dates' },
   { path: '/assignments', heading: 'Assignments' },
   { path: '/assistant', heading: 'AI Assistant' },
   { path: '/materials', heading: 'Study Materials' },

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { CalendarRange, FileUp, Trash2 } from 'lucide-react'
+import { CalendarRange, FileUp, PencilLine, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { buttonClasses } from '@/components/ui/buttonClasses'
 import { pluralize } from '@/lib/academics'
@@ -16,7 +16,7 @@ interface CalendarSectionProps {
   onRemove: () => void
 }
 
-/** Where the import's Cancel returns: back to this section. */
+/** Where the import's and the dates form's Cancel return: back to this section. */
 const IMPORT_STATE = { from: settingsPath(SETTINGS_ANCHOR.calendar) }
 
 /** "calendar.pdf, uploaded 2 h ago" / "Uploaded yesterday" / "Added by you". */
@@ -29,7 +29,7 @@ function sourceText(calendar: AcademicCalendar, now: Date): string {
   return calendar.fileName ? `${calendar.fileName}, ${uploaded}` : uploaded.charAt(0).toUpperCase() + uploaded.slice(1)
 }
 
-/** The semester calendar (D-037): what is saved, Replace (→ import) and Remove; or Upload when there is none. */
+/** The semester calendar (D-037): what is saved, Replace (→ import), Edit dates (→ the dates form, D-070) and Remove; or Upload / Enter the dates when there is none. */
 export function CalendarSection({ calendar, semester, now, onRemove }: CalendarSectionProps) {
   return (
     <SettingsSection
@@ -69,15 +69,25 @@ export function CalendarSection({ calendar, semester, now, onRemove }: CalendarS
               <FileUp aria-hidden="true" className="size-4" />
               Replace calendar
             </Link>
+            <Link to={ROUTES.CALENDAR_DATES} state={IMPORT_STATE} className={buttonClasses({ variant: 'ghost' })}>
+              <PencilLine aria-hidden="true" className="size-4" />
+              Edit dates
+            </Link>
             <Button variant="danger-ghost" icon={Trash2} onClick={onRemove}>
               Remove
             </Button>
           </>
         ) : (
-          <Link to={ROUTES.CALENDAR_IMPORT} state={IMPORT_STATE} className={buttonClasses({ variant: 'primary' })}>
-            <FileUp aria-hidden="true" className="size-4" />
-            Upload semester calendar
-          </Link>
+          <>
+            <Link to={ROUTES.CALENDAR_IMPORT} state={IMPORT_STATE} className={buttonClasses({ variant: 'primary' })}>
+              <FileUp aria-hidden="true" className="size-4" />
+              Upload semester calendar
+            </Link>
+            <Link to={ROUTES.CALENDAR_DATES} state={IMPORT_STATE} className={buttonClasses({ variant: 'ghost' })}>
+              <PencilLine aria-hidden="true" className="size-4" />
+              Enter the dates yourself
+            </Link>
+          </>
         )}
       </div>
     </SettingsSection>

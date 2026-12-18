@@ -49,10 +49,15 @@ export function SetupSemesterCard({ steps, onPreferencesChecked, onHide, classNa
       </Link>
     ),
     calendar: (
-      <Link to={ROUTES.CALENDAR_IMPORT} state={{ from: ROUTES.OVERVIEW }} className={buttonClasses({ variant: 'secondary', size: 'sm' })}>
-        <FileUp aria-hidden="true" className="size-4" />
-        Upload semester calendar
-      </Link>
+      <>
+        <Link to={ROUTES.CALENDAR_IMPORT} state={{ from: ROUTES.OVERVIEW }} className={buttonClasses({ variant: 'secondary', size: 'sm' })}>
+          <FileUp aria-hidden="true" className="size-4" />
+          Upload semester calendar
+        </Link>
+        <Link to={ROUTES.CALENDAR_DATES} state={{ from: ROUTES.OVERVIEW }} className={buttonClasses({ variant: 'ghost', size: 'sm' })}>
+          Enter dates
+        </Link>
+      </>
     ),
     materials: (
       <Link to={ROUTES.MATERIALS} className={buttonClasses({ variant: 'secondary', size: 'sm' })}>
@@ -83,8 +88,8 @@ export function SetupSemesterCard({ steps, onPreferencesChecked, onHide, classNa
       hint: 'The courses you take this semester, with their class times.',
     },
     calendar: {
-      title: 'Semester calendar imported',
-      hint: 'Scholara marks exam periods, holidays and breaks, and plans around them.',
+      title: 'Semester calendar added',
+      hint: 'Upload it or enter the dates yourself. Scholara marks exam periods, holidays and breaks, and plans around them.',
     },
     materials: {
       title: 'Course materials added and estimated',

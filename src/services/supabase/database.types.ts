@@ -470,7 +470,7 @@ isOneToOne: false
 { Args: { "p_add": Json,"p_put": Json,"p_remove": (string)[],"p_series": Json }; Returns: Json
                            },
 "save_academic_calendar":
-{ Args: { "p_events": Json,"p_file_name"?: string }; Returns: undefined
+{ Args: { "p_events": Json,"p_file_name"?: string,"p_keep_upload"?: boolean,"p_semester"?: string }; Returns: undefined
                            },
 "save_course":
 { Args: { "p_course": Json,"p_id"?: string,"p_meetings": Json }; Returns: string

@@ -32,10 +32,12 @@ function requireUuid(eventId: ID) {
 export const supabaseAcademicCalendarService: AcademicCalendarService = {
   getAcademicCalendar: readCalendar,
 
-  async saveAcademicCalendar({ events, fileName }) {
+  async saveAcademicCalendar({ events, fileName, semester, keepUpload }) {
     const { error } = await supabase().rpc('save_academic_calendar', {
       p_events: events.map(academicEventToJson),
       ...(fileName ? { p_file_name: fileName } : {}),
+      ...(semester !== undefined ? { p_semester: semester } : {}),
+      ...(keepUpload ? { p_keep_upload: true } : {}),
     })
     if (error) throw error
     const saved = await readCalendar()

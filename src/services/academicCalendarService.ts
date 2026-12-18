@@ -15,7 +15,15 @@ export type AcademicEventChanges = Omit<NewAcademicEvent, 'source' | 'confidence
 
 export interface SaveCalendarInput {
   events: NewAcademicEvent[]
+  /** The imported file's name. */
   fileName?: string
+  /** The semester's name ("Enter your semester dates", D-070): saved to the profile too. Absent: the profile's stays. */
+  semester?: string
+  /**
+   * Dates typed in by hand (D-070): not an upload, so the calendar keeps the time and file name of
+   * the upload it came from (none for a new calendar) instead of "uploaded just now".
+   */
+  keepUpload?: boolean
 }
 
 /**
@@ -58,10 +66,15 @@ const mockAcademicCalendarService: AcademicCalendarService = {
   },
 
   saveAcademicCalendar(input) {
+    if (input.semester !== undefined) mockStudent.semester = input.semester.trim()
+    const previous = mockAcademicCalendar.current
+    const upload = input.keepUpload
+      ? { uploadedAt: previous?.uploadedAt, fileName: previous?.fileName }
+      : { uploadedAt: new Date().toISOString(), fileName: input.fileName }
     const calendar: AcademicCalendar = {
       semester: mockStudent.semester,
-      uploadedAt: new Date().toISOString(),
-      ...(input.fileName ? { fileName: input.fileName } : {}),
+      ...(upload.uploadedAt ? { uploadedAt: upload.uploadedAt } : {}),
+      ...(upload.fileName ? { fileName: upload.fileName } : {}),
       events: sortEvents(newEventIds(input.events)),
     }
     mockAcademicCalendar.current = calendar

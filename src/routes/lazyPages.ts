@@ -21,6 +21,7 @@ const PAGE_IMPORTS = {
   [ROUTES.PLANNER]: () => import('@/pages/StudyPlannerPage'),
   [ROUTES.CALENDAR]: () => import('@/pages/SemesterCalendarPage'),
   [ROUTES.CALENDAR_IMPORT]: () => import('@/pages/CalendarImportPage'),
+  [ROUTES.CALENDAR_DATES]: () => import('@/pages/SemesterDatesPage'),
   [ROUTES.ASSIGNMENTS]: () => import('@/pages/AssignmentsPage'),
   [ROUTES.ASSISTANT]: () => import('@/pages/AiAssistantPage'),
   [ROUTES.MATERIALS]: () => import('@/pages/StudyMaterialsPage'),
