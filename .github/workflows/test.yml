@@ -36,7 +36,7 @@ jobs:
       - name: Install Chromium for Playwright
         run: npx playwright install --with-deps chromium
       - name: Demo-mode e2e, shard ${{ matrix.shard }} of 3
-        run: npx playwright test --project=chromium --shard=${{ matrix.shard }}/3 --reporter=list,blob
+        run: npx playwright test --project=chromium --shard=${{ matrix.shard }}/3 --reporter=list,github,blob
       - name: Keep this shard's results for the merged report
         if: always()
         uses: actions/upload-artifact@v7
