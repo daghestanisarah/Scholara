@@ -58,7 +58,7 @@ export function CalendarSection({ calendar, semester, now, onRemove }: CalendarS
         </p>
       )}
 
-      <div className="mt-5 flex flex-col gap-2 border-t border-line pt-5 sm:flex-row">
+      <div className="mt-5 flex flex-col gap-2 border-t border-line pt-5 sm:flex-row sm:flex-wrap">
         {calendar ? (
           <>
             <Link to={ROUTES.CALENDAR} className={buttonClasses({ variant: 'secondary' })}>

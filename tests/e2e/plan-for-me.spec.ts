@@ -268,8 +268,9 @@ test.describe('inputs', () => {
     await page.getByRole('button', { name: 'Plan for me' }).click()
     const dialog = page.getByRole('dialog', { name: 'Plan for me' })
     await dialog.getByRole('button', { name: 'Until exams' }).click()
-    await expect(dialog.getByTestId('plan-summary')).toHaveText(/^7 exams, /)
+    // First: if a final is still undated, this message shows the whole dialog
     await expect(dialog).not.toContainText('have no date yet')
+    await expect(dialog.getByTestId('plan-summary')).toHaveText(/^7 exams, /)
     await dialog.getByRole('button', { name: 'Suggest sessions' }).click()
     const finals = reviewPanel(page).getByRole('region', { name: 'CS301 final' })
     await expect(finals).toContainText(/Exams from ~\d+ \w{3}/)
