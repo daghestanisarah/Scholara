@@ -54,6 +54,12 @@ Then a beta with 20–50 students, then Launch (domain, real email, Arabic right
 
 ## Done
 
+### 2026-12-18: Sign-in focus fix, a US sign-up test, the week start note
+
+- **Focus fix:** the sign-in, sign-up, forgot and reset password pages focused their error or confirmation alert in a `requestAnimationFrame` after an `await`, which could run before React had rendered the alert (the flaky Supabase-mode "sign up, confirm the email, then sign in" test). `useFocusAfterRender` (`features/auth/`) focuses it in an effect after the render instead.
+- **Test:** a Supabase-mode sign-up with locale en-US from America/New_York gets that time zone and a Sunday week start.
+- **Settings → Study preferences:** while a new week start is unsaved, one muted line under the field says "Weeks you’ve already studied keep their old start day." No dialog.
+
 ### 2026-12-18: Backend step 3b: week start and credit system (D-069)
 
 - **Week start:** Saturday, Sunday or Monday (Settings → Study preferences; a new account gets the browser's). The planner week, the month grid, the Overview's week, weekly targets, the pace grace period, Plan for me's "This week", teaching weeks and every weekday list start on that day at 00:00 in the student's zone.

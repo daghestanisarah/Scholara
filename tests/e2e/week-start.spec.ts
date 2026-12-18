@@ -54,6 +54,31 @@ test.describe('week start', () => {
     await expect(section(page, 'Study preferences').getByRole('combobox', { name: 'Week starts on' })).toHaveValue('sunday')
   })
 
+  test('changing the start day shows one calm line until it is saved or changed back', async ({ page }) => {
+    await openPage(page, '/settings')
+    const study = section(page, 'Study preferences')
+    const weekStart = study.getByRole('combobox', { name: 'Week starts on' })
+    const note = study.getByText('Weeks you’ve already studied keep their old start day.')
+    await expect(weekStart).toHaveValue('monday')
+    await expect(note).toBeHidden()
+
+    await weekStart.selectOption('Sunday')
+    await expect(note).toBeVisible()
+    await expect(study.getByRole('status')).toHaveText('Weeks you’ve already studied keep their old start day.')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+
+    // Back to the saved day: the line goes away
+    await weekStart.selectOption('Monday')
+    await expect(note).toBeHidden()
+
+    // Saved: the new day is the old one now
+    await weekStart.selectOption('Saturday')
+    await expect(note).toBeVisible()
+    await study.getByRole('button', { name: 'Save changes' }).click()
+    await expect(toast(page, /Saved/)).toBeVisible()
+    await expect(note).toBeHidden()
+  })
+
   test('the “Repeat on” chips of a new session follow the week start', async ({ page }) => {
     await openPage(page, '/settings')
     await setWeekStart(page, 'Saturday')
