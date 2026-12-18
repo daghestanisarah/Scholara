@@ -3,7 +3,7 @@
  * scroll and no console errors (the fixture fails the test on any). Also the sign-in pages and the
  * pages that show the semester calendar once one is imported.
  */
-import { APP_ROUTES, SIZES, THEMES, hasHorizontalOverflow, navigateInApp, openPage, pageHeading, type SizeName } from './support/app'
+import { APP_ROUTES, SIZES, THEMES, hasHorizontalOverflow, navigateInApp, openPage, overflowingElements, pageHeading, type SizeName } from './support/app'
 import { importSampleCalendar } from './support/calendar'
 import { expect, test } from './support/fixtures'
 
@@ -48,7 +48,9 @@ for (const theme of THEMES) {
         for (const size of Object.values(SIZES)) {
           await page.setViewportSize(size)
           await expect(pageHeading(page).first()).toBeVisible()
-          expect(await hasHorizontalOverflow(page), `sideways scroll on ${path} at ${size.width}px`).toBe(false)
+          const overflow = await hasHorizontalOverflow(page)
+          const wide = overflow ? await overflowingElements(page) : []
+          expect(overflow, `sideways scroll on ${path} at ${size.width}px: ${wide.join('; ')}`).toBe(false)
         }
         await page.setViewportSize(SIZES.desktop)
       }

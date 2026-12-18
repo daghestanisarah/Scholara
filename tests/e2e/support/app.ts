@@ -84,6 +84,24 @@ export async function hasHorizontalOverflow(page: Page): Promise<boolean> {
   return page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)
 }
 
+/**
+ * The outermost elements that reach past the right edge of the page (tag, classes, width), for the
+ * message of a failed `hasHorizontalOverflow` check, so a failure in CI (Linux) says what overflowed.
+ */
+export async function overflowingElements(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const edge = document.documentElement.clientWidth + 1
+    return [...document.querySelectorAll<HTMLElement>('body *')]
+      .filter((element) => element.getBoundingClientRect().right > edge && element.getClientRects().length > 0)
+      .filter((element) => !element.parentElement || element.parentElement.getBoundingClientRect().right <= edge)
+      .slice(0, 5)
+      .map((element) => {
+        const { width, right } = element.getBoundingClientRect()
+        return `<${element.tagName.toLowerCase()} class="${element.className}"> ${Math.round(width)}px wide, right edge ${Math.round(right)} > ${edge - 1}`
+      })
+  })
+}
+
 /** The toast (status for success, alert otherwise) with this text. */
 export function toast(page: Page, text: string | RegExp): Locator {
   return page.getByRole('status').or(page.getByRole('alert')).filter({ hasText: text })

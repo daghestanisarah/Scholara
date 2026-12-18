@@ -26,16 +26,25 @@ interface Fixtures {
  *   back to the system font), anything else is aborted. A DNS problem can't fail a run.
  * - **no console errors**: any `console.error`/warning or uncaught exception fails the test.
  */
+/**
+ * Warnings only WebKit prints, about the browser's own optimisations, not about the app: the Inter
+ * preload (D-052) when a page renders before it's needed, and the missing cross-origin isolation
+ * (no page uses SharedArrayBuffer). Anything else still fails the test.
+ */
+const WEBKIT_NOTICES = [/was preloaded using link preload but not used within a few seconds/, /is not cross-origin isolated/]
+
 export const test = base.extend<Options & Fixtures>({
   now: [NOW, { option: true }],
   theme: ['light', { option: true }],
   signedIn: [true, { option: true }],
 
-  consoleErrors: async ({ page }, provide) => {
+  consoleErrors: async ({ page, browserName }, provide) => {
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`))
     page.on('console', (message) => {
-      if (message.type() === 'error' || message.type() === 'warning') errors.push(`console.${message.type()}: ${message.text()}`)
+      if (message.type() !== 'error' && message.type() !== 'warning') return
+      if (browserName === 'webkit' && WEBKIT_NOTICES.some((notice) => notice.test(message.text()))) return
+      errors.push(`console.${message.type()}: ${message.text()}`)
     })
     await provide(errors)
   },
