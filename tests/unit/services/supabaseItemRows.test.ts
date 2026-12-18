@@ -4,6 +4,8 @@ import {
   assignmentInputToRow,
   examInputToRow,
   gradeToRow,
+  newAssignmentRow,
+  newProjectRow,
   projectInputToRow,
   taskGradeToRow,
   toAssignment,
@@ -53,13 +55,15 @@ describe('toAssignment', () => {
       grade: 91, submittedAt: '2026-12-02T10:00:00.000Z',
     })
   })
-  it('stores the form’s input like the mock: priority follows complexity, empty numbers are 0', () => {
-    expect(
-      assignmentInputToRow({ courseId: 'c1', title: 'Lab', description: 'd', type: 'lab', dueDate: '2026-12-20T10:00:00.000Z', complexity: 'low' }),
-    ).toEqual({
+  it('stores the form’s input like the mock: a new one’s priority follows complexity, empty numbers are 0', () => {
+    const input = { courseId: 'c1', title: 'Lab', description: 'd', type: 'lab', dueDate: '2026-12-20T10:00:00.000Z', complexity: 'low' } as const
+    const edit = {
       course_id: 'c1', title: 'Lab', description: 'd', type: 'lab', due_date: '2026-12-20T10:00:00.000Z', complexity: 'low',
-      priority: 'low', estimated_hours: 0, weight: 0,
-    })
+      estimated_hours: 0, weight: 0,
+    }
+    expect(newAssignmentRow(input)).toEqual({ ...edit, priority: 'low' })
+    // An edit keeps the stored priority: it sends no priority at all
+    expect(assignmentInputToRow(input)).toEqual(edit)
   })
 })
 
@@ -71,10 +75,11 @@ describe('toProject', () => {
     expect(project).toMatchObject({ teamMembers: ['Omar'], startDate: '2026-11-01T08:00:00.000Z' })
     expect(project).not.toHaveProperty('grade')
   })
-  it('stores the form’s input', () => {
-    expect(
-      projectInputToRow({ courseId: 'c1', title: 'App', description: '', dueDate: '2027-01-10T10:00:00.000Z', complexity: 'medium', estimatedHours: 12, weight: 20 }),
-    ).toMatchObject({ priority: 'medium', estimated_hours: 12, weight: 20 })
+  it('stores the form’s input; only a new project gets a priority', () => {
+    const input = { courseId: 'c1', title: 'App', description: '', dueDate: '2027-01-10T10:00:00.000Z', complexity: 'medium', estimatedHours: 12, weight: 20 } as const
+    expect(newProjectRow(input)).toMatchObject({ priority: 'medium', estimated_hours: 12, weight: 20 })
+    expect(projectInputToRow(input)).toMatchObject({ estimated_hours: 12, weight: 20 })
+    expect(projectInputToRow(input)).not.toHaveProperty('priority')
   })
 })
 

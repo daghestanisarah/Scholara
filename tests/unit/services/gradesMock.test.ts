@@ -39,7 +39,7 @@ describe('grades in the mock services', () => {
     const before = (await getProjects())[0]!
     const { courseId, title, description, dueDate, complexity, estimatedHours, weight } = before
     const graded = await updateProject(before.id, { courseId, title, description, dueDate, complexity, estimatedHours, weight, grade: { grade: 45, maxGrade: 50 } })
-    expect(graded).toEqual({ ...before, priority: complexity, status: 'graded', grade: 45, maxGrade: 50 })
+    expect(graded).toEqual({ ...before, status: 'graded', grade: 45, maxGrade: 50 })
   })
 
   it('an exam takes a grade and loses it, without a status', async () => {

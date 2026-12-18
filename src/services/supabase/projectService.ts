@@ -7,7 +7,7 @@ import { GRADED_STATUS_FOLLOWS_GRADE, gradeProblem } from '@/lib/studentItems'
 import type { ProjectService } from '@/services/projectService'
 import type { ID, Project } from '@/types'
 import { isUuid, rowsOrThrow, supabase } from './client'
-import { projectInputToRow, taskGradeToRow, toProject } from './rows'
+import { projectInputToRow, newProjectRow, taskGradeToRow, toProject } from './rows'
 
 const WITH_MILESTONES = '*, project_milestones(*)'
 
@@ -35,7 +35,7 @@ export const supabaseProjectService: ProjectService = {
   },
 
   async createProject(input) {
-    const row = rowsOrThrow(await supabase().from('projects').insert(projectInputToRow(input)).select(WITH_MILESTONES).single())
+    const row = rowsOrThrow(await supabase().from('projects').insert(newProjectRow(input)).select(WITH_MILESTONES).single())
     return toProject(row, row.project_milestones)
   },
 

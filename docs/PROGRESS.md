@@ -53,6 +53,12 @@ Then a beta with 20–50 students, then Launch (domain, real email, Arabic right
 
 ## Done
 
+### 2026-12-18: Edits keep the priority; red Delete buttons (D-067)
+
+- **Priority:** editing an assignment or project keeps its priority (before, saving set it equal to the complexity, e.g. Lab 6 dropped from high to medium). A new item still gets its complexity as its priority. Mock and Supabase alike.
+- **Delete buttons:** a new `danger-ghost` button style (red `danger` text, existing tokens) on every button that starts a delete: details windows, Settings' Remove buttons, "Delete course", the conversation trash icons and a custom task's trash. The details footers' "Delete" showed dark before.
+- Tests: `itemPriority` and `buttonClasses` unit tests, a priority test in `tests/integration/items.test.ts`, the `delete-buttons` e2e spec (colour and AA contrast, light and dark).
+
 ### 2026-12-17: No LMS connection; every item is the student's; grades (D-066)
 
 - **Moodle is gone** from the app, the data model, the database and the demo: Settings has no such section, and no label or rule says where an item came from. The demo student has the same courses, work and materials, as their own.

@@ -69,7 +69,7 @@ export function CalendarSection({ calendar, semester, now, onRemove }: CalendarS
               <FileUp aria-hidden="true" className="size-4" />
               Replace calendar
             </Link>
-            <Button variant="ghost" icon={Trash2} onClick={onRemove}>
+            <Button variant="danger-ghost" icon={Trash2} onClick={onRemove}>
               Remove
             </Button>
           </>

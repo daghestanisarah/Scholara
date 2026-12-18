@@ -37,7 +37,7 @@ export interface ProjectService {
    * ("not set").
    */
   createProject(input: NewProjectInput): Promise<Project>
-  /** Changes the details and the grade, also of graded work (D-066). Milestones and teammates stay. */
+  /** Changes the details and the grade, also of graded work (D-066). Milestones, teammates and the priority stay. */
   updateProject(projectId: ID, changes: ProjectChanges): Promise<Project>
   /** Deletes a project, with its milestones. Its study sessions stay, unlinked. */
   deleteProject(projectId: ID): Promise<void>
@@ -82,7 +82,6 @@ const mockProjectService: ProjectService = {
     const problem = gradeProblem(grade)
     if (problem) return Promise.reject(problem)
     Object.assign(project, details, {
-      priority: changes.complexity,
       estimatedHours: changes.estimatedHours ?? 0,
       weight: changes.weight ?? 0,
     })

@@ -364,8 +364,8 @@ export function toAssignment(row: AssignmentRow): Assignment {
 }
 
 /**
- * The columns an assignment the student adds or edits gets (like the mock: priority follows
- * complexity, an empty estimate or weight is 0 = "not set").
+ * The columns an edit of an assignment sets (like the mock: an empty estimate or weight is 0 =
+ * "not set"). The priority isn't one of them: an edit keeps it.
  */
 export function assignmentInputToRow(input: NewAssignmentInput) {
   return {
@@ -375,10 +375,14 @@ export function assignmentInputToRow(input: NewAssignmentInput) {
     type: input.type,
     due_date: input.dueDate,
     complexity: input.complexity,
-    priority: input.complexity,
     estimated_hours: input.estimatedHours ?? 0,
     weight: input.weight ?? 0,
   } satisfies AssignmentInsert
+}
+
+/** The columns a new assignment gets: the edit's columns, and a priority that follows complexity. */
+export function newAssignmentRow(input: NewAssignmentInput) {
+  return { ...assignmentInputToRow(input), priority: input.complexity } satisfies AssignmentInsert
 }
 
 /** The columns an edit's grade sets: absent = leave it, null = clear it ("out of" stays). */
@@ -421,6 +425,7 @@ export function toProject(row: ProjectRow, milestones: MilestoneRow[]): Project 
   return project
 }
 
+/** The columns an edit of a project sets; like an assignment, an edit keeps the priority. */
 export function projectInputToRow(input: NewProjectInput) {
   return {
     course_id: input.courseId,
@@ -428,10 +433,14 @@ export function projectInputToRow(input: NewProjectInput) {
     description: input.description,
     due_date: input.dueDate,
     complexity: input.complexity,
-    priority: input.complexity,
     estimated_hours: input.estimatedHours ?? 0,
     weight: input.weight ?? 0,
   } satisfies ProjectInsert
+}
+
+/** The columns a new project gets: the edit's columns, and a priority that follows complexity. */
+export function newProjectRow(input: NewProjectInput) {
+  return { ...projectInputToRow(input), priority: input.complexity } satisfies ProjectInsert
 }
 
 export function toExam(row: ExamRow): Exam {

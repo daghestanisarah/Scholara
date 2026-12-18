@@ -37,7 +37,7 @@ export interface AssignmentService {
    * and an empty estimate or weight is stored as 0 ("not set").
    */
   createAssignment(input: NewAssignmentInput): Promise<Assignment>
-  /** Changes the details and the grade, also of graded work (D-066). */
+  /** Changes the details and the grade, also of graded work (D-066). The priority stays as it was. */
   updateAssignment(assignmentId: ID, changes: AssignmentChanges): Promise<Assignment>
   /** Deletes an assignment. Its study sessions stay, unlinked. */
   deleteAssignment(assignmentId: ID): Promise<void>
@@ -83,7 +83,6 @@ const mockAssignmentService: AssignmentService = {
     const problem = gradeProblem(grade)
     if (problem) return Promise.reject(problem)
     Object.assign(assignment, details, {
-      priority: changes.complexity,
       estimatedHours: changes.estimatedHours ?? 0,
       weight: changes.weight ?? 0,
     })

@@ -83,7 +83,7 @@ export function ConversationHistory({
                   <span className="block truncate text-xs text-ink-muted">{meta.join(' · ')}</span>
                 </button>
                 <Button
-                  variant="ghost"
+                  variant="danger-ghost"
                   size="sm"
                   icon={Trash2}
                   aria-label={`Delete “${conversation.title}”`}

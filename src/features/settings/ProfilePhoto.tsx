@@ -83,7 +83,7 @@ export function ProfilePhoto({ name, photo, onUpload, onRemove }: ProfilePhotoPr
             {busy ? 'Processing…' : 'Upload photo'}
           </Button>
           {photo && (
-            <Button variant="ghost" size="sm" icon={Trash2} disabled={busy} onClick={() => setConfirmRemove(true)}>
+            <Button variant="danger-ghost" size="sm" icon={Trash2} disabled={busy} onClick={() => setConfirmRemove(true)}>
               Remove
             </Button>
           )}

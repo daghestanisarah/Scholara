@@ -144,7 +144,7 @@ export default function CourseDetailPage() {
             <Button variant="secondary" icon={Pencil} loading={opening === 'edit'} onClick={() => openEdit('edit')}>
               Edit course
             </Button>
-            <Button variant="secondary" icon={Trash2} loading={opening === 'delete'} onClick={() => openDelete(course)}>
+            <Button variant="danger-ghost" icon={Trash2} loading={opening === 'delete'} onClick={() => openDelete(course)}>
               Delete course
             </Button>
           </>

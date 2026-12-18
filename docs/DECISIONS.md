@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## D-067: An edit keeps an item's priority; one danger style for delete buttons (2026-12-18)
+**Decision:**
+- **Priority:** a new assignment or project still gets its complexity as its priority (the form has no priority field). An edit no longer touches the priority, in the mock and in Supabase (`assignmentInputToRow` / `projectInputToRow` send no priority; `newAssignmentRow` / `newProjectRow` add it on insert). This also holds when the complexity changes: nothing in the form is meant to set the priority. Where it is read: only the Overview's deadline list, to order items due at the same time (overdue first, then due date, then priority). To Schedule and Plan for me use a material's or custom task's own priority, never an assignment's or project's.
+- **Delete buttons:** a `danger-ghost` Button variant (`text-danger`, `hover:bg-danger-soft`, no fill), made of the existing D-032 tokens, for every button that starts a delete or removes saved data: the item, material, event and session details footers, Settings' calendar and photo Remove, "Delete course", the conversation trash icons and a custom task's trash in To Schedule. Contrast: light 5.58 on `surface`, 5.21 on `canvas`, 4.90 on the `danger-soft` hover; dark 7.00 / 6.55 (AA). The filled `danger` stays for the confirm button.
+**Why:** Saving an edit set priority = complexity, so editing Lab 6 (medium complexity, high priority) quietly lowered it to medium. The details footers asked for red text with `className="text-danger …"`, but `cn` doesn't resolve Tailwind conflicts and the ghost variant's `text-ink` won, so "Delete" showed dark. A variant can't conflict with itself.
+**Alternatives considered:** Letting priority follow a changed complexity (an edit would still silently move a priority the student never saw). Adding `tailwind-merge` to `cn` (a new dependency for one case). Red icons on the form-row remove buttons (calendar review rows, class rows): they only change the unsaved form, so they stay neutral; so does ✕ "Remove from To Schedule", which keeps the material.
+
 ## D-066: No LMS connection, by design; every item belongs to the student (2026-12-17)
 **Decision:**
 - **Scholara never connects to Moodle or any other LMS.** Students enter everything themselves, or upload their calendar and materials (the AI reads them later, step 4). The demo connection in Settings, its service, types and mock data are removed.

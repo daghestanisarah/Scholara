@@ -24,7 +24,7 @@ export function EventDetailsModal({ event, course, weekOne, now, onClose, onEdit
       title={event?.title ?? ''}
       footer={
         <>
-          <Button variant="ghost" icon={Trash2} onClick={onDelete} className="text-danger hover:bg-danger-soft hover:text-danger sm:mr-auto">
+          <Button variant="danger-ghost" icon={Trash2} onClick={onDelete} className="sm:mr-auto">
             Delete
           </Button>
           <Button variant="secondary" icon={Pencil} onClick={onEdit}>

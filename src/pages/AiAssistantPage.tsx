@@ -268,7 +268,7 @@ export default function AiAssistantPage() {
                     onClick={() => openDialog({ name: 'rename', id: active.id })}
                   />
                   <Button
-                    variant="ghost"
+                    variant="danger-ghost"
                     size="sm"
                     icon={Trash2}
                     aria-label="Delete conversation"

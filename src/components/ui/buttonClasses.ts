@@ -1,6 +1,6 @@
 import { cn } from '@/lib/cn'
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-ghost'
 export type ButtonSize = 'sm' | 'md' | 'lg'
 
 const variantClasses: Record<ButtonVariant, string> = {
@@ -8,6 +8,8 @@ const variantClasses: Record<ButtonVariant, string> = {
   secondary: 'border border-line-strong bg-surface text-ink hover:bg-canvas active:bg-primary-50',
   ghost: 'text-ink hover:bg-primary-50 hover:text-primary-700 active:bg-primary-100',
   danger: 'bg-danger-fill text-white hover:bg-danger-fill-hover active:bg-danger-fill-active',
+  /** A button that starts a delete (it opens a confirmation or deletes): red text, no fill (D-032). */
+  'danger-ghost': 'text-danger hover:bg-danger-soft active:bg-danger-soft',
 }
 
 const sizeClasses: Record<ButtonSize, string> = {

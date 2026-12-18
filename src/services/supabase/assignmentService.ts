@@ -8,7 +8,7 @@ import { GRADED_STATUS_FOLLOWS_GRADE, gradeProblem } from '@/lib/studentItems'
 import type { AssignmentService } from '@/services/assignmentService'
 import type { Assignment, ID } from '@/types'
 import { isUuid, rowsOrThrow, supabase } from './client'
-import { assignmentInputToRow, taskGradeToRow, toAssignment } from './rows'
+import { assignmentInputToRow, newAssignmentRow, taskGradeToRow, toAssignment } from './rows'
 
 async function requireAssignment(assignmentId: ID): Promise<Assignment> {
   if (isUuid(assignmentId)) {
@@ -34,7 +34,7 @@ export const supabaseAssignmentService: AssignmentService = {
   },
 
   async createAssignment(input) {
-    const row = rowsOrThrow(await supabase().from('assignments').insert(assignmentInputToRow(input)).select('*').single())
+    const row = rowsOrThrow(await supabase().from('assignments').insert(newAssignmentRow(input)).select('*').single())
     return toAssignment(row)
   },
 

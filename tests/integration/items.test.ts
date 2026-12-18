@@ -99,12 +99,29 @@ describe('the demo student (seeded at NOW) reads like the mock at NOW', () => {
     expect((await assignments.getAssignments()).some((item) => item.id === id)).toBe(false)
   })
 
+  it('an edit keeps a priority that differs from the complexity (Lab 6: medium complexity, high priority)', async () => {
+    const lab = mock.assignments.find((item) => item.title.startsWith('Lab 6'))!
+    expect(lab).toMatchObject({ complexity: 'medium', priority: 'high' })
+    const { title, description, type, dueDate, estimatedHours, weight } = lab
+    const details = { courseId: seedId(lab.courseId), title, description, type, dueDate, estimatedHours, weight }
+    expect(await assignments.updateAssignment(seedId(lab.id), { ...details, complexity: 'medium', title: 'Lab 6b' })).toMatchObject({ title: 'Lab 6b', priority: 'high' })
+    // Changing the complexity doesn't move the priority either
+    expect(await assignments.updateAssignment(seedId(lab.id), { ...details, complexity: 'low' })).toMatchObject({ complexity: 'low', priority: 'high' })
+    // Saving a project unchanged (the next test still expects it as seeded)
+    const project = mock.projects.find((item) => item.priority !== item.complexity)!
+    const { title: projectTitle, description: projectDescription, dueDate: projectDue, complexity, estimatedHours: hours, weight: projectWeight } = project
+    const edited = await projects.updateProject(seedId(project.id), {
+      courseId: seedId(project.courseId), title: projectTitle, description: projectDescription, dueDate: projectDue, complexity, estimatedHours: hours, weight: projectWeight,
+    })
+    expect(edited).toEqual(seeded.project(project))
+  })
+
   it('a project keeps its milestones and teammates through an edit, a grade and clearing it', async () => {
     const project = mock.projects.find((item) => item.milestones.length > 0 && item.teamMembers.length > 0)!
     const id = seedId(project.id)
     const { title, description, dueDate, complexity, estimatedHours, weight } = project
     const details = { courseId: seedId(project.courseId), title, description, dueDate, complexity, estimatedHours, weight }
-    const saved = { ...seeded.project(project), priority: complexity }
+    const saved = seeded.project(project) // the priority too: an edit keeps it
     expect(await projects.updateProject(id, { ...details, grade: { grade: 45, maxGrade: 50 } })).toEqual({ ...saved, status: 'graded', grade: 45, maxGrade: 50 })
     await expect(projects.updateProjectStatus(id, 'in_progress')).rejects.toThrow('Clear the grade to change the status.')
     expect(await projects.updateProject(id, { ...details, grade: null })).toEqual({ ...saved, status: 'submitted', maxGrade: 50 })
@@ -152,7 +169,7 @@ describe('a new student adds, edits and deletes their own work', () => {
       priority: 'high', weight: 0, maxGrade: 100,
     })
     const edited = await assignments.updateAssignment(added.id, { ...input, title: 'Lab 1: loops', complexity: 'low', estimatedHours: undefined })
-    expect(edited).toMatchObject({ title: 'Lab 1: loops', complexity: 'low', priority: 'low', estimatedHours: 0 })
+    expect(edited).toMatchObject({ title: 'Lab 1: loops', complexity: 'low', priority: 'high', estimatedHours: 0 }) // the priority stays
     expect((await assignments.updateAssignmentStatus(added.id, 'submitted')).status).toBe('submitted')
     expect(await assignments.getAssignmentsByCourse(courseId)).toHaveLength(1)
     await assignments.deleteAssignment(added.id)
@@ -164,7 +181,7 @@ describe('a new student adds, edits and deletes their own work', () => {
     const project = await projects.createProject({ courseId, title: 'Game', description: '', dueDate: '2027-01-15T10:00:00.000Z', complexity: 'medium', weight: 30 })
     expect(project).toMatchObject({ status: 'not_started', teamMembers: [], milestones: [], weight: 30, estimatedHours: 0 })
     expect((await projects.updateProjectStatus(project.id, 'in_progress')).status).toBe('in_progress')
-    expect((await projects.updateProject(project.id, { courseId, title: 'Game v2', description: 'd', dueDate: project.dueDate, complexity: 'high' })).priority).toBe('high')
+    expect((await projects.updateProject(project.id, { courseId, title: 'Game v2', description: 'd', dueDate: project.dueDate, complexity: 'high' })).priority).toBe('medium') // set when added; an edit keeps it
     await projects.deleteProject(project.id)
     expect(await projects.getProjects()).toEqual([])
   })

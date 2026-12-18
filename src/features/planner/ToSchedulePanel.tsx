@@ -315,7 +315,7 @@ function ItemRow({ item, course, dragging, onDragStart, onSchedule, onEdit, onRe
         )}
         {removable && (
           <Button
-            variant="ghost"
+            variant={isTask ? 'danger-ghost' : 'ghost'}
             size="sm"
             icon={isTask ? Trash2 : X}
             aria-label={`${removeLabel}: ${item.title}`}

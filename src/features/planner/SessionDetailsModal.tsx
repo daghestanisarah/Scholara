@@ -245,7 +245,7 @@ function DetailsBody({
           <Button variant="secondary" icon={MoveRight} onClick={() => setMoving(true)}>
             Move
           </Button>
-          <Button variant="ghost" icon={Trash2} onClick={() => setConfirmingDelete(true)} className="sm:ml-auto">
+          <Button variant="danger-ghost" icon={Trash2} onClick={() => setConfirmingDelete(true)} className="sm:ml-auto">
             Delete
           </Button>
         </div>
