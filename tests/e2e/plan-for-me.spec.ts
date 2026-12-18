@@ -264,15 +264,13 @@ test.describe('inputs', () => {
 
   test('with the semester calendar, the vague finals period is planned too', async ({ page }) => {
     await importSampleCalendar(page)
-    // TEMPORARY (CI diagnosis): the saved dates, shown if the count below is wrong
-    const saved = (await page.getByRole('main').innerText({ timeout: 5000 })).replace(/\s+/g, ' ').slice(0, 2500)
     await navigateInApp(page, '/planner')
     await page.getByRole('button', { name: 'Plan for me' }).click()
     const dialog = page.getByRole('dialog', { name: 'Plan for me' })
     await dialog.getByRole('button', { name: 'Until exams' }).click()
     // First: if a final is still undated, this message shows the whole dialog
     await expect(dialog).not.toContainText('have no date yet')
-    await expect(dialog.getByTestId('plan-summary'), saved).toHaveText(/^7 exams, /)
+    await expect(dialog.getByTestId('plan-summary')).toHaveText(/^7 exams, /)
     await dialog.getByRole('button', { name: 'Suggest sessions' }).click()
     const finals = reviewPanel(page).getByRole('region', { name: 'CS301 final' })
     await expect(finals).toContainText(/Exams from ~\d+ \w{3}/)

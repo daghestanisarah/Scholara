@@ -17,6 +17,7 @@ import { pluralize } from '@/lib/academics'
 import { getAcademicCalendar, saveAcademicCalendar, type NewAcademicEvent } from '@/services/academicCalendarService'
 import { extractAcademicCalendar } from '@/services/aiService'
 import { getCourses } from '@/services/courseService'
+import { getCurrentStudent } from '@/services/studentService'
 import { ROUTES } from '@/routes/paths'
 import type { Course } from '@/types'
 
@@ -85,7 +86,10 @@ export default function CalendarImportPage() {
     const controller = new AbortController()
     abortRef.current = controller
     setStep({ name: 'reading', source: chosen })
-    const fallback = { currentWeek: student?.currentWeek ?? 1, now }
+    // The demo calendar is built around the student's current week: wait for the student if they
+    // haven't loaded yet (a fast click used week 1 and put classes start in the current week)
+    const current = student ?? (await getCurrentStudent().catch(() => null))
+    const fallback = { currentWeek: current?.currentWeek ?? 1, now }
     try {
       const result = await extractAcademicCalendar(chosen, {
         signal: controller.signal,
