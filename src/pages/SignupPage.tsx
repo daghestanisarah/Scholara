@@ -19,6 +19,7 @@ import { setCurrentStudent } from '@/hooks/useCurrentStudent'
 import { queueToast } from '@/hooks/useToast'
 import { isAuthFailure, signUp } from '@/services/authService'
 import { ROUTES, SETTINGS_ANCHOR, settingsPath } from '@/routes/paths'
+import { useFocusAfterRender } from '@/features/auth/useFocusAfterRender'
 
 const EMPTY: SignUpValues = {
   firstName: '',
@@ -45,8 +46,10 @@ export default function SignupPage() {
   /** The email a confirmation link was sent to (supabase mode). */
   const [confirmEmail, setConfirmEmail] = useState<string | null>(null)
   const confirmationRef = useRef<HTMLDivElement>(null)
+  const focusConfirmation = useFocusAfterRender(confirmationRef)
   const formRef = useRef<HTMLFormElement>(null)
   const errorRef = useRef<HTMLParagraphElement>(null)
+  const focusError = useFocusAfterRender(errorRef)
   const focusFirstInvalid = useFirstInvalidFocus(formRef)
 
   const errors: SignUpErrors = submitted ? validateSignUp(values) : {}
@@ -85,12 +88,12 @@ export default function SignupPage() {
       setSubmitting(false)
       setValues(EMPTY) // the password isn't kept on screen
       setConfirmEmail(values.email.trim())
-      requestAnimationFrame(() => confirmationRef.current?.focus())
+      focusConfirmation()
     } catch (error) {
       queueToast(null)
       setSubmitting(false)
       setFormError(isAuthFailure(error) ? error.message : 'Your account couldn’t be created. Try again.')
-      requestAnimationFrame(() => errorRef.current?.focus())
+      focusError()
     }
   }
 

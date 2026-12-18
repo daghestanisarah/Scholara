@@ -9,6 +9,7 @@ import { AUTH_ERROR_CLASS, AUTH_LINK_CLASS } from '@/features/auth/authStyles'
 import { useFirstInvalidFocus } from '@/features/auth/useFirstInvalidFocus'
 import { isAuthFailure, requestPasswordReset, SENDS_EMAILS } from '@/services/authService'
 import { ROUTES } from '@/routes/paths'
+import { useFocusAfterRender } from '@/features/auth/useFocusAfterRender'
 
 /**
  * Forgot password: the same confirmation for every email, so nobody can test which accounts exist.
@@ -22,9 +23,11 @@ export default function ForgotPasswordPage() {
   const [sent, setSent] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const errorRef = useRef<HTMLParagraphElement>(null)
+  const focusError = useFocusAfterRender(errorRef)
   const formRef = useRef<HTMLFormElement>(null)
   const focusFirstInvalid = useFirstInvalidFocus(formRef)
   const confirmationRef = useRef<HTMLDivElement>(null)
+  const focusConfirmation = useFocusAfterRender(confirmationRef)
 
   const errors = submitted ? validateResetEmail(email) : {}
 
@@ -43,11 +46,11 @@ export default function ForgotPasswordPage() {
     } catch (caught) {
       setSubmitting(false)
       setFormError(isAuthFailure(caught) ? caught.message : 'The email couldn’t be sent. Try again.')
-      requestAnimationFrame(() => errorRef.current?.focus())
+      focusError()
       return
     }
     setSent(true)
-    requestAnimationFrame(() => confirmationRef.current?.focus())
+    focusConfirmation()
   }
 
   return (

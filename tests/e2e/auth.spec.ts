@@ -50,7 +50,8 @@ test.describe('signed out', () => {
     await email.fill(DEMO_EMAIL)
     await password.fill('short1')
     await submit.click()
-    await expect(error).toBeVisible()
+    // A second failure in a row is focused too (the alert of the first is gone by then)
+    await expect(error).toBeFocused()
     await expect(page).toHaveURL(/\/login/)
 
     // Show / hide password

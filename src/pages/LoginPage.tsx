@@ -14,6 +14,7 @@ import { useToast } from '@/hooks/useToast'
 import { authLinkProblem } from '@/lib/authLinks'
 import { getDemoSignInEmail, isAuthFailure, MIN_PASSWORD_LENGTH, signIn, SIGN_IN_ERROR } from '@/services/authService'
 import { ROUTES } from '@/routes/paths'
+import { useFocusAfterRender } from '@/features/auth/useFocusAfterRender'
 
 interface FormError {
   message: string
@@ -37,6 +38,7 @@ export default function LoginPage() {
   const [demoEmail, setDemoEmail] = useState<string | null>(null)
   const formRef = useRef<HTMLFormElement>(null)
   const errorRef = useRef<HTMLParagraphElement>(null)
+  const focusError = useFocusAfterRender(errorRef)
   const focusFirstInvalid = useFirstInvalidFocus(formRef)
   const { toast, dismissToast } = useToast() // e.g. "You've signed out."
 
@@ -71,7 +73,7 @@ export default function LoginPage() {
       setSubmitted(false)
       if (isAuthFailure(caught, 'email_not_confirmed')) setFormError({ message: caught.message, unconfirmedEmail: email.trim() })
       else setFormError({ message: isAuthFailure(caught) ? caught.message : SIGN_IN_ERROR })
-      requestAnimationFrame(() => errorRef.current?.focus())
+      focusError()
     }
   }
 

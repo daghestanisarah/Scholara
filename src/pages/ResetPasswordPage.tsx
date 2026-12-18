@@ -19,6 +19,7 @@ import { queueToast } from '@/hooks/useToast'
 import { authLinkProblem } from '@/lib/authLinks'
 import { ROUTES } from '@/routes/paths'
 import { isAuthFailure, updatePassword } from '@/services/authService'
+import { useFocusAfterRender } from '@/features/auth/useFocusAfterRender'
 
 const EMPTY: NewPasswordValues = { password: '', confirmPassword: '' }
 
@@ -75,6 +76,7 @@ function NewPasswordForm() {
   const [formError, setFormError] = useState<string | null>(null)
   const formRef = useRef<HTMLFormElement>(null)
   const errorRef = useRef<HTMLParagraphElement>(null)
+  const focusError = useFocusAfterRender(errorRef)
   const focusFirstInvalid = useFirstInvalidFocus(formRef)
 
   const errors: NewPasswordErrors = submitted ? validateNewPassword(values) : {}
@@ -97,7 +99,7 @@ function NewPasswordForm() {
     } catch (caught) {
       setSubmitting(false)
       setFormError(isAuthFailure(caught) ? caught.message : 'Your password couldn’t be changed. Try again.')
-      requestAnimationFrame(() => errorRef.current?.focus())
+      focusError()
     }
   }
 
