@@ -265,8 +265,7 @@ test.describe('inputs', () => {
   test('with the semester calendar, the vague finals period is planned too', async ({ page }) => {
     await importSampleCalendar(page)
     // TEMPORARY (CI diagnosis): the saved dates, shown if the count below is wrong
-    await page.getByRole('button', { name: 'List' }).click().catch(() => {})
-    const saved = (await page.getByRole('main').innerText()).replace(/\s+/g, ' ').slice(0, 1800)
+    const saved = (await page.getByRole('main').innerText({ timeout: 5000 })).replace(/\s+/g, ' ').slice(0, 2500)
     await navigateInApp(page, '/planner')
     await page.getByRole('button', { name: 'Plan for me' }).click()
     const dialog = page.getByRole('dialog', { name: 'Plan for me' })
