@@ -66,7 +66,7 @@ test.describe('enter your semester dates', () => {
     await expect(main(page).getByRole('listitem').filter({ hasText: 'Semester calendar added' })).toContainText('(done)')
 
     // Start, end, classes start and end, midterms, finals, the break: typed in, not uploaded
-    await expectSummary(page, 'Spring 2027', '7 dates', 'Added by you')
+    await expectSummary(page, 'Spring 2027', '7 dates', 'Entered by you, 9 Dec')
     await expect(page.getByRole('region', { name: 'Profile' }).getByLabel('Semester')).toHaveValue('Spring 2027')
 
     // Edit dates opens the form filled in; the classes end is now its date
@@ -136,7 +136,19 @@ test.describe('enter your semester dates', () => {
     await group(page, 'Public holiday (no classes)').getByRole('button', { name: 'Remove Public holiday (no classes)' }).click()
     await main(page).getByRole('button', { name: 'Save dates' }).click()
     await expect(toast(page, 'Saved your semester dates.')).toBeVisible()
-    await expectSummary(page, 'Fall 2026', `${SAMPLE_DATE_COUNT - 1} dates`, /^calendar\.pdf, uploaded/)
+    await expectSummary(page, 'Fall 2026', `${SAMPLE_DATE_COUNT - 1} dates`, 'calendar.pdf, uploaded 9 Dec · edited 9 Dec')
+  })
+
+  test('the empty Semester calendar page links straight to it, next to the import', async ({ page }) => {
+    await openPage(page, '/calendar')
+    // The empty state's row of actions (the header has its own import link)
+    const actions = main(page).locator('div').filter({ has: page.getByRole('link', { name: 'Enter the dates yourself' }) }).last()
+    await expect(actions.getByRole('link', { name: 'Import calendar' })).toBeVisible()
+    await actions.getByRole('link', { name: 'Enter the dates yourself' }).click()
+    await expect(page).toHaveURL(/\/calendar\/dates$/)
+    await waitForPage(page)
+    await main(page).getByRole('button', { name: 'Cancel' }).click()
+    await expect(page).toHaveURL(/\/calendar$/)
   })
 
   test('the import page offers it; leaving with changes asks first', async ({ page }) => {

@@ -22,8 +22,9 @@ import {
   Sun,
   type LucideIcon,
 } from 'lucide-react'
-import { addDays, calendarDaysBetween, dateAt, dayParts, formatDateRange, formatDateWith, formatShortDate, startOfDay, startOfWeek, toDateInputValue } from '@/lib/dates'
+import { addDays, calendarDaysBetween, dateAt, dayParts, formatDateRange, formatDateWith, formatRelativeTime, formatShortDate, startOfDay, startOfWeek, toDateInputValue } from '@/lib/dates'
 import type {
+  AcademicCalendar,
   AcademicEvent,
   AcademicEventCategory,
   DateOnlyString,
@@ -191,6 +192,31 @@ export function teachingWeekNumber(date: Date, weekOne: Date): number {
 }
 
 // ── Display text ──────────────────────────────────────────────────────
+
+/** "18 Dec", with the year when it isn't `now`'s. */
+function sourceDate(value: string, now: Date): string {
+  const sameYear = dayParts(new Date(value)).year === dayParts(now).year
+  return formatDateWith(value, { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) })
+}
+
+/**
+ * Where the calendar came from (Settings, D-070): "calendar.pdf, uploaded 2 h ago"; once a date was
+ * edited by hand "calendar.pdf, uploaded 12 Dec · edited 18 Dec"; typed in by hand "Entered by you,
+ * 18 Dec"; a calendar from before edits were recorded "Added by you".
+ */
+export function calendarSourceText(calendar: Pick<AcademicCalendar, 'uploadedAt' | 'fileName' | 'editedAt'>, now: Date): string {
+  if (!calendar.uploadedAt) return calendar.editedAt ? `Entered by you, ${sourceDate(calendar.editedAt, now)}` : 'Added by you'
+  let uploaded: string
+  if (calendar.editedAt) {
+    uploaded = `uploaded ${sourceDate(calendar.uploadedAt, now)} · edited ${sourceDate(calendar.editedAt, now)}`
+  } else {
+    const when = formatRelativeTime(calendar.uploadedAt, now)
+    // "Just now", "5 min ago", "2 h ago", "Yesterday", "3 days ago" read as they are; a date gets "on"
+    const relative = /^(\d|Just now|Yesterday)/.test(when)
+    uploaded = `uploaded ${relative ? when.toLowerCase() : `on ${when}`}`
+  }
+  return calendar.fileName ? `${calendar.fileName}, ${uploaded}` : uploaded.charAt(0).toUpperCase() + uploaded.slice(1)
+}
 
 /** "4 Jan" */
 export function dayMonth(date: Date): string {

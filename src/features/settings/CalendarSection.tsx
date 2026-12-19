@@ -3,7 +3,7 @@ import { CalendarRange, FileUp, PencilLine, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { buttonClasses } from '@/components/ui/buttonClasses'
 import { pluralize } from '@/lib/academics'
-import { formatRelativeTime } from '@/lib/dates'
+import { calendarSourceText } from '@/lib/academicCalendar'
 import { ROUTES, settingsPath, SETTINGS_ANCHOR } from '@/routes/paths'
 import type { AcademicCalendar } from '@/types'
 import { SettingsSection } from './SettingsSection'
@@ -18,16 +18,6 @@ interface CalendarSectionProps {
 
 /** Where the import's and the dates form's Cancel return: back to this section. */
 const IMPORT_STATE = { from: settingsPath(SETTINGS_ANCHOR.calendar) }
-
-/** "calendar.pdf, uploaded 2 h ago" / "Uploaded yesterday" / "Added by you". */
-function sourceText(calendar: AcademicCalendar, now: Date): string {
-  if (!calendar.uploadedAt) return 'Added by you'
-  const when = formatRelativeTime(calendar.uploadedAt, now)
-  // "Just now", "5 min ago", "2 h ago", "Yesterday", "3 days ago" read as they are; a date gets "on"
-  const relative = /^(\d|Just now|Yesterday)/.test(when)
-  const uploaded = `uploaded ${relative ? when.toLowerCase() : `on ${when}`}`
-  return calendar.fileName ? `${calendar.fileName}, ${uploaded}` : uploaded.charAt(0).toUpperCase() + uploaded.slice(1)
-}
 
 /** The semester calendar (D-037): what is saved, Replace (→ import), Edit dates (→ the dates form, D-070) and Remove; or Upload / Enter the dates when there is none. */
 export function CalendarSection({ calendar, semester, now, onRemove }: CalendarSectionProps) {
@@ -49,7 +39,7 @@ export function CalendarSection({ calendar, semester, now, onRemove }: CalendarS
           </div>
           <div className="min-w-0">
             <dt className="text-xs text-ink-muted">Source</dt>
-            <dd className="mt-1 truncate text-sm text-ink">{sourceText(calendar, now)}</dd>
+            <dd className="mt-1 truncate text-sm text-ink">{calendarSourceText(calendar, now)}</dd>
           </div>
         </dl>
       ) : (

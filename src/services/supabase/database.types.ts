@@ -7,14 +7,14 @@ export type Database = {
           Tables: {
             "academic_calendars": {
                   Row: {
-                    "file_name": string | null,"semester": string,"uploaded_at": string | null,"user_id": string
+                    "edited_at": string | null,"file_name": string | null,"semester": string,"uploaded_at": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "file_name"?: string | null,"semester"?: string,"uploaded_at"?: string | null,"user_id"?: string
+                    "edited_at"?: string | null,"file_name"?: string | null,"semester"?: string,"uploaded_at"?: string | null,"user_id"?: string
                   }
                   Update: {
-                    "file_name"?: string | null,"semester"?: string,"uploaded_at"?: string | null,"user_id"?: string
+                    "edited_at"?: string | null,"file_name"?: string | null,"semester"?: string,"uploaded_at"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     

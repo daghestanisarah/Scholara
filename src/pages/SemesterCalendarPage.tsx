@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
-import { CalendarPlus, CalendarRange, CircleAlert, FileUp, Plus } from 'lucide-react'
+import { CalendarPlus, CalendarRange, CircleAlert, FileUp, PencilLine, Plus } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { buttonClasses } from '@/components/ui/buttonClasses'
@@ -218,6 +218,10 @@ export default function SemesterCalendarPage() {
             <Link to={ROUTES.CALENDAR_IMPORT} state={{ from: ROUTES.CALENDAR }} className={buttonClasses()}>
               <FileUp aria-hidden="true" className="size-4" />
               Import calendar
+            </Link>
+            <Link to={ROUTES.CALENDAR_DATES} state={{ from: ROUTES.CALENDAR }} className={buttonClasses({ variant: 'secondary' })}>
+              <PencilLine aria-hidden="true" className="size-4" />
+              Enter the dates yourself
             </Link>
             <Button variant="secondary" icon={CalendarPlus} onClick={() => openForm({ name: 'add' })}>
               Add a date yourself

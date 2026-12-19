@@ -75,6 +75,8 @@ const mockAcademicCalendarService: AcademicCalendarService = {
       semester: mockStudent.semester,
       ...(upload.uploadedAt ? { uploadedAt: upload.uploadedAt } : {}),
       ...(upload.fileName ? { fileName: upload.fileName } : {}),
+      // Typed in by hand is an edit; an import isn't
+      ...(input.keepUpload ? { editedAt: new Date().toISOString() } : {}),
       events: sortEvents(newEventIds(input.events)),
     }
     mockAcademicCalendar.current = calendar
@@ -85,6 +87,7 @@ const mockAcademicCalendarService: AcademicCalendarService = {
     const calendar = (mockAcademicCalendar.current ??= { semester: mockStudent.semester, events: [] })
     const [added] = newEventIds([event], calendar.events)
     calendar.events = sortEvents([...calendar.events, added])
+    calendar.editedAt = new Date().toISOString()
     return mockResponse(added)
   },
 
@@ -102,6 +105,7 @@ const mockAcademicCalendarService: AcademicCalendarService = {
     delete event.confidence // checked by the student now
     const calendar = mockAcademicCalendar.current!
     calendar.events = sortEvents(calendar.events)
+    calendar.editedAt = new Date().toISOString()
     return mockResponse(event)
   },
 
@@ -110,6 +114,7 @@ const mockAcademicCalendarService: AcademicCalendarService = {
     if (event instanceof Error) return Promise.reject(event)
     const calendar = mockAcademicCalendar.current!
     calendar.events = calendar.events.filter((item) => item.id !== eventId)
+    calendar.editedAt = new Date().toISOString()
     return mockResponse(undefined)
   },
 

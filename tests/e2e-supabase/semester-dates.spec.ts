@@ -40,8 +40,8 @@ test('typed in from the Overview, saved with the semester’s name, filled in ag
 
   // In the database: the student's own dates, no upload, the profile renamed
   const db = await accountClient(account)
-  const { data: calendar } = await db.from('academic_calendars').select('semester, uploaded_at, file_name').single()
-  expect(calendar).toEqual({ semester: 'Spring 2027', uploaded_at: null, file_name: null })
+  const { data: calendar } = await db.from('academic_calendars').select('semester, uploaded_at, file_name, edited_at').single()
+  expect(calendar).toEqual({ semester: 'Spring 2027', uploaded_at: null, file_name: null, edited_at: expect.any(String) })
   const { data: events } = await db.from('academic_events').select('category, start_date, end_date, date_precision, source').order('start_date')
   expect(events).toEqual([
     { category: 'semester_start', start_date: '2027-02-01', end_date: null, date_precision: 'day', source: 'student' },
@@ -57,7 +57,7 @@ test('typed in from the Overview, saved with the semester’s name, filled in ag
   const summary = section(page, 'Semester calendar')
   await expect(summary.getByRole('definition').nth(0)).toHaveText('Spring 2027')
   await expect(summary.getByRole('definition').nth(1)).toHaveText('4 dates')
-  await expect(summary.getByRole('definition').nth(2)).toHaveText('Added by you')
+  await expect(summary.getByRole('definition').nth(2)).toHaveText(/^Entered by you, \d{1,2} \S+$/) // today, in the real time
   await summary.getByRole('link', { name: 'Edit dates' }).click()
   await expect(group(page, 'The semester').getByLabel('Last day')).toHaveValue('2027-06-20')
   await expect(group(page, 'Exams').getByLabel('Month')).toHaveValue('2027-06')

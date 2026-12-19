@@ -23,7 +23,7 @@ Update this file after completing each major task. Newest entries at the top of 
 Then a beta with 20–50 students, then Launch (domain, real email, Arabic right-to-left). Later: study profiles per major, a personal development journey, a moderated question-and-answer community.
 
 - [ ] **Step 3d:** files in Supabase Storage (uploads and the profile photo; until then a material whose file isn't in this tab says "File not stored yet. Upload again to open it.", and uploading again adds a new material)
-- [ ] **Apply `20261218100000_time_zone.sql`, `20261219090000_week_start_credits.sql` and `20261220090000_semester_dates.sql` to the hosted project** once it exists or if it runs an older version: `npx supabase db push --remote --dry-run`, then `npx supabase db push --remote` (all only add or widen, so before or after the code; D-068 to D-070)
+- [ ] **Apply `20261218100000_time_zone.sql`, `20261219090000_week_start_credits.sql`, `20261220090000_semester_dates.sql` and `20261221090000_calendar_edited_at.sql` to the hosted project** once it exists or if it runs an older version: `npx supabase db push --remote --dry-run`, then `npx supabase db push --remote` (all only add or widen, so before or after the code; D-068 to D-070)
 - [ ] **Error reports:** run the 90-day cleanup on a schedule (`pg_cron`), and mention the reports in the privacy text: they stay, without an owner, after an account is deleted (D-065)
 - [ ] **Google sign-in** (a second way to sign in next to email and password)
 - [ ] **Apply `20261217180000_remove_lms.sql` to the hosted project**, if it already runs an older version: first put the new code online, then `npx supabase db push --remote --dry-run` and `npx supabase db push --remote` (D-066)
@@ -53,6 +53,11 @@ Then a beta with 20–50 students, then Launch (domain, real email, Arabic right
 - [ ] Overview height: 1.97 screens at 1440×900 while the "Set up your semester" checklist shows (D-046; it goes away once done or hidden). "Coming up" now only shows when today is free or done (2026-12-15)
 
 ## Done
+
+### 2026-12-19: Two small calendar fixes after 3c (D-070)
+
+- The empty Semester calendar page links straight to "Enter the dates yourself", next to "Import calendar".
+- Settings → Semester calendar says "calendar.pdf, uploaded 12 Dec · edited 18 Dec" once a date was changed by hand, and "Entered by you, 18 Dec" when every date was typed in. Migration `20261221090000_calendar_edited_at.sql` (`academic_calendars.edited_at`, set by a trigger).
 
 ### 2026-12-18: Backend step 3c: "Enter your semester dates" (D-070)
 

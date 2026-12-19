@@ -20,7 +20,7 @@ import { DEMO_PASSWORD as SEED_PASSWORD } from '../../scripts/seed/buildSeedSql'
 import type { MockSnapshot } from '../../scripts/seed/mockSnapshot'
 import { NOW } from '../now'
 import { reseed, seedId, snapshotAt } from './support/seed'
-import { anonClient, browserEnv, createStudent, deleteStudents, psqlJson, type TestStudent } from './support/stack'
+import { anonClient, browserEnv, createStudent, deleteStudents, psql, psqlJson, type TestStudent } from './support/stack'
 
 let mock: MockSnapshot
 let owner: TestStudent
@@ -88,7 +88,7 @@ describe('the semester calendar', () => {
   it('the first date added by hand makes the calendar', async () => {
     const added = await calendar.addAcademicEvent({ title: 'Trip', category: 'other', start: '2026-12-20', precision: 'day', source: 'student', note: 'Bring a hat' })
     const saved = await calendar.getAcademicCalendar()
-    expect(saved).toEqual({ semester: '', events: [added] }) // not uploaded: no time, no file
+    expect(saved).toEqual({ semester: '', editedAt: expect.any(String), events: [added] }) // not uploaded: no time, no file
     expect(added).toEqual({ id: expect.any(String), title: 'Trip', category: 'other', start: '2026-12-20', precision: 'day', source: 'student', note: 'Bring a hat' })
   })
 
@@ -165,7 +165,7 @@ describe('the semester dates form (D-070)', () => {
 
   it('dates typed in make a calendar that wasn’t uploaded, and rename the profile’s semester in the same step', async () => {
     const saved = await calendar.saveAcademicCalendar({ events: [start], semester: ' Spring 2027 ', keepUpload: true })
-    expect(saved).toEqual({ semester: 'Spring 2027', events: [{ ...start, id: expect.any(String) }] }) // no time, no file
+    expect(saved).toEqual({ semester: 'Spring 2027', editedAt: expect.any(String), events: [{ ...start, id: expect.any(String) }] }) // no time, no file
     expect((await students.getCurrentStudent()).semester).toBe('Spring 2027')
     expect(psqlJson(`select to_json(semester) from public.profiles where user_id = '${other.id}'`)).toBe('') // nobody else's
   })
@@ -175,6 +175,38 @@ describe('the semester dates form (D-070)', () => {
     const saved = await calendar.saveAcademicCalendar({ events: [start, holiday], semester: 'Spring 2027', keepUpload: true })
     expect(saved).toMatchObject({ uploadedAt: imported.uploadedAt, fileName: 'spring.pdf' })
     expect(saved.events).toHaveLength(2)
+  })
+
+  it('edited_at: set by every change by hand and the dates form, cleared by an import, not by a course’s cascade', async () => {
+    const editedAt = (id = owner.id) => psqlJson<string | null>(`select to_json(edited_at) from public.academic_calendars where user_id = '${id}'`)
+    const theirs = editedAt(other.id)
+    const { id: courseId } = await course('CS777')
+    const imported = await calendar.saveAcademicCalendar({ events: [start, { ...holiday, courseId }], fileName: 'spring.pdf' })
+    expect(imported.editedAt).toBeUndefined()
+    expect(editedAt()).toBeNull()
+
+    await courses.deleteCourse(courseId) // takes its date along: not an edit
+    expect(editedAt()).toBeNull()
+
+    const [first] = (await calendar.getAcademicCalendar())!.events
+    await calendar.updateAcademicEvent(first.id, { title: 'Start', category: 'semester_start', start: '2027-02-01', precision: 'day' })
+    const afterUpdate = editedAt()
+    expect(afterUpdate).not.toBeNull()
+
+    for (const step of [
+      () => calendar.addAcademicEvent({ ...holiday, title: 'Added' }),
+      async () => calendar.deleteAcademicEvent((await calendar.getAcademicCalendar())!.events.find((item) => item.title === 'Added')!.id),
+    ]) {
+      psql(`update public.academic_calendars set edited_at = null where user_id = '${owner.id}'`)
+      await step()
+      expect(editedAt()).not.toBeNull()
+    }
+
+    await calendar.saveAcademicCalendar({ events: [start], fileName: 'spring.pdf' })
+    expect(editedAt()).toBeNull()
+    const typedIn = await calendar.saveAcademicCalendar({ events: [start], keepUpload: true })
+    expect(typedIn).toMatchObject({ fileName: 'spring.pdf', editedAt: expect.any(String) })
+    expect(editedAt(other.id)).toBe(theirs) // only the caller's calendar
   })
 
   it('all or nothing: a semester name that is empty or too long changes neither the calendar nor the profile', async () => {

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import {
+  calendarSourceText,
   countdownText,
   earliestDate,
   eventDateText,
@@ -211,5 +212,27 @@ describe('nextExamPeriod (the Overview’s Next exam fallback)', () => {
   })
   it('ignores dates that aren’t exams', () => {
     expect(nextExamPeriod(events.filter((event) => !event.category.includes('period')), NOW)).toBeNull()
+  })
+})
+
+describe('calendarSourceText (Settings, D-070)', () => {
+  const editedToday = '2026-12-09T05:00:00.000Z' // 08:00 in Amman, an hour before NOW
+
+  it('an import alone says when it was uploaded, relative to now', () => {
+    expect(calendarSourceText({ uploadedAt: '2026-12-09T04:00:00.000Z', fileName: 'calendar.pdf' }, NOW)).toBe('calendar.pdf, uploaded 2 h ago')
+    expect(calendarSourceText({ uploadedAt: '2026-12-09T04:00:00.000Z' }, NOW)).toBe('Uploaded 2 h ago')
+  })
+
+  it('once a date was edited by hand: both days', () => {
+    expect(calendarSourceText({ uploadedAt: '2026-12-02T08:00:00.000Z', fileName: 'calendar.pdf', editedAt: editedToday }, NOW)).toBe(
+      'calendar.pdf, uploaded 2 Dec · edited 9 Dec',
+    )
+    expect(calendarSourceText({ uploadedAt: '2026-12-02T08:00:00.000Z', editedAt: editedToday }, NOW)).toBe('Uploaded 2 Dec · edited 9 Dec')
+  })
+
+  it('typed in by hand: “Entered by you” and the day; the year only when it isn’t this one', () => {
+    expect(calendarSourceText({ editedAt: editedToday }, NOW)).toBe('Entered by you, 9 Dec')
+    expect(calendarSourceText({ editedAt: '2025-11-30T10:00:00.000Z' }, NOW)).toBe('Entered by you, 30 Nov 2025')
+    expect(calendarSourceText({}, NOW)).toBe('Added by you') // saved before edits were recorded
   })
 })

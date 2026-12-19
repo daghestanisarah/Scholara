@@ -647,6 +647,7 @@ export function toAcademicCalendar(row: AcademicCalendarRow, events: AcademicEve
   const calendar: AcademicCalendar = { semester: row.semester, events }
   if (row.uploaded_at !== null) calendar.uploadedAt = isoTime(row.uploaded_at)
   if (row.file_name !== null) calendar.fileName = row.file_name
+  if (row.edited_at !== null) calendar.editedAt = isoTime(row.edited_at)
   return calendar
 }
 
