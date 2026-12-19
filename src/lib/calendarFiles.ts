@@ -4,7 +4,7 @@
  * and by aiService (final check). Reuses the signature checks of study materials and avatars.
  */
 import { hasImageSignature } from './avatarImage'
-import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB, fileExtension, formatBytes, hasExpectedSignature } from './materialFiles'
+import { fileExtension, formatBytes, hasExpectedSignature } from './materialFiles'
 
 export type CalendarFileKind = 'ics' | 'pdf' | 'word' | 'image'
 
@@ -39,7 +39,9 @@ export const CALENDAR_FILE_ACCEPT = [
 
 export const CALENDAR_FILES_TEXT = 'PDF, Word, a calendar file (.ics) or a photo (JPG, PNG, WebP)'
 
-export const CALENDAR_MAX_MB = MAX_UPLOAD_MB
+/** Calendar files are smaller than course materials (the calendars bucket takes 10 MB, D-071). */
+export const CALENDAR_MAX_MB = 10
+const CALENDAR_MAX_BYTES = CALENDAR_MAX_MB * 1024 * 1024
 
 export function calendarFileKind(fileName: string): CalendarFileKind | null {
   return EXTENSION_KIND[fileExtension(fileName)] ?? null
@@ -53,7 +55,7 @@ export function checkCalendarFile(file: Pick<File, 'name' | 'size'>): string | n
     return `${what} can’t be read. Choose a ${CALENDAR_FILES_TEXT}.`
   }
   if (file.size === 0) return 'This file is empty. Choose another file.'
-  if (file.size > MAX_UPLOAD_BYTES) {
+  if (file.size > CALENDAR_MAX_BYTES) {
     return `This file is ${formatBytes(file.size)}. Files can be up to ${CALENDAR_MAX_MB} MB.`
   }
   return null

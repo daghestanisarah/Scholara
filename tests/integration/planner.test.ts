@@ -539,11 +539,13 @@ describe('a new student plans their own work', () => {
       await materials.deleteMaterial(id)
     })
 
-    it('an upload: its details are saved, the file stays in this tab’s memory; a wrong file saves nothing', async () => {
+    it('an upload: its details and file are stored (D-071); a wrong file saves nothing', async () => {
       const file = new File(['%PDF-1.7 test'], 'Lecture 1.pdf', { type: 'application/pdf' })
       const material = await materials.uploadMaterialFile({ courseId, title: 'Lecture 1', type: 'slides', file })
       expect(material).toMatchObject({ kind: 'file', fileName: 'Lecture 1.pdf', fileType: 'pdf', fileSizeKb: 1 })
-      expect(await materials.getMaterialFile(material.id)).toBe(file)
+      const stored = await materials.getMaterialFile(material.id)
+      expect(stored?.name).toBe('Lecture 1.pdf')
+      expect(await stored?.text()).toBe('%PDF-1.7 test')
       expect(await saved(material.id)).toEqual(material)
       await expect(
         materials.uploadMaterialFile({ courseId, title: 'Fake', type: 'slides', file: new File(['plain text'], 'fake.pdf') }),

@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarRange, FileUp, PencilLine, Trash2 } from 'lucide-react'
+import { CalendarRange, Download, FileUp, PencilLine, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { buttonClasses } from '@/components/ui/buttonClasses'
 import { pluralize } from '@/lib/academics'
@@ -14,13 +15,28 @@ interface CalendarSectionProps {
   semester: string
   now: Date
   onRemove: () => void
+  /** Downloads the stored calendar file (only offered when `calendar.hasFile`); throws on failure. */
+  onDownloadFile: () => Promise<void>
 }
 
 /** Where the import's and the dates form's Cancel return: back to this section. */
 const IMPORT_STATE = { from: settingsPath(SETTINGS_ANCHOR.calendar) }
 
 /** The semester calendar (D-037): what is saved, Replace (→ import), Edit dates (→ the dates form, D-070) and Remove; or Upload / Enter the dates when there is none. */
-export function CalendarSection({ calendar, semester, now, onRemove }: CalendarSectionProps) {
+export function CalendarSection({ calendar, semester, now, onRemove, onDownloadFile }: CalendarSectionProps) {
+  const [downloading, setDownloading] = useState(false)
+  const [downloadError, setDownloadError] = useState(false)
+  const download = async () => {
+    setDownloading(true)
+    setDownloadError(false)
+    try {
+      await onDownloadFile()
+    } catch {
+      setDownloadError(true)
+    } finally {
+      setDownloading(false)
+    }
+  }
   return (
     <SettingsSection
       id={SETTINGS_ANCHOR.calendar}
@@ -63,6 +79,11 @@ export function CalendarSection({ calendar, semester, now, onRemove }: CalendarS
               <PencilLine aria-hidden="true" className="size-4" />
               Edit dates
             </Link>
+            {calendar.hasFile && (
+              <Button variant="ghost" icon={Download} loading={downloading} onClick={() => void download()}>
+                Download file
+              </Button>
+            )}
             <Button variant="danger-ghost" icon={Trash2} onClick={onRemove}>
               Remove
             </Button>
@@ -80,6 +101,11 @@ export function CalendarSection({ calendar, semester, now, onRemove }: CalendarS
           </>
         )}
       </div>
+      {downloadError && (
+        <p role="alert" className="mt-3 text-sm text-danger">
+          The file couldn’t be downloaded. Please try again.
+        </p>
+      )}
     </SettingsSection>
   )
 }

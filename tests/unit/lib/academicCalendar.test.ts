@@ -37,9 +37,15 @@ describe('calendar files', () => {
     expect(hasCalendarSignature(bytes(0x25, 0x50, 0x44, 0x46, 0x2d), 'a.pdf')).toBe(true)
     expect(hasCalendarSignature(bytes(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a), 'a.png')).toBe(true)
   })
-  it('rejects other types, empty files and files over 25 MB', () => {
+  it('checks old Word files (OLE: D0 CF 11 E0) and new ones (ZIP)', () => {
+    expect(hasCalendarSignature(bytes(0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1), 'calendar.doc')).toBe(true)
+    expect(hasCalendarSignature(bytes(0x50, 0x4b, 0x03, 0x04), 'calendar.doc')).toBe(false)
+    expect(hasCalendarSignature(bytes(0x50, 0x4b, 0x03, 0x04), 'calendar.docx')).toBe(true)
+  })
+  it('rejects other types, empty files and files over 10 MB (the calendars bucket’s limit, D-071)', () => {
     expect(checkCalendarFile({ name: 'a.txt', size: 10 })).not.toBeNull()
-    expect(checkCalendarFile({ name: 'a.pdf', size: 26 * 1024 * 1024 })).toBe('This file is 26.0 MB. Files can be up to 25 MB.')
+    expect(checkCalendarFile({ name: 'a.pdf', size: 10 * 1024 * 1024 })).toBeNull()
+    expect(checkCalendarFile({ name: 'a.pdf', size: 11 * 1024 * 1024 })).toBe('This file is 11.0 MB. Files can be up to 10 MB.')
     expect(checkCalendarFile({ name: 'a.pdf', size: 0 })).toBe('This file is empty. Choose another file.')
   })
 })

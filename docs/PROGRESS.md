@@ -6,7 +6,7 @@ Update this file after completing each major task. Newest entries at the top of 
 
 **Phase:** All 4 planning work phases are **done**: 1 (the semester calendar, D-037 to D-039), 2 (study estimates for course materials, D-041, D-042), 3 ("Plan for me", the study-plan generator, D-043 to D-047) and 4 (repeating sessions, touch drag, Move, planner deep links and study sessions in search, D-048 to D-051; Inter self-hosted, D-052). All tests live in `tests/` (Vitest + Playwright, D-040); `npm test` runs them.
 
-**Backend step 1 (Supabase) is done** (2026-12-17, parts 1–6, D-053 to D-063): in supabase mode the sign-in and everything the student enters is saved in the database, protected by row-level security. Still demos or not stored there: uploaded files and the AI features. **Scholara has no LMS connection, by design** (D-066): students enter or upload everything themselves, and every item is theirs to edit. The app is ready to go online but **not deployed yet**; the steps are in ARCHITECTURE → "Putting Scholara online".
+**Backend step 1 (Supabase) is done** (2026-12-17, parts 1–6, D-053 to D-063): in supabase mode the sign-in and everything the student enters is saved in the database, protected by row-level security. Uploaded files and the profile photo are stored in Supabase Storage since step 3d (D-071). Still demos: the AI features. **Scholara has no LMS connection, by design** (D-066): students enter or upload everything themselves, and every item is theirs to edit. The app is ready to go online but **not deployed yet**; the steps are in ARCHITECTURE → "Putting Scholara online".
 
 ## Next up
 
@@ -14,7 +14,7 @@ Update this file after completing each major task. Newest entries at the top of 
 
 1. Accounts and database: **done** (D-053 to D-064)
 2. Reliability basics: **done** (D-065)
-3. Files, time zones and global basics, in four parts: **3a time zones and Intl formats: done** (D-068); **3b week start and credit system: done** (D-069); **3c "Enter your semester dates" form: done** (D-070); 3d files in Supabase Storage
+3. Files, time zones and global basics, in four parts: **3a time zones and Intl formats: done** (D-068); **3b week start and credit system: done** (D-069); **3c "Enter your semester dates" form: done** (D-070); **3d files in Supabase Storage: done** (D-071)
 4. Real AI
 5. Reminders
 6. Privacy and account tools
@@ -22,8 +22,8 @@ Update this file after completing each major task. Newest entries at the top of 
 
 Then a beta with 20–50 students, then Launch (domain, real email, Arabic right-to-left). Later: study profiles per major, a personal development journey, a moderated question-and-answer community.
 
-- [ ] **Step 3d:** files in Supabase Storage (uploads and the profile photo; until then a material whose file isn't in this tab says "File not stored yet. Upload again to open it.", and uploading again adds a new material)
-- [ ] **Apply `20261218100000_time_zone.sql`, `20261219090000_week_start_credits.sql`, `20261220090000_semester_dates.sql` and `20261221090000_calendar_edited_at.sql` to the hosted project** once it exists or if it runs an older version: `npx supabase db push --remote --dry-run`, then `npx supabase db push --remote` (all only add or widen, so before or after the code; D-068 to D-070)
+- [ ] **Apply `20261218100000_time_zone.sql`, `20261219090000_week_start_credits.sql`, `20261220090000_semester_dates.sql`, `20261221090000_calendar_edited_at.sql` and `20261222090000_file_storage.sql` to the hosted project** once it exists or if it runs an older version: `npx supabase db push --remote --dry-run`, then `npx supabase db push --remote` (all only add or widen, so before or after the code; D-068 to D-071). After the last one, check in the dashboard that the three buckets and the trigger `objects_check_storage_quota` on `storage.objects` exist
+- [ ] **Stored files, follow-ups (D-071):** deleting an account must also remove its files (step 6); a file whose removal failed stays and counts towards the 500 MB, so a cleanup of files without a row would help; the Pro plan before the beta (ARCHITECTURE → "Putting Scholara online")
 - [ ] **Error reports:** run the 90-day cleanup on a schedule (`pg_cron`), and mention the reports in the privacy text: they stay, without an owner, after an account is deleted (D-065)
 - [ ] **Google sign-in** (a second way to sign in next to email and password)
 - [ ] **Apply `20261217180000_remove_lms.sql` to the hosted project**, if it already runs an older version: first put the new code online, then `npx supabase db push --remote --dry-run` and `npx supabase db push --remote` (D-066)
@@ -53,6 +53,13 @@ Then a beta with 20–50 students, then Launch (domain, real email, Arabic right
 - [ ] Overview height: 1.97 screens at 1440×900 while the "Set up your semester" checklist shows (D-046; it goes away once done or hidden). "Coming up" now only shows when today is free or done (2026-12-15)
 
 ## Done
+
+### 2026-12-19: Backend step 3d: files in Supabase Storage (D-071)
+
+- Uploaded study materials, the imported calendar file and the profile photo are stored in three private buckets (`materials` 25 MB, `calendars` 10 MB, `avatars` 512 KB), in the student's own folder. Materials open and download after a reload and on other devices, through 60-second signed links; the "kept in this browser tab" notes show in demo mode only.
+- 500 MB per student, set in one place (`private.storage_quota_bytes()`) and enforced by a trigger on `storage.objects`; a full storage says how much is used. Settings → Semester calendar gets "Download file".
+- Old .doc/.ppt must start like an Office file (OLE) and .ics with `BEGIN:VCALENDAR` before upload. Calendar files are limited to 10 MB (was 25 MB).
+- Migration `20261222090000_file_storage.sql`; local Storage is on in `supabase/config.jsonc`.
 
 ### 2026-12-19: Two small calendar fixes after 3c (D-070)
 

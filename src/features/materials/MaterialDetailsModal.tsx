@@ -7,7 +7,7 @@ import { COMPLEXITY_LABEL } from '@/lib/academics'
 import { formatDate, formatShortDate, formatTimeRange } from '@/lib/dates'
 import { formatEstimate, plannedComplexity, plannedMinutes } from '@/lib/materialEstimate'
 import { ROUTES } from '@/routes/paths'
-import { getMaterialFile, type EstimateOverrideInput } from '@/services/courseMaterialService'
+import { getMaterialFileLinks, type EstimateOverrideInput, type MaterialFileLinks } from '@/services/courseMaterialService'
 import type { Course, CourseMaterial, StudySession } from '@/types'
 import { CourseLabel } from '@/components/course/CourseLabel'
 import { MATERIAL_TYPE_LABEL } from '@/lib/labels'
@@ -227,28 +227,38 @@ interface FileActionsProps {
 }
 
 /**
- * Open/download for a file uploaded in this browser tab (a temporary object URL),
- * or an honest note when there is no real file to open.
+ * Open/download for the material's stored file (D-071), or an honest note when there is none.
+ * Supabase signs the links for about a minute, so they are renewed shortly before they expire;
+ * in demo mode they point to this tab's copy of the file.
  */
 function FileActions({ materialId, fileName, isPdf }: FileActionsProps) {
-  const [fileUrl, setFileUrl] = useState<string | null | undefined>(undefined)
+  const [links, setLinks] = useState<MaterialFileLinks | null | undefined>(undefined)
 
   useEffect(() => {
-    let url: string | null = null
     let active = true
-    void getMaterialFile(materialId).then((file) => {
-      if (!active) return
-      url = file ? URL.createObjectURL(file) : null
-      setFileUrl(url)
-    })
+    let current: MaterialFileLinks | null = null
+    let renew: ReturnType<typeof setTimeout> | undefined
+    const load = () => {
+      getMaterialFileLinks(materialId)
+        .then((next) => {
+          if (!active) return next?.release?.()
+          current?.release?.()
+          current = next
+          setLinks(next)
+          if (next?.expiresAt) renew = setTimeout(load, Math.max(5_000, next.expiresAt - Date.now() - 10_000))
+        })
+        .catch(() => active && setLinks((previous) => previous ?? null))
+    }
+    load()
     return () => {
       active = false
-      if (url) URL.revokeObjectURL(url)
+      clearTimeout(renew)
+      current?.release?.()
     }
   }, [materialId])
 
-  if (fileUrl === undefined) return null
-  if (fileUrl === null) {
+  if (links === undefined) return null
+  if (links === null) {
     return (
       <p className="text-xs text-ink-muted sm:max-w-56 sm:text-right">File not stored yet. Upload again to open it.</p>
     )
@@ -257,19 +267,19 @@ function FileActions({ materialId, fileName, isPdf }: FileActionsProps) {
     <span className="flex shrink-0 flex-col gap-1.5 sm:items-end">
       <span className="flex gap-2">
         {isPdf && (
-          <a href={fileUrl} target="_blank" rel="noopener noreferrer" className={actionLinkClass}>
+          <a href={links.open} target="_blank" rel="noopener noreferrer" className={actionLinkClass}>
             <ExternalLink aria-hidden="true" className="size-3.5" />
             Open
             <span className="sr-only">{fileName} (opens in a new tab)</span>
           </a>
         )}
-        <a href={fileUrl} download={fileName} className={actionLinkClass}>
+        <a href={links.download} download={fileName} className={actionLinkClass}>
           <Download aria-hidden="true" className="size-3.5" />
           Download
           <span className="sr-only">{fileName}</span>
         </a>
       </span>
-      <span className="text-xs text-ink-muted">Kept in this browser tab until you reload</span>
+      {!links.expiresAt && <span className="text-xs text-ink-muted">Kept in this browser tab until you reload</span>}
     </span>
   )
 }

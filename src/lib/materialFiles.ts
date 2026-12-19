@@ -5,6 +5,11 @@
 import type { MaterialFileType } from '@/types'
 import { formatNumber, formatOneDecimal } from './numbers'
 
+/** A file that can't be used or stored, with a message for the student (shown as it is). */
+export class FileRefusedError extends Error {
+  override name = 'FileRefusedError'
+}
+
 export const MAX_UPLOAD_MB = 25
 export const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024
 
@@ -101,16 +106,16 @@ export function hasExpectedSignature(header: Uint8Array, fileName: string): bool
 export async function readUploadFile(file: File): Promise<{ fileName: string; fileType: MaterialFileType; fileSizeKb: number }> {
   const problem = checkUploadFile(file)
   const fileType = fileTypeFromName(file.name)
-  if (problem || !fileType) throw new Error(problem ?? 'This file type can’t be uploaded.')
+  if (problem || !fileType) throw new FileRefusedError(problem ?? 'This file type can’t be uploaded.')
 
   let header: Uint8Array
   try {
     header = new Uint8Array(await file.slice(0, 8).arrayBuffer())
   } catch {
-    throw new Error('The file couldn’t be read. It may have been moved or deleted. Choose it again.')
+    throw new FileRefusedError('The file couldn’t be read. It may have been moved or deleted. Choose it again.')
   }
   if (!hasExpectedSignature(header, file.name)) {
-    throw new Error(`“${file.name}” doesn’t look like a real ${fileType === 'pdf' ? 'PDF' : fileType === 'pptx' ? 'PowerPoint' : 'Word'} file. It may be damaged or renamed.`)
+    throw new FileRefusedError(`“${file.name}” doesn’t look like a real ${fileType === 'pdf' ? 'PDF' : fileType === 'pptx' ? 'PowerPoint' : 'Word'} file. It may be damaged or renamed.`)
   }
   return { fileName: file.name, fileType, fileSizeKb: Math.max(1, Math.round(file.size / 1024)) }
 }

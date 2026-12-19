@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { refreshCurrentStudent, setCurrentStudent } from '@/hooks/useCurrentStudent'
-import { clearAcademicCalendar, getAcademicCalendar } from '@/services/academicCalendarService'
+import { clearAcademicCalendar, getAcademicCalendar, getCalendarFileLink } from '@/services/academicCalendarService'
 import { getStudyProgress } from '@/services/studyProgressService'
 import {
   getCurrentStudent,
@@ -88,5 +88,12 @@ export function useSettingsData() {
     setData((current) => current && { ...current, calendar: null })
   }, [])
 
-  return { data, error, retry, saveProfile, saveTimeZone, savePreferences, saveAvatar, removeAvatar, removeCalendar }
+  /** Downloads the imported calendar file through a signed link (D-071). Throws if there is none or it fails. */
+  const downloadCalendarFile = useCallback(async () => {
+    const link = await getCalendarFileLink()
+    if (!link) throw new Error('No stored calendar file')
+    window.location.assign(link)
+  }, [])
+
+  return { data, error, retry, saveProfile, saveTimeZone, savePreferences, saveAvatar, removeAvatar, removeCalendar, downloadCalendarFile }
 }

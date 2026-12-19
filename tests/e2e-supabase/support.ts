@@ -42,7 +42,7 @@ export async function createAccount(firstName: string) {
   })
   if (error) throw error
   created.push(data.user.id)
-  return { email, password, firstName }
+  return { id: data.user.id, email, password, firstName }
 }
 
 /** The API signed in as `account` (the public key, like the browser): to set up its own rows quickly. */
@@ -77,12 +77,21 @@ export function holdEmails(email: string) {
   )
 }
 
-/** Deletes the accounts made by this file, also the ones made through the sign-up page. */
+/**
+ * Deletes the accounts made by this file, also the ones made through the sign-up page, and their
+ * stored files first (deleting an account doesn't remove them yet, D-071).
+ */
 export async function deleteAccounts(...emails: string[]) {
   const { data } = await admin.auth.admin.listUsers({ perPage: 1000 })
   const ids = new Set(created)
   for (const user of data.users) if (user.email && emails.includes(user.email)) ids.add(user.id)
-  for (const id of ids) await admin.auth.admin.deleteUser(id)
+  for (const id of ids) {
+    for (const bucket of ['materials', 'calendars', 'avatars']) {
+      const files = (await admin.storage.from(bucket).list(id)).data ?? []
+      if (files.length) await admin.storage.from(bucket).remove(files.map((file) => `${id}/${file.name}`))
+    }
+    await admin.auth.admin.deleteUser(id)
+  }
   created.length = 0
 }
 

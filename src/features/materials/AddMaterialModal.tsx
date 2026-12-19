@@ -11,12 +11,14 @@ import { cn } from '@/lib/cn'
 import {
   ACCEPTED_FILES_TEXT,
   checkUploadFile,
+  FileRefusedError,
   fileTypeFromName,
   formatBytes,
   MAX_UPLOAD_MB,
   titleFromFileName,
   UPLOAD_ACCEPT,
 } from '@/lib/materialFiles'
+import { FILES_ARE_STORED } from '@/services/courseMaterialService'
 import type { Course, CourseMaterial, ID, MaterialType } from '@/types'
 import { MATERIAL_TYPE_LABEL } from '@/lib/labels'
 import { formatNumber } from '@/lib/numbers'
@@ -133,7 +135,7 @@ export function AddMaterialModal({ open, onClose, courses, defaultCourseId, acti
       onAdded(saved)
     } catch (cause) {
       setSaveError(
-        cause instanceof Error && values.mode === 'file'
+        cause instanceof FileRefusedError
           ? `${cause.message} Nothing was uploaded.`
           : 'This material could not be saved. Please try again.',
       )
@@ -265,10 +267,12 @@ export function AddMaterialModal({ open, onClose, courses, defaultCourseId, acti
                 {errors.file}
               </p>
             )}
-            <p className="flex gap-1.5 text-xs text-ink-muted">
-              <Info aria-hidden="true" className="mt-px size-3.5 shrink-0" />
-              Uploaded files are kept in this browser tab only for now. Reloading the page removes them.
-            </p>
+            {!FILES_ARE_STORED && (
+              <p className="flex gap-1.5 text-xs text-ink-muted">
+                <Info aria-hidden="true" className="mt-px size-3.5 shrink-0" />
+                Uploaded files are kept in this browser tab only for now. Reloading the page removes them.
+              </p>
+            )}
           </div>
         )}
 

@@ -94,7 +94,7 @@ describe('study tasks', () => {
 describe('toCourseMaterial', () => {
   const material = (changes: Partial<MaterialRow>): MaterialRow => ({
     id: 'm1', user_id: 'u1', course_id: 'c1', kind: 'link', title: 'Loops', type: 'reading', week: null, uploaded_at: '2026-12-09T06:00:00+00:00',
-    summary: null, study_plan: null, analysis: null, estimate_override: null, file_name: null, file_type: null, file_size_kb: null,
+    summary: null, study_plan: null, analysis: null, estimate_override: null, file_name: null, file_type: null, file_size_kb: null, file_path: null,
     url: null, body: null, ...changes,
   })
   const base = { id: 'm1', courseId: 'c1', title: 'Loops', type: 'reading', uploadedAt: '2026-12-09T06:00:00.000Z' }

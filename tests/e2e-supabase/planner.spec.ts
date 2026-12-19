@@ -140,7 +140,7 @@ test('a repeating session: saved for every week, changed from one day on, undone
   await expect(block).toHaveAccessibleName(/09:00–10:00/)
 })
 
-test('materials: a link, a note and the estimate edit survive a reload; an uploaded file says it isn’t stored', async ({ page }) => {
+test('materials: a link, a note, the estimate edit and the uploaded file survive a reload (Storage, D-071)', async ({ page }) => {
   test.slow()
   const account = await createAccount('Dana')
   await addCourse(await accountClient(account), 'CS101', 'Intro to Programming')
@@ -178,7 +178,7 @@ test('materials: a link, a note and the estimate edit survive a reload; an uploa
   await expect(form).toBeHidden()
   await expect(row('Week 12: Induction').getByRole('status')).toHaveCount(0) // estimated
 
-  // In this tab the file opens; the student corrects the estimate
+  // The file opens; the student corrects the estimate
   const details = page.getByRole('dialog', { name: 'Week 12: Induction' })
   await row('Week 12: Induction').getByRole('button', { name: /^Week 12: Induction/ }).click()
   await expect(details.getByRole('link', { name: /^Open/ })).toBeVisible()
@@ -195,7 +195,12 @@ test('materials: a link, a note and the estimate edit survive a reload; an uploa
   await row('Week 12: Induction').getByRole('button', { name: /^Week 12: Induction/ }).click()
   await expect(estimate).toContainText('Edited by you')
   await expect(estimate).toContainText('12 pages')
-  // The file itself isn't stored yet (backend step 3): a calm note, no Open or Download
-  await expect(details).toContainText('File not stored yet. Upload again to open it.')
-  await expect(details.getByRole('link', { name: /^(Open|Download)/ })).toHaveCount(0)
+  // The file is stored (D-071): Open and Download are signed links to it, no "this tab" note
+  const open = details.getByRole('link', { name: /^Open/ })
+  await expect(open).toHaveAttribute('href', /\/storage\/v1\/object\/sign\/materials\//)
+  await expect(details.getByRole('link', { name: /^Download/ })).toHaveAttribute('href', /\/storage\/v1\/object\/sign\/materials\/.*download=/)
+  await expect(details).not.toContainText('Kept in this browser tab')
+  const response = await page.request.get((await open.getAttribute('href'))!)
+  expect(response.status()).toBe(200)
+  expect((await response.body()).subarray(0, 4).toString()).toBe('%PDF')
 })

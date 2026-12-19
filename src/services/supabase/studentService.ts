@@ -3,6 +3,7 @@
  * security limits every query to the signed-in student's rows; the `user_id` filter on updates only
  * makes the intent explicit.
  */
+import { onAccountChange } from '@/hooks/useAuth'
 import { SETTINGS_ANCHOR, settingsPath } from '@/routes/paths'
 import { avatarProblem, studyPreferencesProblem, timeZoneProblem } from '@/lib/student'
 import { browserTimeZones, setTimeZone } from '@/lib/timeZone'
@@ -12,6 +13,29 @@ import type { Student } from '@/types'
 import { toAuthFailure } from './authErrors'
 import { appLink, requireUserId, rowsOrThrow, supabase } from './client'
 import { semesterSetupToRow, studyPreferencesToRow, toStudent, type PreferencesUpdate, type ProfileUpdate } from './rows'
+import { dataUrlToBlob, downloadFile, removeFiles, storagePath, uploadFile } from './storage'
+
+/**
+ * The profile photo's object URL, by its path in the avatars bucket (D-071): downloaded once per
+ * photo (a new photo gets a new path), freed when the account changes.
+ */
+const photoUrls = new Map<string, Promise<string | undefined>>()
+onAccountChange(() => {
+  for (const url of photoUrls.values()) void url.then((value) => value && URL.revokeObjectURL(value))
+  photoUrls.clear()
+})
+
+function photoUrl(path: string): Promise<string | undefined> {
+  let url = photoUrls.get(path)
+  if (!url) {
+    // A photo that can't be loaded shows the initials instead
+    url = downloadFile('avatars', path).then((blob) => URL.createObjectURL(blob), () => undefined)
+    photoUrls.set(path, url)
+  }
+  return url
+}
+
+const PHOTO_EXTENSION: Record<string, string> = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png' }
 
 async function loadStudent(): Promise<Student> {
   const client = supabase()
@@ -28,12 +52,26 @@ async function loadStudent(): Promise<Student> {
   setTimeZone(rowsOrThrow(profile).time_zone)
   const weekStart = rowsOrThrow(preferences).week_start
   if (isWeekStart(weekStart)) setWeekStart(weekStart)
-  return toStudent(rowsOrThrow(profile), rowsOrThrow(preferences), {
+  const student = toStudent(rowsOrThrow(profile), rowsOrThrow(preferences), {
     courseIds: rowsOrThrow(courses).map((course) => course.id),
     semesterDates: rowsOrThrow(semesterDates),
     pendingEmail: user.data.user.new_email,
     now: new Date(),
   })
+  // A stored photo (D-071) wins over a data URL from before step 3d
+  const avatarPath = rowsOrThrow(profile).avatar_path
+  if (avatarPath) {
+    const url = await photoUrl(avatarPath)
+    if (url) student.avatarUrl = url
+    else delete student.avatarUrl
+  }
+  return student
+}
+
+async function currentAvatarPath(): Promise<string | null> {
+  const { data, error } = await supabase().from('profiles').select('avatar_path').single()
+  if (error) throw error
+  return data.avatar_path
 }
 
 async function updateProfile(changes: ProfileUpdate): Promise<void> {
@@ -121,12 +159,26 @@ export const supabaseStudentService: StudentService = {
   async updateStudentAvatar(dataUrl) {
     const problem = avatarProblem(dataUrl)
     if (problem) throw problem
-    await updateProfile({ avatar_url: dataUrl })
+    const blob = dataUrlToBlob(dataUrl)
+    const fileName = `avatar.${PHOTO_EXTENSION[blob.type] ?? 'jpg'}`
+    // A new path for every photo, so no cached copy of the old one is ever shown
+    const previous = await currentAvatarPath()
+    const path = storagePath(await requireUserId(), `avatar-${crypto.randomUUID()}`, fileName)
+    await uploadFile('avatars', path, blob, fileName)
+    try {
+      await updateProfile({ avatar_path: path, avatar_url: null })
+    } catch (error) {
+      await removeFiles('avatars', [path])
+      throw error
+    }
+    await removeFiles('avatars', [previous])
     return loadStudent()
   },
 
   async removeStudentAvatar() {
-    await updateProfile({ avatar_url: null })
+    const previous = await currentAvatarPath()
+    await updateProfile({ avatar_path: null, avatar_url: null })
+    await removeFiles('avatars', [previous])
     return loadStudent()
   },
 }

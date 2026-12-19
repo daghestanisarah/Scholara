@@ -17,6 +17,8 @@ export interface SaveCalendarInput {
   events: NewAcademicEvent[]
   /** The imported file's name. */
   fileName?: string
+  /** The imported file itself: stored with the calendar in supabase mode (D-071); the mock only keeps its name. */
+  file?: File
   /** The semester's name ("Enter your semester dates", D-070): saved to the profile too. Absent: the profile's stays. */
   semester?: string
   /**
@@ -39,8 +41,10 @@ export interface AcademicCalendarService {
   /** Changes one date (an uploaded date stays marked as uploaded, with its original text). */
   updateAcademicEvent(eventId: ID, changes: AcademicEventChanges): Promise<AcademicEvent>
   deleteAcademicEvent(eventId: ID): Promise<void>
-  /** Removes the whole calendar (Settings → Semester calendar → Remove). */
+  /** Removes the whole calendar (Settings → Semester calendar → Remove), and its stored file. */
   clearAcademicCalendar(): Promise<void>
+  /** A signed link to download the imported file (D-071), or null when none is stored (mock: never). */
+  getCalendarFileLink(): Promise<string | null>
 }
 
 function newEventIds(events: NewAcademicEvent[], existing: AcademicEvent[] = []): AcademicEvent[] {
@@ -122,6 +126,10 @@ const mockAcademicCalendarService: AcademicCalendarService = {
     mockAcademicCalendar.current = null
     return mockResponse(undefined)
   },
+
+  getCalendarFileLink() {
+    return mockResponse(null)
+  },
 }
 
 export const {
@@ -131,6 +139,7 @@ export const {
   updateAcademicEvent,
   deleteAcademicEvent,
   clearAcademicCalendar,
+  getCalendarFileLink,
 }: AcademicCalendarService = announceWrites(IS_SUPABASE ? supabaseAcademicCalendarService : mockAcademicCalendarService, [
   'saveAcademicCalendar',
   'addAcademicEvent',

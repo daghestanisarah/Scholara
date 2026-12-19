@@ -67,6 +67,8 @@ export interface AcademicCalendar {
   /** When the calendar was uploaded (absent if every date was added by hand). */
   uploadedAt?: ISODateString
   fileName?: string
+  /** The imported file is stored (supabase mode, D-071): Settings offers to download it. */
+  hasFile?: boolean
   /** The last change by hand (a date added, changed or deleted, or the dates form saved); absent after an import (D-070). */
   editedAt?: ISODateString
   events: AcademicEvent[]

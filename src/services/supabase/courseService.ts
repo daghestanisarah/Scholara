@@ -12,6 +12,7 @@ import type { CourseService } from '@/services/courseService'
 import type { Course, ID } from '@/types'
 import { isUuid, rowsOrThrow, supabase } from './client'
 import { courseToSaveArgs, toCourse } from './rows'
+import { removeFiles } from './storage'
 
 const COURSE_WITH_MEETINGS = '*, class_meetings(*)'
 
@@ -75,8 +76,11 @@ export const supabaseCourseService: CourseService = {
 
   async deleteCourse(courseId) {
     await requireCourse(courseId)
+    // Its materials go with it (on delete cascade); their stored files are removed after (D-071)
+    const files = rowsOrThrow(await supabase().from('materials').select('file_path').eq('course_id', courseId).not('file_path', 'is', null))
     const deleted = rowsOrThrow(await supabase().from('courses').delete().eq('id', courseId).select('id'))
     if (deleted.length !== 1) throw new Error(`Course ${courseId} could not be deleted`)
+    await removeFiles('materials', files.map((row) => row.file_path))
   },
 
   async getCourseDeletionImpact(courseId): Promise<CourseDeletionImpact> {

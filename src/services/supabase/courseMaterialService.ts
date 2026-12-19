@@ -1,29 +1,26 @@
 /**
  * Course materials in Supabase (part 5, D-061): details, links, notes, the estimate, the student's
- * edit of it and the study plan are saved. The uploaded FILES are not (file storage is backend step
- * 2): they stay in this browser tab's memory, so after a reload the material is there but its file
- * isn't.
+ * edit of it and the study plan. Uploaded files are in Storage (step 3d, D-071), at
+ * "<user id>/<material id>.<ext>" in the materials bucket; `materials.file_path` points to it.
+ * A material from before step 3d has no stored file ("File not stored yet").
  */
-import { onAccountChange } from '@/hooks/useAuth'
 import { readUploadFile } from '@/lib/materialFiles'
 import type { CourseMaterialService } from '@/services/courseMaterialService'
 import type { CourseMaterial, FileMaterial, ID, LinkMaterial, MaterialStudyPlan, NoteMaterial } from '@/types'
-import { isUuid, rowsOrThrow, supabase } from './client'
+import { isUuid, requireUserId, rowsOrThrow, supabase } from './client'
 import type { Database, Json } from './database.types'
 import { toCourseMaterial } from './rows'
+import { contentTypeFor, downloadFile, removeFiles, signedLinks, storagePath, uploadFile } from './storage'
 
 type MaterialInsert = Database['public']['Tables']['materials']['Insert']
 type MaterialUpdate = Database['public']['Tables']['materials']['Update']
 
-/** Files uploaded in this tab, by material id. Made on the first upload, emptied when the account changes. */
-let uploadedFiles: Map<ID, File> | undefined
-
-function rememberFile(materialId: ID, file: File) {
-  if (!uploadedFiles) {
-    uploadedFiles = new Map()
-    onAccountChange(() => uploadedFiles?.clear())
-  }
-  uploadedFiles.set(materialId, file)
+/** The stored file of one of the student's materials: its path and name, or null when there is none. */
+async function storedFile(materialId: ID): Promise<{ path: string; fileName: string } | null> {
+  if (!isUuid(materialId)) return null
+  const { data, error } = await supabase().from('materials').select('file_path, file_name').eq('id', materialId).maybeSingle()
+  if (error) throw error
+  return data?.file_path && data.file_name ? { path: data.file_path, fileName: data.file_name } : null
 }
 
 async function requireMaterial(materialId: ID): Promise<CourseMaterial> {
@@ -59,17 +56,27 @@ export const supabaseCourseMaterialService: CourseMaterialService = {
 
   async uploadMaterialFile({ courseId, title, type, file }) {
     const { fileName, fileType, fileSizeKb } = await readUploadFile(file)
-    const material = await insertMaterial({
-      kind: 'file',
-      course_id: courseId,
-      title,
-      type,
-      file_name: fileName,
-      file_type: fileType,
-      file_size_kb: fileSizeKb,
-    })
-    rememberFile(material.id, file)
-    return material as FileMaterial
+    // The file first, under the material's own id: a material never points to a file that isn't there
+    const id = crypto.randomUUID()
+    const path = storagePath(await requireUserId(), id, fileName)
+    await uploadFile('materials', path, file, fileName)
+    try {
+      const material = await insertMaterial({
+        id,
+        kind: 'file',
+        course_id: courseId,
+        title,
+        type,
+        file_name: fileName,
+        file_type: fileType,
+        file_size_kb: fileSizeKb,
+        file_path: path,
+      })
+      return material as FileMaterial
+    } catch (error) {
+      await removeFiles('materials', [path])
+      throw error
+    }
   },
 
   async createLinkMaterial({ courseId, title, type, url }) {
@@ -80,8 +87,16 @@ export const supabaseCourseMaterialService: CourseMaterialService = {
     return (await insertMaterial({ kind: 'note', course_id: courseId, title, type: 'notes', body })) as NoteMaterial
   },
 
-  getMaterialFile(materialId) {
-    return Promise.resolve(uploadedFiles?.get(materialId) ?? null)
+  async getMaterialFile(materialId) {
+    const stored = await storedFile(materialId)
+    if (!stored) return null
+    const blob = await downloadFile('materials', stored.path)
+    return new File([blob], stored.fileName, { type: contentTypeFor(stored.fileName) })
+  },
+
+  async getMaterialFileLinks(materialId) {
+    const stored = await storedFile(materialId)
+    return stored ? signedLinks('materials', stored.path, stored.fileName) : null
   },
 
   async updateMaterial(materialId, changes) {
@@ -95,8 +110,9 @@ export const supabaseCourseMaterialService: CourseMaterialService = {
 
   async deleteMaterial(materialId) {
     await requireMaterial(materialId)
+    const stored = await storedFile(materialId)
     rowsOrThrow(await supabase().from('materials').delete().eq('id', materialId).select('id').single())
-    uploadedFiles?.delete(materialId)
+    await removeFiles('materials', [stored?.path])
   },
 
   async setMaterialStudyPlan(materialId, plan) {

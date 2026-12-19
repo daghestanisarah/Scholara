@@ -33,7 +33,7 @@ import type { NotificationSettingsPatch } from '@/services/notificationSettingsS
  * Profile and Study preferences save with "Save changes" (Cancel restores the saved values).
  */
 export default function SettingsPage() {
-  const { data, error: settingsError, retry: retrySettings, saveProfile, saveTimeZone, savePreferences, saveAvatar, removeAvatar, removeCalendar } =
+  const { data, error: settingsError, retry: retrySettings, saveProfile, saveTimeZone, savePreferences, saveAvatar, removeAvatar, removeCalendar, downloadCalendarFile } =
     useSettingsData()
   // Notification settings come from the shared store, so a switch here updates the bell and the Overview at once
   const { settings: notificationSettings, error: notificationsError } = useNotificationStore()
@@ -182,7 +182,13 @@ export default function SettingsPage() {
             }}
           />
 
-          <CalendarSection calendar={data.calendar} semester={data.student.semester} now={now} onRemove={() => setDialog('removeCalendar')} />
+          <CalendarSection
+            calendar={data.calendar}
+            semester={data.student.semester}
+            now={now}
+            onRemove={() => setDialog('removeCalendar')}
+            onDownloadFile={downloadCalendarFile}
+          />
 
           <NotificationsSection settings={notificationSettings} now={now} onChange={handleNotifications} />
         </div>

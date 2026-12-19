@@ -53,24 +53,42 @@ export interface StudyPlanInput {
 
 export type EstimateOverrideInput = Omit<MaterialEstimateOverride, 'editedAt'>
 
+/** Whether uploaded files are stored (supabase mode, D-071), or only kept in this tab (demo mode). */
+export const FILES_ARE_STORED = IS_SUPABASE
+
+/** Links to open and download a material's file (D-071). */
+export interface MaterialFileLinks {
+  open: string
+  download: string
+  /**
+   * When the links stop working (ms since 1970): Supabase signs them for about a minute, so ask
+   * again before then. Absent: a copy in this browser tab (demo mode), until the page is reloaded.
+   */
+  expiresAt?: number
+  /** Frees this tab's copy when the links aren't needed any more. */
+  release?: () => void
+}
+
 /** The course-material functions; each data source implements all of them (D-053, part 5: D-061). */
 export interface CourseMaterialService {
   getCourseMaterials(): Promise<CourseMaterial[]>
   getMaterialsByCourse(courseId: ID): Promise<CourseMaterial[]>
   /**
    * Uploads a file chosen by the student. Checks the extension, size and the file's first
-   * bytes; rejects with a message for the student if the file isn't acceptable or can't be read.
-   * The file itself is kept in browser memory only, in both data sources (file storage comes with
-   * backend step 3), so it can be opened until the page is reloaded.
+   * bytes; rejects with a message for the student if the file isn't acceptable, can't be read or
+   * doesn't fit in their storage. **Supabase:** the file goes to Storage (D-071). **Mock:** it is
+   * kept in this browser tab until the page is reloaded.
    */
   uploadMaterialFile(input: UploadMaterialInput): Promise<FileMaterial>
   createLinkMaterial(input: NewLinkInput): Promise<LinkMaterial>
   createNoteMaterial(input: NewNoteInput): Promise<NoteMaterial>
   /**
-   * The uploaded file behind a material, or null when there is none in this browser tab
-   * (links, notes, demo materials, or files from before a reload).
+   * The uploaded file behind a material (for its study estimate), or null when there is no stored
+   * file (links, notes, demo materials, a mock file from before a reload, a file from before step 3d).
    */
   getMaterialFile(materialId: ID): Promise<File | null>
+  /** Links to open and download the material's file, or null when there is no stored file. */
+  getMaterialFileLinks(materialId: ID): Promise<MaterialFileLinks | null>
   /** Renames / edits one of the student's own materials. */
   updateMaterial(materialId: ID, changes: MaterialChanges): Promise<CourseMaterial>
   /**
@@ -156,6 +174,13 @@ const mockCourseMaterialService: CourseMaterialService = {
     return Promise.resolve(mockUploadedFiles.get(materialId) ?? null)
   },
 
+  getMaterialFileLinks(materialId) {
+    const file = mockUploadedFiles.get(materialId)
+    if (!file) return Promise.resolve(null)
+    const url = URL.createObjectURL(file)
+    return Promise.resolve({ open: url, download: url, release: () => URL.revokeObjectURL(url) })
+  },
+
   updateMaterial(materialId, changes) {
     const material = findMaterial(materialId)
     if (material instanceof Error) return Promise.reject(material)
@@ -215,6 +240,7 @@ export const {
   createLinkMaterial,
   createNoteMaterial,
   getMaterialFile,
+  getMaterialFileLinks,
   updateMaterial,
   deleteMaterial,
   setMaterialStudyPlan,

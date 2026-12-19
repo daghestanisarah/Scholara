@@ -126,9 +126,10 @@ describe('a new student saves their settings', () => {
     })
   })
 
-  it('photo: saved and removed; other files refused', async () => {
+  it('photo: stored and removed; other files refused', async () => {
     const photo = 'data:image/webp;base64,UklGRg=='
-    expect((await studentService.updateStudentAvatar(photo)).avatarUrl).toBe(photo)
+    // Stored in the avatars bucket (D-071), shown through an object URL
+    expect((await studentService.updateStudentAvatar(photo)).avatarUrl).toMatch(/^blob:/)
     expect(await studentService.removeStudentAvatar()).not.toHaveProperty('avatarUrl')
     await expect(studentService.updateStudentAvatar('data:text/html;base64,PGI+')).rejects.toThrow('WebP, JPEG or PNG')
   })

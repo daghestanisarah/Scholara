@@ -14,6 +14,7 @@ import { queueToast } from '@/hooks/useToast'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 import { groupByMonth, teachingWeekOne } from '@/lib/academicCalendar'
 import { pluralize } from '@/lib/academics'
+import { FileRefusedError } from '@/lib/materialFiles'
 import { getAcademicCalendar, saveAcademicCalendar, type NewAcademicEvent } from '@/services/academicCalendarService'
 import { extractAcademicCalendar } from '@/services/aiService'
 import { getCourses } from '@/services/courseService'
@@ -159,12 +160,13 @@ export default function CalendarImportPage() {
     }))
     setSaving(true)
     try {
-      await saveAcademicCalendar({ events, fileName: step.source.kind === 'file' ? step.source.file.name : undefined })
+      await saveAcademicCalendar(step.source.kind === 'file' ? { events, fileName: step.source.file.name, file: step.source.file } : { events })
       refreshCurrentStudent()
       setDone(true)
       queueToast({ tone: 'success', message: `Saved ${pluralize(events.length, 'date')} to your semester calendar.` })
-    } catch {
-      setSaveError('Your calendar could not be saved. Please try again.')
+    } catch (error) {
+      // A refused file says why (e.g. the storage is full, D-071)
+      setSaveError(error instanceof FileRefusedError ? `${error.message} Nothing was saved.` : 'Your calendar could not be saved. Please try again.')
       setSaving(false)
     }
   }

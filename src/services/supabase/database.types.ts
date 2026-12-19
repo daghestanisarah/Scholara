@@ -7,14 +7,14 @@ export type Database = {
           Tables: {
             "academic_calendars": {
                   Row: {
-                    "edited_at": string | null,"file_name": string | null,"semester": string,"uploaded_at": string | null,"user_id": string
+                    "edited_at": string | null,"file_name": string | null,"file_path": string | null,"semester": string,"uploaded_at": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "edited_at"?: string | null,"file_name"?: string | null,"semester"?: string,"uploaded_at"?: string | null,"user_id"?: string
+                    "edited_at"?: string | null,"file_name"?: string | null,"file_path"?: string | null,"semester"?: string,"uploaded_at"?: string | null,"user_id"?: string
                   }
                   Update: {
-                    "edited_at"?: string | null,"file_name"?: string | null,"semester"?: string,"uploaded_at"?: string | null,"user_id"?: string
+                    "edited_at"?: string | null,"file_name"?: string | null,"file_path"?: string | null,"semester"?: string,"uploaded_at"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -161,14 +161,14 @@ isOneToOne: false
                   ]
                 },"materials": {
                   Row: {
-                    "analysis": Json | null,"body": string | null,"course_id": string,"estimate_override": Json | null,"file_name": string | null,"file_size_kb": number | null,"file_type": string | null,"id": string,"kind": string,"study_plan": Json | null,"summary": Json | null,"title": string,"type": string,"uploaded_at": string,"url": string | null,"user_id": string,"week": number | null
+                    "analysis": Json | null,"body": string | null,"course_id": string,"estimate_override": Json | null,"file_name": string | null,"file_path": string | null,"file_size_kb": number | null,"file_type": string | null,"id": string,"kind": string,"study_plan": Json | null,"summary": Json | null,"title": string,"type": string,"uploaded_at": string,"url": string | null,"user_id": string,"week": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "analysis"?: Json | null,"body"?: string | null,"course_id": string,"estimate_override"?: Json | null,"file_name"?: string | null,"file_size_kb"?: number | null,"file_type"?: string | null,"id"?: string,"kind": string,"study_plan"?: Json | null,"summary"?: Json | null,"title": string,"type": string,"uploaded_at"?: string,"url"?: string | null,"user_id"?: string,"week"?: number | null
+                    "analysis"?: Json | null,"body"?: string | null,"course_id": string,"estimate_override"?: Json | null,"file_name"?: string | null,"file_path"?: string | null,"file_size_kb"?: number | null,"file_type"?: string | null,"id"?: string,"kind": string,"study_plan"?: Json | null,"summary"?: Json | null,"title": string,"type": string,"uploaded_at"?: string,"url"?: string | null,"user_id"?: string,"week"?: number | null
                   }
                   Update: {
-                    "analysis"?: Json | null,"body"?: string | null,"course_id"?: string,"estimate_override"?: Json | null,"file_name"?: string | null,"file_size_kb"?: number | null,"file_type"?: string | null,"id"?: string,"kind"?: string,"study_plan"?: Json | null,"summary"?: Json | null,"title"?: string,"type"?: string,"uploaded_at"?: string,"url"?: string | null,"user_id"?: string,"week"?: number | null
+                    "analysis"?: Json | null,"body"?: string | null,"course_id"?: string,"estimate_override"?: Json | null,"file_name"?: string | null,"file_path"?: string | null,"file_size_kb"?: number | null,"file_type"?: string | null,"id"?: string,"kind"?: string,"study_plan"?: Json | null,"summary"?: Json | null,"title"?: string,"type"?: string,"uploaded_at"?: string,"url"?: string | null,"user_id"?: string,"week"?: number | null
                   }
                   Relationships: [
                     {
@@ -277,14 +277,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "academic_year": string | null,"avatar_url": string | null,"created_at": string,"credit_system": string,"email": string,"faculty": string,"first_name": string,"last_name": string,"major": string,"preferred_name": string | null,"semester": string,"student_number": string,"teaching_week_one": string,"time_zone": string,"university": string,"user_id": string
+                    "academic_year": string | null,"avatar_path": string | null,"avatar_url": string | null,"created_at": string,"credit_system": string,"email": string,"faculty": string,"first_name": string,"last_name": string,"major": string,"preferred_name": string | null,"semester": string,"student_number": string,"teaching_week_one": string,"time_zone": string,"university": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "academic_year"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"credit_system"?: string,"email"?: string,"faculty"?: string,"first_name"?: string,"last_name"?: string,"major"?: string,"preferred_name"?: string | null,"semester"?: string,"student_number"?: string,"teaching_week_one"?: string,"time_zone"?: string,"university"?: string,"user_id"?: string
+                    "academic_year"?: string | null,"avatar_path"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"credit_system"?: string,"email"?: string,"faculty"?: string,"first_name"?: string,"last_name"?: string,"major"?: string,"preferred_name"?: string | null,"semester"?: string,"student_number"?: string,"teaching_week_one"?: string,"time_zone"?: string,"university"?: string,"user_id"?: string
                   }
                   Update: {
-                    "academic_year"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"credit_system"?: string,"email"?: string,"faculty"?: string,"first_name"?: string,"last_name"?: string,"major"?: string,"preferred_name"?: string | null,"semester"?: string,"student_number"?: string,"teaching_week_one"?: string,"time_zone"?: string,"university"?: string,"user_id"?: string
+                    "academic_year"?: string | null,"avatar_path"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"credit_system"?: string,"email"?: string,"faculty"?: string,"first_name"?: string,"last_name"?: string,"major"?: string,"preferred_name"?: string | null,"semester"?: string,"student_number"?: string,"teaching_week_one"?: string,"time_zone"?: string,"university"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -470,10 +470,15 @@ isOneToOne: false
 { Args: { "p_add": Json,"p_put": Json,"p_remove": (string)[],"p_series": Json }; Returns: Json
                            },
 "save_academic_calendar":
-{ Args: { "p_events": Json,"p_file_name"?: string,"p_keep_upload"?: boolean,"p_semester"?: string }; Returns: undefined
+{ Args: { "p_events": Json,"p_file_name"?: string,"p_file_path"?: string,"p_keep_upload"?: boolean,"p_semester"?: string }; Returns: undefined
                            },
 "save_course":
 { Args: { "p_course": Json,"p_id"?: string,"p_meetings": Json }; Returns: string
+                           },
+"storage_usage":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "quota_bytes": number,"used_bytes": number
+            }[]
                            },
 "time_zone_names":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
